@@ -70,7 +70,9 @@ docker compose -f deploy/docker-compose.test.yml up --build
 | 文件 | 用途 |
 |---|---|
 | [PROJECT_PLAN.md](./PROJECT_PLAN.md) | 產品定位、四大 Phase 藍圖、大 Phase 1 小 Phase 切分與預留邊界清單 |
-| [AGENTS.md](./AGENTS.md) | 協作原則、文件泳道結構與 5 大開發生命週期 Skills 分工 |
+| [AGENTS.md](./AGENTS.md) | 協作原則、文件泳道結構與 8 大開發生命週期 Skills 分工 |
+| [docs/api-state/專案API現況.md](./docs/api-state/專案API現況.md) | 全專案唯一持續迭代的已驗收最新 API 與業務邏輯現況（供 PM AI 與 Leader 現況 HTML，由 `sync-docs` 手動同步） |
 | [docs/references/技術棧與環境規範.md](./docs/references/技術棧與環境規範.md) | 語言、框架、Monorepo 結構、全 Docker 啟動與提測環境規格 |
 | [docs/references/CodingStyle規範.md](./docs/references/CodingStyle規範.md) | 程式碼風格、Boundary 四層架構、讀寫分離、UseCase 活流程圖與測試慣例 |
-| [docs/references/互動探索HTML製作規格.md](./docs/references/互動探索HTML製作規格.md) | 未來人工審查用互動探索 HTML 產出規格 |
+| [docs/references/決策審查與品質監控理念.md](./docs/references/決策審查與品質監控理念.md) | 決策紀錄、3 Block 記憶筆記、強制未審核與防 AI 幻覺／降智監控理念 |
+| [docs/references/互動探索HTML製作規格.md](./docs/references/互動探索HTML製作規格.md) | 未來人工審查用互動探索 HTML（RD 變更審查版／Leader 專案現況版）產出規格 |

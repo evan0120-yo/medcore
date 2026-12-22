@@ -1,6 +1,6 @@
 ---
 name: coding-loop
-description: MedHub 單包閉環開發與驗證執行層（Worker）。由 run-pipeline 調度呼叫，或於使用者明確指名開發某一包 pending 開發文件時執行。負責非同步搶鎖、建立 git worktree、只讀開發文件實作與補齊標註測試、最多 8 次閉環驗證、成功手動 merge 回 main 並輸出紅綠燈階層 Code Review，失敗保留分支並移入 failed 池。日常討論絕對不要觸發。
+description: MedHub 單包閉環開發與驗證執行層（Worker）。由 run-pipeline 調度呼叫，或於使用者明確指名開發某一包 pending 開發文件時執行。負責非同步搶鎖、建立 git worktree、同時讀取開發文件與決策紀錄實作與補齊標註測試、最多 8 次閉環驗證、成功依 code-review 增量更新 PRD 級 CodeReview.md 並手動 merge 回 main、同時於視窗輸出紅綠燈階層審查（含文件異動與未審核決策回報，絕不自動改動專案API現況.md），失敗保留分支並移入 failed 池。日常討論絕對不要觸發。
 ---
 
 # 單包閉環開發守則（coding-loop）
@@ -9,10 +9,13 @@ description: MedHub 單包閉環開發與驗證執行層（Worker）。由 run-p
 
 ## 黃金原則
 
-1. **只讀 `開發文件.md`，不讀 `決策紀錄.md`**（決策紀錄是給未來互動探索 HTML 用的，實作與驗證階段不讀以省 token）。
+1. **同時讀取 `開發文件.md` 與 `決策紀錄.md` 作為開發與驗證依據**：實作前必同時完整閱讀兩份文件（精準掌握規格與背後的設計意圖／禁忌邊界），閉環 Review 亦須同時核對兩者（設計理念詳見 `docs/references/決策審查與品質監控理念.md`）。
 2. **使用獨立 `git worktree`**，所有開發與測試都在 worktree 進行；成功後**手動下 git 指令 merge 回 `main`**（不用 GitHub Actions、不用等人工審核 PR）。
-3. **一次全寫完再進閉環**：先依照 `開發文件.md` 把全部功能與測試實作完畢，再進入閉環驗證；開發過程因除錯需要可小跑局部指令，但**不要寫一點就跑整套全量驗證**。
-4. **嚴禁偷改開發文件**：閉環過程中若確認是 `開發文件.md` 本身有矛盾或漏寫導致無法實作，**絕對不能**為了讓驗證通過而擅自修改開發文件；應直接中止並寫進 `失敗報告.md` 走失敗收尾回報給使用者。
+3. **一次全寫完再進閉環**：先依照 `開發文件.md` 與 `決策紀錄.md` 把全部功能與測試實作完畢，再進入閉環驗證；開發過程因除錯需要可小跑局部指令，但**不要寫一點就跑整套全量驗證**。
+4. **開發期文件微調彈性與防失控紅線**：實作過程中若發現 `開發文件.md` 漏寫實作細節或因框架／套件限制須合理微調技術方案，**允許同步補充／修訂 `開發文件.md` 與 `決策紀錄.md`**（維持高速推進彈性），但必須嚴守三條紅線：
+   - **寫入決策必讀 Skill**：凡要修改或新增任何 `決策紀錄.md` 內容，**必須先強制讀取 `.agents/skills/decision-record/SKILL.md`**，所有新增或實質調整條目一律標為 `⏳ 未審核`，且絕不覆寫既有 `✅ 已審核` 條目原文（須保留原文標記 `擬由 D-xx 取代` 再新增條目）。
+   - **禁止偷降驗收標準**：嚴禁為了讓測試過關而擅自刪減業務需求、放寬驗收條件或跳過回歸測試；若確認為業務需求／規格本身有無法以微調化解的根本矛盾，仍應直接中止並寫進 `失敗報告.md` 走失敗收尾（步驟 5B）。
+   - **異動與未審核必須主動回報**：開發全部 OK 後，必須重新檢查 `決策紀錄.md`，並於步驟 6 Code Review 最顯眼處主動交代「本次是否修改 `開發文件.md`／`決策紀錄.md`」及「所有 `⏳ 未審核` 決策清單」，絕不可默默修改卻不報告。
 
 ---
 
@@ -51,11 +54,14 @@ description: MedHub 單包閉環開發與驗證執行層（Worker）。由 run-p
 ### 3. 全量實作與補齊標註測試
 在 worktree 目錄內：
 1. 完整閱讀以下必讀檔案：
-   - 目標任務的 `開發文件.md`（不讀 `決策紀錄.md`）
+   - 目標任務的 `開發文件.md` 與 `決策紀錄.md`（兩份皆為開發與驗證依據）
    - `docs/references/技術棧與環境規範.md`
    - `docs/references/CodingStyle規範.md`
+   - `docs/references/決策審查與品質監控理念.md`
+   - `.agents/skills/code-review/SKILL.md`（唯一 Code Review 顆粒度與 PRD 級 `CodeReview.md` 規範）
    - 相關現有程式碼
-2. 一次把 `開發文件.md` 內所有功能與測試全部實作完成（功能與測試一起寫，不拘先後順序），並嚴格遵守 `CodingStyle規範.md`（包含四層架構 `Controller → UseCase → Service → Repository`、讀寫分離 `commands/queries`、跨 Boundary 呼叫鐵律、`UseCase` 以 `// 1. 2. 3.` 1:1 對齊開發文件流程圖且保持簡潔、`enums` 使用等）。
+   - *(若實作過程中需要修改或新增 `決策紀錄.md`，**必須先強制讀取 `.agents/skills/decision-record/SKILL.md`**)*
+2. 一次把 `開發文件.md` 與 `決策紀錄.md` 內所有功能與測試全部實作完成（功能與測試一起寫，不拘先後順序），並嚴格遵守 `CodingStyle規範.md`（包含四層架構 `Controller → UseCase → Service → Repository`、讀寫分離 `commands/queries`、跨 Boundary 呼叫鐵律、`UseCase` 以 `// 1. 2. 3.` 1:1 對齊開發文件流程圖且保持簡潔、`enums` 使用等）。
 3. **測試檔案目的與註解硬規則**：
    - 測試的目的不是走形式 TDD，而是讓專案變複雜後、未來改 A 壞 B 時能讓 AI **快速定位問題並大幅省 token**。
    - **每個測試案例（test case）上方都必須寫清楚兩件事**：
@@ -63,44 +69,48 @@ description: MedHub 單包閉環開發與驗證執行層（Worker）。由 run-p
      2. **開發文件出處**：精確標明對應的開發文件路徑與章節（例：`出處：docs/prd/phase1_單一診所上線/done/01_xxx/dev/done/01_yyy/開發文件.md §4.2`）。
 
 ### 4. 閉環驗證 Loop（上限 8 次）
-確認 `開發文件.md` 全部內容皆已寫完後，正式開始閉環驗證：
+確認 `開發文件.md` 與 `決策紀錄.md` 對應內容皆已寫完後，正式開始閉環驗證：
 
 ```text
 loop_count = 1 .. 8
 ├─ 檢查 1：全專案 Build 通過（實際執行編譯／建置／Lint 指令）
 ├─ 檢查 2：全專案測試通過（實際執行完整測試套件，不可跳過）
-└─ 檢查 3：依開發文件與 CodingStyle規範 自行 Code Review
-            ├─ 逐條對照 開發文件.md 確認無漏做、無偏離、無隱藏 bug
+└─ 檢查 3：依開發文件、決策紀錄與 CodingStyle規範 自行 Code Review
+            ├─ 逐條對照 開發文件.md 與 決策紀錄.md（現行條目）確認無漏做、無偏離設計意圖、無隱藏 bug
+            ├─ 確認所有將呈現於 Code Review 的 🟢 新增 / 🟡 修改 / 🔴 移除 節點皆有對應決策或需求依據；若實作期有補充或微調，確認已依 decision-record Skill 同步更新並標記 ⏳ 未審核（且未偷覆寫既有已審核原文）
             ├─ 逐條對照 docs/references/CodingStyle規範.md 確認四層結構、讀寫分離、跨 Boundary 鐵律、UseCase 1.2.3 步驟對應流程圖且簡潔
             └─ 確認每個新增測試案例都已標註「測試原因 + 開發文件出處」
        │
-       ├─ 三項全數通過 ──> 立刻跳出 Loop（第 1 次全過就結束）→ 走【步驟 5A：成功收尾】
-       ├─ 確認為開發文件本身矛盾／漏寫 ──> 嚴禁偷改開發文件 → 立刻停下 → 走【步驟 5B：失敗收尾】
-       └─ 有實作或測試問題：
-           ├─ loop_count < 8 → 修正問題，loop_count + 1，重跑完整三項檢查
+       ├─ 三項全數通過 ──> 立刻跳出 Loop（第 1 次全過就結束）→ 審查本包 決策紀錄.md → 走【步驟 5A：成功收尾】
+       ├─ 確認為業務需求／規格根本矛盾（不可靠合理微調細節化解） ──> 嚴禁偷降驗收標準 → 立刻停下 → 走【步驟 5B：失敗收尾】
+       └─ 有實作、測試或文件細節需合理微調：
+           ├─ loop_count < 8 → 修正問題（若改動決策紀錄須先讀 decision-record Skill 標為 ⏳ 未審核），loop_count + 1，重跑完整三項檢查
            └─ loop_count == 8 仍未過 → 停下 → 走【步驟 5B：失敗收尾】
 ```
 
-### 5A. 成功收尾（手動 Merge 回 `main`）
-1. 在 worktree 內將本次所有程式碼與測試提交到 `feat/<任務鍵>` 分支。
-2. 回到主工作區：
+### 5A. 成功收尾（寫入 PRD 級 `CodeReview.md` ＋ 手動 Merge 回 `main`）
+1. **落檔／增量更新 PRD 級 `CodeReview.md`（必先強制讀取 `.agents/skills/code-review/SKILL.md`）**：
+   - 在 worktree 內重新檢查本包 `決策紀錄.md` 後，依 `code-review` Skill 的唯一顆粒度、中文動作 Header（`取值：`／`驗證：`／`取值驗證：`）與決策掛接規則，建立或增量合併寫入所屬 PRD 根目錄的 `CodeReview.md`（`docs/prd/<大Phase目錄>/done/<PRD編號>_<PRD名>/CodeReview.md`）。
+   - **嚴禁自動改動 `docs/api-state/專案API現況.md`**（該檔專由審查 OK 且提測通過後手動觸發 `sync-docs`／`sync文件` 更新）。
+2. 在 worktree 內將本次所有程式碼、測試、PRD 級 `CodeReview.md`（及若有必要之文件微調）提交到 `feat/<任務鍵>` 分支。
+3. 回到主工作區：
    - `git checkout main`
    - `git pull origin main`
-3. 手動合併分支（不使用 GitHub Actions / PR）：
+4. 手動合併分支（不使用 GitHub Actions / PR）：
    - `git merge --no-ff feat/<任務鍵> -m "feat(<任務鍵>): <任務名稱>"`
-   - 若與其他並行 session 剛合併的 commit 發生衝突：解決衝突後，**必須重新執行一次全專案 Build 與測試確認全過**，再完成 merge commit。
-4. 刪除鎖檔並歸檔開發任務包：
+   - 若與其他並行 session 剛合併的 commit 發生衝突（含同一 PRD 的 `CodeReview.md`）：解決衝突並保留雙方完整內容後，**必須重新執行一次全專案 Build 與測試確認全過**，再完成 merge commit。
+5. 刪除鎖檔並歸檔開發任務包：
    - `git rm docs/locks/<任務鍵>.lock`
    - `git mv <dev/pending/任務資料夾> <dev/done/任務資料夾>`
    - `git add -A`
    - `git commit -m "chore(pipeline): 完成 <任務鍵> 並釋放鎖檔"`
-5. 推送至遠端 `main`：
+6. 推送至遠端 `main`：
    - `git push origin main`
    - 若 push 因其他 session 剛推進而被拒：執行 `git pull --no-rebase origin main`（合併後若有程式碼變動重跑一次 Build + 測試確認綠燈）再 `git push origin main`。
-6. 清理 worktree 與功能分支：
+7. 清理 worktree 與功能分支：
    - `git worktree remove ../medhub-wt-<任務鍵>`
    - `git branch -d feat/<任務鍵>`
-7. 依下方【步驟 6】格式，輸出「紅綠燈階層 Code Review」。
+8. 依下方【步驟 6】規範，於對話視窗輸出「紅綠燈階層 Code Review」。
 
 ### 5B. 失敗收尾（超過 8 次或規格矛盾）
 1. 在失敗的 worktree 分支將當前程式碼現場 commit 到 `feat/<任務鍵>`，**絕對不要 merge 回 `main`，也不要刪除該 worktree 與分支**（保留現場供使用者與 `failed-triage` 檢視）。
@@ -122,34 +132,13 @@ loop_count = 1 .. 8
 
 ---
 
-### 6. 成功後必出格式：紅綠燈階層 Code Review（對話視窗輸出）
+### 6. 成功後必出格式：紅綠燈階層 Code Review（對話視窗同步輸出）
 
-每次成功完成一包，**必須**在對話視窗依以下結構輸出，讓使用者一眼看懂你做了什麼：
+每次成功完成一包，**必須嚴格遵循 `.agents/skills/code-review/SKILL.md` 的唯一格式與顆粒度規範**，將本次任務包的審查內容同步顯示於對話視窗（與步驟 5A 已落檔之 PRD 級 `CodeReview.md` 保持內容與顆粒度完全一致）：
 
-1. **開頭總覽**：一句話總結本次做了什麼＋涵蓋的 API／功能清單與燈號：
-   ```text
-   01｜POST /api/xxx   功能簡稱   🟢 新增
-   02｜PUT  /api/yyy   功能簡稱   🟡 修改
-   ```
-2. **圖例（固定語意）**：
-   ```text
-   🟢 新增：本次新增的檔案、方法、欄位、參數、資料表或邏輯
-   🟡 修改：既有東西仍存在，但簽章、責任或行為被改變
-   🔴 移除：本次 diff 中真的被刪除
-   ⛔ 不再走：程式或舊路徑仍存在，但新流程不再使用
-   ⚪ 沿用：本次沒有改，為了看懂完整路徑才顯示
-   ⚠️ 發現：Code Review 找到的風險、矛盾或待留意行為
-   ```
-3. **每支 API / 主流程的完整階層樹**（從操作位置 → 真實入口/route → 依序執行的關鍵步驟 → 回傳與副作用）：
-   ```text
-   操作位置：<角色／頁面操作入口>
-   └─ 🟢 新增｜POST /api/example/path [模組名]
-      ├─ 🟢 新增｜步驟一：驗證條件與失敗結果
-      ├─ ⚪ 沿用｜步驟二：沿用的既有查詢或檢查
-      ├─ 🟡 修改｜步驟三：關鍵處理與寫入
-      │  ├─ 🟢 新增｜子分支 A → 結果
-      │  └─ 🟢 新增｜子分支 B → 結果
-      └─ 🟢 新增｜回傳與副作用（事件／快取／回應內容）
-   ```
-4. **Schema 變更樹**（有改表才列，同樣套紅綠燈）。
-5. **閉環驗證摘要**：共跑幾次 Loop（例：`Loop 1/8 一次通過`）、實際執行的 Build／Test 指令與結果、新增測試檔案清單。
+- **`0. 文件異動與決策審查體檢`**（最高優先顯示：明確宣告本次是否異動 `開發文件.md`／`決策紀錄.md`，並列出本包所有仍為 `⏳ 未審核` 的決策條目）
+- **`1. 總覽與業務分類清單`**（本次涵蓋之 API／主流程與紅綠燈）
+- **`2. 紅綠燈圖例`**
+- **`3. 各 API／主流程完整階層邏輯樹`**（必含操作位置、真實入口／route、中文動作 Header `取值：`／`驗證：`／`取值驗證：`、`[共用: 方法名]` 展開、以及每個增刪改節點對應的 `[D-xx]`／`[PRD]` 依據）
+- **`4. Schema 變更樹`**（有改表才列，同樣套紅綠燈與依據）
+- **`5. 閉環驗證摘要`**（Loop 次數、實跑 Build／Test 指令與結果、新增測試檔案清單，並附註 PRD 級 `CodeReview.md` 落檔路徑，提醒使用者待該 PRD 審查 OK 且提測通過後可手動觸發 `sync文件` 同步至 `docs/api-state/專案API現況.md`）
