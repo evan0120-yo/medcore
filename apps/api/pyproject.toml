@@ -1,0 +1,125 @@
+[project]
+name = "medhub-api"
+version = "0.1.0"
+description = "MedHub 後端 API（Python 3.12 + FastAPI + SQLAlchemy 2.x Async + Redis）"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "alembic>=1.14.0",
+    "fastapi>=0.115.0",
+    "psycopg[binary]>=3.2.0",
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.6.0",
+    "redis>=5.2.0",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "uvicorn[standard]>=0.32.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.0",
+    "import-linter>=2.1",
+    "pyright>=1.1.390",
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "ruff>=0.8.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/medhub_api"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+# 專案註解與文件出處依規範使用繁體中文與完整路徑（程式碼行寬仍由 ruff format 控管）
+ignore = ["E501", "RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.pyright]
+pythonVersion = "3.12"
+typeCheckingMode = "strict"
+include = ["src", "tests"]
+extraPaths = ["src"]
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.importlinter]
+root_package = "medhub_api"
+
+# 1. common 零反向依賴契約：共用層嚴禁匯入任何業務模組
+[[tool.importlinter.contracts]]
+name = "common 零反向依賴"
+type = "forbidden"
+source_modules = [
+    "medhub_api.common",
+]
+forbidden_modules = [
+    "medhub_api.modules",
+]
+
+# 2. health 模組內單向四層契約：controllers -> use_cases -> services -> repositories
+[[tool.importlinter.contracts]]
+name = "health 模組單向四層分層"
+type = "layers"
+layers = [
+    "medhub_api.modules.health.controllers",
+    "medhub_api.modules.health.use_cases",
+    "medhub_api.modules.health.services",
+    "medhub_api.modules.health.repositories",
+]
+
+# 3. health Controller 與 UseCase 禁止跳層存取
+[[tool.importlinter.contracts]]
+name = "health Controller 禁止跳層"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = [
+    "medhub_api.modules.health.controllers",
+]
+forbidden_modules = [
+    "medhub_api.modules.health.services",
+    "medhub_api.modules.health.repositories",
+]
+
+[[tool.importlinter.contracts]]
+name = "health UseCase 禁止跳過 Service 直呼 Repository"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = [
+    "medhub_api.modules.health.use_cases",
+]
+forbidden_modules = [
+    "medhub_api.modules.health.repositories",
+]
+
+# 4. 跨 Boundary 內部封裝守門標準契約模板
+# 後續每新增一個業務模組（如 auth / clinic / visit），必須在此註冊對應之：
+#   (a) 模組內單向四層 layers 契約與禁跳層 forbidden 契約
+#   (b) 跨 Boundary 封裝 forbidden 契約：禁止其他模組匯入本模組的
+#       services.commands / repositories / models（跨模組僅可匯入 use_cases / services.queries / dto / enums / events）
+# 範例：
+# [[tool.importlinter.contracts]]
+# name = "跨模組禁止存取 auth 內部實作"
+# type = "forbidden"
+# source_modules = ["medhub_api.modules.health"]
+# forbidden_modules = [
+#     "medhub_api.modules.auth.services.commands",
+#     "medhub_api.modules.auth.repositories",
+#     "medhub_api.modules.auth.models",
+# ]
