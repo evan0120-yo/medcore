@@ -1,8 +1,8 @@
 # 01：診所底座與帳號權限 — Code Review
 
 - **所屬 PRD**：[01_診所底座與帳號權限](./01_診所底座與帳號權限.md)
-- **核實狀態**：`📝 設計基準版（01_01 審查完成，待 coding-loop 實作核實）`
-- **已收錄開發任務包**：`01_01`（設計基準完成；`01_02`、`01_03` 待後續審查補入）
+- **核實狀態**：`✅ 實作核實版（01_01 已對照固定版本程式碼驗證；01_02、01_03 待後續審查補入）`
+- **已收錄開發任務包**：`01_01`（✅ 實作核實完成；`01_02`、`01_03` 待後續審查補入）
 - **最新更新日期**：2026-12-22
 - **同步至 `docs/api-state/專案API現況.md` 狀態**：⏳ 尚未同步（待實作核實、審查 OK 且提測通過後由 `sync-docs` 手動同步）
 
@@ -10,11 +10,11 @@
 
 ## 0. 設計基準樹差異與文件／決策體檢（最高優先顯示）
 
-- **相對設計基準樹有無改動**：尚待 `coding-loop` 實作核實
-- **開發文件.md 是否於實作期異動**：尚未進入實作
-- **決策紀錄.md 是否於實作期異動**：尚未進入實作
+- **相對設計基準樹有無改動**：`無改動（100% 依原定設計基準樹實作）`
+- **開發文件.md 是否於實作期異動**：否
+- **決策紀錄.md 是否於實作期異動**：否
 - **仍為 `⏳ 未審核` 之決策條目清單（`01_01`）**：
-  - 本包 `01_01/D-01` ～ `01_01/D-24` 共 24 條決策**皆已為 `✅ 已審核`**（無未審核條目）。
+  - 本範圍所有決策（`01_01/D-01` ～ `01_01/D-24` 共 24 條）皆為 `✅ 已審核`（無未審核條目）。
 
 ---
 
@@ -43,8 +43,8 @@
 ## 3. 各 API／主流程完整階層邏輯樹
 
 ### 01｜GET /api/v1/health — 系統健康檢查（🟢 新增）
-- **操作位置**：首頁 `/` 系統就緒頁（`SystemStatusPage`）或 Docker Healthcheck／外部探測
-- **預計真實入口**：`GET /api/v1/health`（`apps/api/src/medhub_api/modules/health/controllers/health_controller.py`）
+- **操作位置**：首頁 `/` 系統就緒頁（`apps/web/src/features/system/pages/SystemStatusPage.tsx`）或 Docker Healthcheck／外部探測
+- **真實入口**：`GET /api/v1/health`（`apps/api/src/medhub_api/modules/health/controllers/health_controller.py` → `get_health_query_use_case.py` → `health_query_service.py` → `health_repository.py`）
 - **輸入／回傳摘要**：無請求參數；健康回 `200` + `HealthResponseDto`（`status: "ok"`），任一相依異常回 `503` + `HealthResponseDto`（`status: "degraded"`），JSON 皆為 `camelCase` 並附 `X-Trace-Id` Header。
 - **快取／外部副作用**：唯讀探測 PostgreSQL 與 Redis，無寫入副作用。
 
@@ -65,10 +65,28 @@
 
 ## 4. Schema 變更樹
 
-- `01_01` 無業務資料表結構變更；僅建置 `Base.metadata` 統一約束命名規則（`ix`/`uq`/`ck`/`fk`/`pk`）與 Alembic 空白基線 `0001_init_baseline.py`（驗證升級流程並建立 `alembic_version` 表）`[01_01/D-13]`。
+- `01_01` 無業務資料表結構變更；僅建置 `Base.metadata` 統一約束命名規則（`ix`/`uq`/`ck`/`fk`/`pk`）與 Alembic 空白基線 `apps/api/alembic/versions/0001_init_baseline.py`（已於真實 PostgreSQL 16 容器驗證 `alembic upgrade head` 並建立 `alembic_version` 表）`[01_01/D-13]`。
 
 ---
 
 ## 5. 閉環驗證摘要
 
-- *（待 `coding-loop` 完成實作與閉環驗證後補填真實 Loop 次數、實跑指令結果與測試檔案清單）*
+- **`01_01`**：Loop `2/8` 通過（Loop 1 修正 Ruff import 排序、Pyright strict 型別標註、`import-linter` `allow_indirect_imports`、`Settings` 驗證轉拋 `ValueError` 與 Prettier 格式；Loop 2 全數綠燈）
+  - **實跑指令與結果**：
+    - `make check`（`check-contracts` 契約零漂移、`ruff check`、`ruff format --check`、`pyright` 0 errors、`lint-imports` 4 kept / 0 broken、`pytest` 9 passed、`eslint` 0 errors、`prettier --check`、`tsc --noEmit`、`vitest run` 5 passed、`vite build`）→ 全數通過
+    - `pnpm --dir apps/web install --frozen-lockfile` → 通過
+    - `docker compose config --quiet`、`docker compose -f deploy/docker-compose.test.yml config --quiet` → 通過
+    - `APP_ENV=production bash deploy/scripts/reset-test-env.sh` → 成功以非零碼硬阻擋
+    - 全端 Docker 提測環境 E2E（`docker compose -f deploy/docker-compose.test.yml up --build -d --wait` → `curl http://localhost:8001/api/v1/health` 200 OK → `curl http://localhost:5174/` 200 OK → `curl http://localhost:5174/api/v1/health` 代理 200 OK → `APP_ENV=test RESET_VIA_DOCKER=true bash deploy/scripts/reset-test-env.sh` 清空並重跑 `alembic upgrade head` 與 `seed_dev` → `down -v` 回收）→ 全數通過
+  - **新增測試檔案清單**（全數標註「測試原因／保護點＋開發文件出處」）：
+    - 後端（5 檔／9 測試）：
+      - `apps/api/tests/integration/test_health_api.py`（2 測試）
+      - `apps/api/tests/integration/test_exceptions_and_trace.py`（3 測試）
+      - `apps/api/tests/unit/test_guardrails.py`（2 測試）
+      - `apps/api/tests/unit/test_event_bus.py`（1 測試）
+      - `apps/api/tests/unit/test_openapi_export.py`（1 測試）
+    - 前端（4 檔／5 測試）：
+      - `apps/web/src/locales/locales.test.ts`（1 測試）
+      - `apps/web/src/components/layout/LocaleSwitcher.test.tsx`（1 測試）
+      - `apps/web/src/lib/api/http-client.test.ts`（1 測試）
+      - `apps/web/src/features/system/pages/SystemStatusPage.test.tsx`（2 測試）

@@ -1,0 +1,46 @@
+{
+  "app": {
+    "name": "MedHub",
+    "subtitle": "Cloud Clinical Platform"
+  },
+  "locale": {
+    "label": "Language",
+    "options": {
+      "en": "English",
+      "zh-TW": "繁體中文",
+      "zh-CN": "简体中文"
+    }
+  },
+  "systemStatus": {
+    "title": "System Readiness",
+    "description": "Verify end-to-end connectivity between Frontend, FastAPI, PostgreSQL, and Redis.",
+    "refresh": "Refresh Status",
+    "refreshing": "Checking...",
+    "overall": "Overall Status",
+    "environment": "Environment",
+    "database": "PostgreSQL Database",
+    "redis": "Redis Cache",
+    "traceId": "Trace ID",
+    "statusLabels": {
+      "ok": "Healthy",
+      "degraded": "Degraded",
+      "up": "Connected",
+      "down": "Disconnected"
+    },
+    "errorTitle": "Unable to reach health endpoint"
+  },
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "description": "An unexpected interface error occurred. Please retry.",
+    "retry": "Reload"
+  },
+  "errors": {
+    "common": {
+      "validationFailed": "Some submitted fields are invalid. Please check your input.",
+      "notFound": "The requested resource could not be found.",
+      "internalServerError": "An unexpected server error occurred. Please try again later.",
+      "networkError": "Network request failed. Please verify backend service availability.",
+      "unknown": "An unknown error occurred."
+    }
+  }
+}

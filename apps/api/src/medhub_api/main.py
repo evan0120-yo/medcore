@@ -1,0 +1,62 @@
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from medhub_api.common.config import Settings, get_settings
+from medhub_api.common.db.engine import create_db_engine, create_session_factory
+from medhub_api.common.db.unit_of_work import UnitOfWork
+from medhub_api.common.events.event_bus import InMemoryEventBus
+from medhub_api.common.exceptions.handlers import register_exception_handlers
+from medhub_api.common.middleware.trace_id import TraceIdMiddleware
+from medhub_api.common.redis.client import close_redis_client, create_redis_client
+from medhub_api.modules.health.controllers.health_controller import router as health_router
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """FastAPI 應用程式工廠：初始化 lifespan（DB／Redis）、CORS、TraceIdMiddleware 與全域例外處理。"""
+    resolved_settings = settings or get_settings()
+
+    @asynccontextmanager
+    async def lifespan(application: FastAPI) -> AsyncGenerator[None, None]:
+        engine = create_db_engine(resolved_settings.database_url)
+        session_factory = create_session_factory(engine)
+        redis_client = create_redis_client(resolved_settings.redis_url)
+
+        application.state.settings = resolved_settings
+        application.state.engine = engine
+        application.state.uow = UnitOfWork(session_factory)
+        application.state.redis = redis_client
+        application.state.event_bus = InMemoryEventBus()
+        try:
+            yield
+        finally:
+            await close_redis_client(redis_client)
+            await engine.dispose()
+
+    application = FastAPI(
+        title="MedHub API",
+        version="0.1.0",
+        lifespan=lifespan,
+    )
+    application.state.settings = resolved_settings
+
+    # 中介軟體註冊順序：後加入者包在外層，TraceIdMiddleware 放最外層確保所有回應皆帶 X-Trace-Id
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=resolved_settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+        expose_headers=["X-Trace-Id"],
+    )
+    application.add_middleware(TraceIdMiddleware)
+
+    register_exception_handlers(application)
+    application.include_router(health_router, prefix=resolved_settings.api_prefix)
+
+    return application
+
+
+app = create_app()

@@ -1,0 +1,46 @@
+{
+  "app": {
+    "name": "MedHub",
+    "subtitle": "云端临床医疗平台"
+  },
+  "locale": {
+    "label": "界面语言",
+    "options": {
+      "en": "English",
+      "zh-TW": "繁體中文",
+      "zh-CN": "简体中文"
+    }
+  },
+  "systemStatus": {
+    "title": "系统就绪状态",
+    "description": "验证前端、FastAPI、PostgreSQL 与 Redis 全端容器联调状态。",
+    "refresh": "重新整理",
+    "refreshing": "检查中...",
+    "overall": "整体状态",
+    "environment": "运行环境",
+    "database": "PostgreSQL 数据库",
+    "redis": "Redis 缓存",
+    "traceId": "请求追踪码（Trace ID）",
+    "statusLabels": {
+      "ok": "正常运行",
+      "degraded": "服务降级",
+      "up": "连接正常",
+      "down": "连接异常"
+    },
+    "errorTitle": "无法获取系统健康状态"
+  },
+  "errorBoundary": {
+    "title": "界面发生非预期错误",
+    "description": "系统界面暂时异常，请重新加载再试一次。",
+    "retry": "重新加载"
+  },
+  "errors": {
+    "common": {
+      "validationFailed": "提交的数据格式有误，请检查字段内容。",
+      "notFound": "找不到对应的数据资源。",
+      "internalServerError": "服务器发生非预期错误，请稍后再试。",
+      "networkError": "网络连接异常，请确认后端服务是否正常启动。",
+      "unknown": "发生未知错误，请稍后再试。"
+    }
+  }
+}

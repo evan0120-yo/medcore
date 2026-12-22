@@ -14,16 +14,28 @@ credentials*.json
 !package.json
 !package-lock.json
 
-# Database dumps & local database files (keep Prisma SQL migrations)
+# Python / uv / pytest / tooling
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pyright/
+*.egg-info/
+.coverage
+htmlcov/
+
+# Database dumps & local database files (keep Alembic migrations)
 *.sql
 *.dump
 *.bak
 *.db
 *.sqlite
 *.sqlite3
-!**/prisma/migrations/**/*.sql
 
-# Dependencies and generated output
+# Frontend dependencies and generated build output
 node_modules/
 .pnpm-store/
 dist/

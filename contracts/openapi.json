@@ -1,0 +1,116 @@
+{
+  "components": {
+    "schemas": {
+      "AppEnv": {
+        "description": "系統執行環境列舉。",
+        "enum": [
+          "development",
+          "test",
+          "production"
+        ],
+        "title": "AppEnv",
+        "type": "string"
+      },
+      "DependencyHealthStatus": {
+        "description": "單一相依服務（PostgreSQL / Redis）健康狀態。",
+        "enum": [
+          "up",
+          "down"
+        ],
+        "title": "DependencyHealthStatus",
+        "type": "string"
+      },
+      "HealthResponseDto": {
+        "description": "GET /api/v1/health 回應契約（自動輸出 camelCase JSON，對齊 D-05、D-06）。",
+        "properties": {
+          "environment": {
+            "$ref": "#/components/schemas/AppEnv"
+          },
+          "services": {
+            "$ref": "#/components/schemas/HealthServicesDto"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OverallHealthStatus"
+          },
+          "traceId": {
+            "title": "Traceid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "environment",
+          "services",
+          "traceId"
+        ],
+        "title": "HealthResponseDto",
+        "type": "object"
+      },
+      "HealthServicesDto": {
+        "description": "各相依服務健康明細。",
+        "properties": {
+          "database": {
+            "$ref": "#/components/schemas/DependencyHealthStatus"
+          },
+          "redis": {
+            "$ref": "#/components/schemas/DependencyHealthStatus"
+          }
+        },
+        "required": [
+          "database",
+          "redis"
+        ],
+        "title": "HealthServicesDto",
+        "type": "object"
+      },
+      "OverallHealthStatus": {
+        "description": "系統整體健康狀態（全正常 ok / 任一相依異常 degraded）。",
+        "enum": [
+          "ok",
+          "degraded"
+        ],
+        "title": "OverallHealthStatus",
+        "type": "string"
+      }
+    }
+  },
+  "info": {
+    "title": "MedHub API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "description": "公開系統健康檢查端點（零業務邏輯，純轉交 UseCase 並依結果設定 200 / 503，對齊 D-02、D-05）。",
+        "operationId": "getHealthStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponseDto"
+                }
+              }
+            },
+            "description": "任一相依服務（PostgreSQL 或 Redis）異常降級"
+          }
+        },
+        "summary": "Get Health",
+        "tags": [
+          "health"
+        ]
+      }
+    }
+  }
+}
