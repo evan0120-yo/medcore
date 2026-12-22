@@ -1,0 +1,4 @@
+task_key: 01_01
+task_path: docs/prd/phase1_單一診所上線/done/01_診所底座與帳號權限/dev/pending/01_專案骨架與全Docker基礎設施
+branch: feat/01_01
+locked_at: 2026-12-22T18:41:36Z
