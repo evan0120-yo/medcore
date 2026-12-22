@@ -27,7 +27,7 @@ docs/
       └─ done/                                     ← 已定案的小 Phase PRD（每個 PRD 1 對多掛載專屬 dev/）
          └─ <PRD編號>_<PRD名>/
             ├─ <PRD編號>_<PRD名>.md                ← 定案 PRD 本體
-            ├─ CodeReview.md                       ← PRD 級紅綠燈變更審查文件（coding-loop 增量更新、供 RD HTML 檢驗沿用）
+            ├─ CodeReview.md                       ← PRD 級紅綠燈審查文件（審查期先建設計基準版，coding-loop 核實升級並報差異，供 RD HTML 沿用）
             └─ dev/
                ├─ draft/<開發編號>_<繁中名>/       ← 討論中（內含 開發文件.md + 決策紀錄.md）
                ├─ pending/<開發編號>_<繁中名>/     ← 已定案、待開發池
@@ -42,13 +42,13 @@ docs/
 | 階段 / 情境 | Skill | 職責摘要 |
 |---|---|---|
 | 討論 / 查詢 / 定案 PRD | `prd-workflow` | 涵蓋大 Phase（運作脈絡與模組顆粒度）與小 Phase（細部 PRD 規則）；未定案放 `<大Phase>/draft/`，定案移 `<大Phase>/done/` 並建 `dev/` 子目錄與推送 `main` |
-| 討論 / 查詢 / 上架開發文件 | `dev-doc-workflow` | 先列該 PRD 所有開發文件狀態；同時產出 `開發文件.md`（含前置依賴）與 `決策紀錄.md`（寫入決策必先讀 `decision-record`）；說「放入 pending 池」才搬移並推送 `main` |
+| 討論 / 查詢 / 上架開發文件 | `dev-doc-workflow` | 先列該 PRD 所有開發文件狀態；產出 `開發文件.md` 與 `決策紀錄.md`（必先讀 `decision-record`）；進 `pending` 前先秀設計基準樹逐點審查並即時寫入 PRD 級 `CodeReview.md`（設計基準版）；說「放入 pending 池」才搬移並推送 `main` |
 | 寫入 / 修改決策紀錄 | `decision-record` | **凡任何流程需寫入或修改 `決策紀錄.md` 必先強制讀取**；規範 3 Block 結構、預設 `⏳ 未審核` 鐵律、不可覆寫已審核舊原文、顆粒度綁定 `code-review`，並累積使用者 Block 1 撰寫習慣 |
-| 撰寫 / 檢驗 Code Review | `code-review` | **全專案唯一 Code Review 撰寫與顆粒度規範**（動作 Header、完整邏輯樹、紅綠燈語意、PRD 級 `CodeReview.md` 合併與「檢驗 OK 直接 Copy 沿用」零重工鐵律） |
+| 撰寫 / 檢驗 Code Review | `code-review` | **全專案唯一 Code Review 撰寫與顆粒度規範**（動作 Header、完整邏輯樹、紅綠燈語意、兩階段 PRD 級 `CodeReview.md`［設計基準版 → 實作核實版］與「檢驗 OK 直接 Copy 沿用」零重工鐵律） |
 | 排程 / 手動觸發開發 | `run-pipeline` | **僅明確指名或說「去 pending 池看有沒有要開發的吧」才觸發**；排程最多抓 3 包、手動未指定則全拿；處理前置依賴與連帶 failed，逐包呼叫 `coding-loop` |
-| 單包閉環實作與驗證 | `coding-loop` | `docs/locks/` 原子搶鎖 → 開 `git worktree` → **同時讀 `開發文件.md` 與 `決策紀錄.md` 作為開發與驗證依據**（必要微調須先讀 `decision-record` 標記未審核）→ 最多 8 次閉環 → 成功依 `code-review` 增量更新 PRD 級 `CodeReview.md`、手動 merge `main` 並於視窗輸出紅綠燈審查（絕不自動改 `專案API現況.md`）；失敗留分支並移 `failed/` |
+| 單包閉環實作與驗證 | `coding-loop` | `docs/locks/` 原子搶鎖 → 開 `git worktree` → **同時對照 `開發文件.md`、`決策紀錄.md` 與 `CodeReview.md` 設計基準樹開發驗證**（必要微調須先讀 `decision-record` 標記未審核）→ 最多 8 次閉環 → 成功將 PRD 級 `CodeReview.md` 升級為實作核實版、手動 merge `main` 並於視窗再次完整顯示（強制回報相對設計基準樹有無改動、改哪裡、原因；絕不自動改 `專案API現況.md`）；失敗留分支並移 `failed/` |
 | 檢討與救回失敗任務 | `failed-triage` | 盤點 `dev/failed/` 與失敗報告／保留分支，討論修訂開發文件、決策紀錄（必先讀 `decision-record`）或 PRD，確認後放回 `dev/pending/` 並檢查是否一併救回連帶失敗的下游包 |
-| 提測通過後同步 API 現況 | `sync-docs` | **「`sync文件`」純手動觸發**；健檢目標 PRD 的 `CodeReview.md` 與決策審核狀態（遇缺漏、未審核或衝突必先停下發問），確認 OK 後零重工沿用邏輯樹並拔掉紅綠燈合併至 `docs/api-state/專案API現況.md` |
+| 提測通過後同步 API 現況 | `sync-docs` | **「`sync文件`」純手動觸發**；健檢目標 PRD 的 `CodeReview.md` 是否已為實作核實版與決策審核狀態（遇未實作、缺漏、未審核或衝突必先停下發問），確認 OK 後零重工沿用邏輯樹並拔掉紅綠燈合併至 `docs/api-state/專案API現況.md` |
 
 ## 關鍵共同約定
 - **Git 策略（Phase 1）**：使用 `git worktree` 開發，閉環通過後手動下 git 指令 merge 回 `main`（不用 GitHub Actions、不用人工 PR 審核），Phase 1 完成後再討論切分支策略。
