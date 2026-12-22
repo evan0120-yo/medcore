@@ -1,0 +1,53 @@
+# Local environment settings & secrets
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.jks
+credentials*.json
+*secret*.json
+!package.json
+!package-lock.json
+
+# Database dumps & local database files (keep Prisma SQL migrations)
+*.sql
+*.dump
+*.bak
+*.db
+*.sqlite
+*.sqlite3
+!**/prisma/migrations/**/*.sql
+
+# Dependencies and generated output
+node_modules/
+.pnpm-store/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+*.log
+
+# Test & E2E artifacts
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# External reference HTML (never commit per AGENTS.md)
+docs/references/*.html
+docs/references/**/*.html
+
+# Editor and operating system files
+.idea/
+.vs/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+Thumbs.db
+Desktop.ini
+.DS_Store
