@@ -1,8 +1,8 @@
 # 01：診所底座與帳號權限 — Code Review
 
 - **所屬 PRD**：[01_診所底座與帳號權限](./01_診所底座與帳號權限.md)
-- **核實狀態**：`📝 設計基準版（01_01 已對照固定版本程式碼實作核實；01_02 設計基準審查中［已完成第 3/6 批：API 02～09］；01_03 待後續審查補入）`
-- **已收錄開發任務包**：`01_01`（✅ 實作核實完成）、`01_02`（📝 設計基準審查中：第 3/6 批完成；`01_03` 待後續審查補入）
+- **核實狀態**：`📝 設計基準版（01_01 已對照固定版本程式碼實作核實；01_02 設計基準審查完成［6/6 批全數通過：13 支真實 API 02～14 ＋ Migration 0002 Schema ＋ 31/31 條決策全審核］，待進入 coding-loop 實作核實；01_03 待後續審查補入）`
+- **已收錄開發任務包**：`01_01`（✅ 實作核實完成）、`01_02`（📝 設計基準版定案：6/6 批全部完成；`01_03` 待後續審查補入）
 - **最新更新日期**：2026-12-23
 - **同步至 `docs/api-state/專案API現況.md` 狀態**：⏳ 尚未同步（待實作核實、審查 OK 且提測通過後由 `sync-docs` 手動同步）
 
@@ -14,15 +14,15 @@
   - **相對設計基準樹有無改動**：`無改動（100% 依原定設計基準樹實作）`
   - **開發文件.md / 決策紀錄.md 是否於實作期異動**：否
   - **未審核決策**：無（`01_01/D-01` ～ `01_01/D-24` 共 24 條皆為 `✅ 已審核`）
-- **`01_02`（📝 設計基準審查中）**：
-  - **相對設計基準樹有無改動**：`尚待完成全部 6 批設計審查並進入 coding-loop 實作核實`
-  - **目前審查進度**：已完成第 3/6 批（API `02`～`09`）與跨期演進戰略，共 20 條決策（`01_02/D-02`～`D-06`、`D-10`～`D-15`、`D-19`、`D-21`～`D-28`）已翻為 `✅ 已審核`；其餘 8 條維持 `⏳ 未審核` 待第 4～6 批逐點審查。
+- **`01_02`（📝 設計基準版定案，待進入 coding-loop 實作核實）**：
+  - **相對設計基準樹有無改動**：`尚待進入 coding-loop 實作核實`
+  - **設計審查完成狀態**：全部 6/6 批審查完成（13 支真實 API `02`～`14`、Migration `0002` Schema 變更樹與純共用底座全數通過），`01_02/D-01` ～ `01_02/D-31` 共 **31/31 條決策皆為 `✅ 已審核`**（0 條未審核）。
 
 ---
 
 ## 1. 總覽與業務分類清單
 
-建立 MedHub 大 Phase 1 專案骨架、前後端共用底座、OpenAPI 契約同步、全 Docker 雙環境（`01_01` 已完成），以及診所雙軌認證、語意化權限、平台開通救援與安全稽核（`01_02` 設計基準審查中；後續 `01_03` 新增之業務 API 將隨審查陸續補齊於本清單）。
+建立 MedHub 大 Phase 1 專案骨架、前後端共用底座、OpenAPI 契約同步、全 Docker 雙環境（`01_01` 已完成），以及診所雙軌認證、語意化權限、平台開通救援與安全稽核（`01_02` 設計基準版已定案、待開發實作核實；後續 `01_03` 新增之業務 API 將隨審查陸續補齊於本清單）。
 
 ### 系統底座 → 系統健康檢查與聯調
 - `01｜GET /api/v1/health`｜系統健康檢查｜需求依據：`01_01 開發文件 §API #1`｜燈號：`🟢 新增`（✅ `01_01` 實作核實）
@@ -40,6 +40,15 @@
 ### 個人設定 → 密碼變更與介面語系偏好（`01_02` 📝 設計基準版）
 - `08｜POST /api/v1/me/change-password`｜自行／首登強制改密（含 Session 輪換）｜需求依據：`01_02 開發文件 §API #7`｜燈號：`🟢 新增`
 - `09｜PATCH /api/v1/me/locale`｜更新個人介面語系偏好｜需求依據：`01_02 開發文件 §API #8`｜燈號：`🟢 新增`
+
+### 平台管理員專區 → 獨立登入、開通與 E6 緊急救援（`01_02` 📝 設計基準版）
+- `10｜POST /api/v1/platform/auth/login`｜平台管理員獨立登入｜需求依據：`01_02 開發文件 §API #9`｜燈號：`🟢 新增`
+- `11｜GET /api/v1/platform/clinic-owners`｜查詢診所負責人清單與登入模式摘要｜需求依據：`01_02 開發文件 §API #10`｜燈號：`🟢 新增`
+- `12｜POST /api/v1/platform/clinic-owners`｜建立診所負責人與一次性臨時密碼｜需求依據：`01_02 開發文件 §API #11`｜燈號：`🟢 新增`
+- `13｜POST /api/v1/platform/clinic-owners/{userId}/rescue`｜E6 緊急救援診所負責人｜需求依據：`01_02 開發文件 §API #12`｜燈號：`🟢 新增`
+
+### 安全稽核 → 唯讀分級查詢（`01_02` 📝 設計基準版）
+- `14｜GET /api/v1/audit-logs`｜唯讀查詢安全稽核紀錄（依角色分級過濾）｜需求依據：`01_02 開發文件 §API #13`｜燈號：`🟢 新增`
 
 ---
 
@@ -256,10 +265,141 @@
 
 ---
 
+### 10｜POST /api/v1/platform/auth/login — 平台管理員獨立登入（🟢 新增｜📝 `01_02` 設計基準）
+- **操作位置**：平台管理員獨立登入頁 `/platform/login`（`apps/web/src/features/platform/pages/PlatformLoginPage.tsx`）
+- **真實入口**：`POST /api/v1/platform/auth/login`（`modules/platform/controllers/platform_controller.py` → `platform_login_use_case.py` → `StaffQueryService` / `SessionCommandService` / `WriteAuditLogUseCase`）
+- **輸入／回傳摘要**：`{ email, password }`；成功回 `200` + `CurrentUserResponseDto`（`accountScope: "PLATFORM"`）並設 `HttpOnly` Cookie；帳密不符或診所帳號誤打一律回 `401 INVALID_CREDENTIALS`。
+- **快取／外部副作用**：建立 `accountScope=PLATFORM` 之 Redis Session 與集合索引，並寫入 PostgreSQL `audit_logs`。
+
+```text
+操作位置：平台管理員獨立登入頁 /platform/login 送出 [01_02/D-09]
+└─ 🟢 新增｜POST /api/v1/platform/auth/login（公開、平台層專屬，不受診所開關影響）[01_02/D-09][PRD 01 §2, E6]
+   ├─ 🟣 複用｜取值：讀取或生成 Trace ID [共用: TraceIdMiddleware] [01_01/D-03]
+   ├─ 🟣 複用｜驗證：CSRF 自訂 Header（X-Requested-With: MedHub）[共用: CsrfHeaderMiddleware] [01_02/D-04]
+   ├─ 🟢 新增｜取值：以小寫正規化 Email 僅查詢 account_scope=PLATFORM 之帳號（StaffQueryService）[01_02/D-09][01_02/D-19]
+   ├─ 🟢 新增｜驗證：帳號存在、啟用且 Argon2id 密碼相符 [共用: PasswordHasher] [01_02/D-09][01_02/D-02][01_02/D-11]
+   │  └─ 🟢 新增｜任一不符（含診所帳號誤打）→ 寫 LOGIN_FAILED（絕不記明文密碼）→ 401 INVALID_CREDENTIALS [01_02/D-09][01_02/D-11]
+   ├─ 🟣 複用｜建立全新 Redis Session（accountScope=PLATFORM, clinicId=null）並註冊集合 [共用: SessionCommandService] [01_02/D-03]
+   ├─ 🟣 複用｜寫入 LOGIN_SUCCEEDED 稽核（actorScope=PLATFORM, authMethod=PASSWORD）[共用: WriteAuditLogUseCase] [01_02/D-03][PRD 01 §4.6]
+   └─ 🟢 新增｜回傳 200 CurrentUserResponseDto（camelCase）＋ Set-Cookie（HttpOnly/SameSite=Lax）[01_02/D-09][01_02/D-03][01_01/D-06]
+```
+
+---
+
+### 11｜GET /api/v1/platform/clinic-owners — 查詢診所負責人清單與登入模式摘要（🟢 新增｜📝 `01_02` 設計基準）
+- **操作位置**：平台管理員專區 `/platform`（`apps/web/src/features/platform/pages/PlatformConsolePage.tsx`）載入時
+- **真實入口**：`GET /api/v1/platform/clinic-owners`（`modules/platform/controllers/platform_controller.py` → `platform_list_clinic_owners_query_use_case.py` → `ClinicQueryService` / `StaffQueryService.list_clinic_owners`）
+- **輸入／回傳摘要**：Cookie（平台 Session）；回傳 `200` + `PlatformClinicOwnerListResponseDto`（診所登入模式摘要與僅限 `CLINIC_OWNER` 清單，不含一般員工與任何臨床資料）。
+- **快取／外部副作用**：唯讀查詢，無寫入副作用。
+
+```text
+操作位置：平台管理員專區 /platform 載入 [01_02/D-29]
+└─ 🟢 新增｜GET /api/v1/platform/clinic-owners（限 PLATFORM Scope ＋ PLATFORM_OWNER_MANAGE）[01_02/D-29][PRD 01 §2]
+   ├─ 🟣 複用｜取值：讀取或生成 Trace ID [共用: TraceIdMiddleware] [01_01/D-03]
+   ├─ 🟣 複用｜取值驗證：認證與權限守門（驗 Session、PLATFORM Scope 與 PLATFORM_OWNER_MANAGE）[共用: auth/guards.py] [01_02/D-03][01_02/D-06][01_02/D-12]
+   ├─ 🟢 新增｜取值：查單診所登入模式摘要（ClinicQueryService）與僅限 CLINIC_OWNER 之帳號清單（StaffQueryService.list_clinic_owners）[01_02/D-29][PRD 01 §2]
+   └─ 🟢 新增｜回傳 200 PlatformClinicOwnerListResponseDto（含綁卡末 4 碼提示與救援截止時間，camelCase）[01_02/D-29][01_02/D-05][01_01/D-06]
+```
+
+---
+
+### 12｜POST /api/v1/platform/clinic-owners — 建立診所負責人與一次性臨時密碼（🟢 新增｜📝 `01_02` 設計基準）
+- **操作位置**：平台管理員專區 `/platform`「建立診所負責人」表單送出
+- **真實入口**：`POST /api/v1/platform/clinic-owners`（`modules/platform/controllers/platform_controller.py` → `platform_create_clinic_owner_use_case.py` → `CreateClinicOwnerUseCase` / `WriteAuditLogUseCase`）
+- **輸入／回傳摘要**：`{ email, displayName }`；成功回 `201` + `CreateClinicOwnerResponseDto`（含僅顯示一次之 12 碼 `temporaryPassword`）；重複 Email（含已停用 E10）回 `409 EMAIL_ALREADY_EXISTS`。
+- **快取／外部副作用**：單一 PostgreSQL Transaction 建立診所負責人帳號與 `CLINIC_OWNER` 角色，並同交易寫入帶目標診所 `clinic_id` 之 `PLATFORM_OWNER_CREATED` 稽核。
+
+```text
+操作位置：平台管理員專區 /platform「建立診所負責人」送出
+└─ 🟢 新增｜POST /api/v1/platform/clinic-owners（限 PLATFORM Scope ＋ PLATFORM_OWNER_MANAGE）[PRD 01 §2, §3.1]
+   ├─ 🟣 複用｜取值：讀取或生成 Trace ID [共用: TraceIdMiddleware] [01_01/D-03]
+   ├─ 🟣 複用｜驗證：CSRF 自訂 Header（X-Requested-With: MedHub）[共用: CsrfHeaderMiddleware] [01_02/D-04]
+   ├─ 🟣 複用｜取值驗證：認證與權限守門（驗 PLATFORM Scope ＋ PLATFORM_OWNER_MANAGE）[共用: auth/guards.py] [01_02/D-03][01_02/D-06][01_02/D-12]
+   ├─ 🟢 新增｜取值：查預設單診所主檔（ClinicQueryService）並生成 12 碼無混淆一次性臨時密碼 [01_02/D-17][PRD 01 §4.3 #4]
+   ├─ 🟣 複用｜於 thread pool 以 Argon2id 計算臨時密碼雜湊 [共用: PasswordHasher] [01_02/D-02]
+   ├─ 🟢 新增｜開啟單一 UnitOfWork 交易（防開通成功但稽核漏記）[01_02/D-30][01_01/D-12]
+   │  ├─ 🟢 新增｜驗證小寫正規化 Email 本診所未重複（含已停用 E10），建立帳號（must_change_password=True）並指派 CLINIC_OWNER（CreateClinicOwnerUseCase）[01_02/D-30][01_02/D-19][PRD 01 E10]
+   │  │  └─ 🟢 新增｜Email 重複 → 409 EMAIL_ALREADY_EXISTS [01_02/D-30][PRD 01 E10]
+   │  └─ 🟣 複用｜同交易寫入 PLATFORM_OWNER_CREATED 稽核（帶該 clinic_id、actorScope=PLATFORM、target_is_clinic_owner=True，絕不記臨時密碼明文）[共用: WriteAuditLogUseCase] [01_02/D-17][01_02/D-30][PRD 01 §2, §4.6 #1]
+   └─ 🟢 新增｜回傳 201 CreateClinicOwnerResponseDto（含僅顯示一次之 temporaryPassword，camelCase）[01_02/D-17][01_01/D-06]
+```
+
+---
+
+### 13｜POST /api/v1/platform/clinic-owners/{userId}/rescue — E6 緊急救援診所負責人（🟢 新增｜📝 `01_02` 設計基準）
+- **操作位置**：平台管理員專區 `/platform` 選定負責人點擊「緊急救援」並填寫原因送出
+- **真實入口**：`POST /api/v1/platform/clinic-owners/{userId}/rescue`（`modules/platform/controllers/platform_controller.py` → `platform_rescue_clinic_owner_use_case.py` → `ResetOwnerPasswordForRescueUseCase` / `WriteAuditLogUseCase` / `RevokeAllUserSessionsUseCase`）
+- **輸入／回傳摘要**：`{ reason }`；成功回 `200` + `RescueClinicOwnerResponseDto`（負責人資料、僅顯示一次之 12 碼 `temporaryPassword` 與 `rescueExpiresAt`）；目標非有效負責人回 `400 TARGET_NOT_ACTIVE_OWNER`。
+- **快取／外部副作用**：單一 PostgreSQL Transaction 重設臨時密碼、寫入 24 小時救援截止時間與高敏感 `PLATFORM_OWNER_RESCUED` 稽核；提交後撤銷該負責人所有舊裝置 Redis Session。
+
+```text
+操作位置：平台管理員專區 /platform 點擊負責人「緊急救援」填原因送出
+└─ 🟢 新增｜POST /api/v1/platform/clinic-owners/{userId}/rescue（限 PLATFORM Scope ＋ PLATFORM_OWNER_RESCUE）[01_02/D-20][PRD 01 §2, E6]
+   ├─ 🟣 複用｜取值：讀取或生成 Trace ID [共用: TraceIdMiddleware] [01_01/D-03]
+   ├─ 🟣 複用｜驗證：CSRF 自訂 Header（X-Requested-With: MedHub）[共用: CsrfHeaderMiddleware] [01_02/D-04]
+   ├─ 🟣 複用｜取值驗證：認證與權限守門（驗 PLATFORM Scope ＋ PLATFORM_OWNER_RESCUE）[共用: auth/guards.py] [01_02/D-03][01_02/D-06][01_02/D-12]
+   ├─ 🟢 新增｜驗證：必填救援原因 reason（非空字串）[01_02/D-20]
+   ├─ 🟢 新增｜取值驗證：查預設診所與目標 userId，驗證屬本診所、具 CLINIC_OWNER 且 is_active=True（StaffQueryService）[01_02/D-20][PRD 01 §2, E6]
+   │  └─ 🟢 新增｜不符 → 400 TARGET_NOT_ACTIVE_OWNER [01_02/D-20][PRD 01 §2]
+   ├─ 🟣 複用｜生成新 12 碼無混淆臨時密碼並於 thread pool 計算 Argon2id 雜湊 [共用: PasswordHasher] [01_02/D-17][01_02/D-02]
+   ├─ 🟢 新增｜計算 rescue_expires_at = now() + RESCUE_PASSWORD_WINDOW_HOURS（預設 24h 保底）[01_02/D-20][01_02/D-15]
+   ├─ 🟢 新增｜開啟單一 UnitOfWork 交易（防救援重設成功但稽核漏記）[01_02/D-20][01_01/D-12]
+   │  ├─ 🟢 新增｜更新 password_hash、設 must_change_password=True、寫入 password_rescue_expires_at（ResetOwnerPasswordForRescueUseCase）[01_02/D-20][01_02/D-15]
+   │  └─ 🟣 複用｜同交易寫入高敏感 PLATFORM_OWNER_RESCUED 稽核（帶 clinic_id、target_is_clinic_owner=True、reason、rescueExpiresAt，絕不記明文密碼）[共用: WriteAuditLogUseCase] [01_02/D-20][PRD 01 §2, §4.6 #1, E6]
+   ├─ 🟣 複用｜交易提交後撤銷該負責人所有舊裝置 Redis Session（防遺失卡或舊工作階段遭濫用）[共用: RevokeAllUserSessionsUseCase] [01_02/D-20][01_02/D-24]
+   └─ 🟢 新增｜回傳 200 RescueClinicOwnerResponseDto（含僅顯示一次之 temporaryPassword 與 rescueExpiresAt，camelCase）[01_02/D-17][01_02/D-20][01_01/D-06]
+```
+
+---
+
+### 14｜GET /api/v1/audit-logs — 唯讀查詢安全稽核紀錄（🟢 新增｜📝 `01_02` 設計基準）
+- **操作位置**：安全稽核唯讀查詢頁 `/audit-logs`（`apps/web/src/features/audit/pages/AuditLogsPage.tsx`）載入或篩選查詢
+- **真實入口**：`GET /api/v1/audit-logs`（`modules/audit/controllers/audit_controller.py` → `list_audit_logs_query_use_case.py` → `AuditQueryService` → `AuditRepository`）
+- **輸入／回傳摘要**：Query 參數 `from`、`to`、`actorUserId`、`eventType`、`page`（預設 1）、`pageSize`（預設 20、上限 100）；回傳 `200` + `AuditLogListResponseDto`；無權限角色回 `403 FORBIDDEN`。
+- **快取／外部副作用**：唯讀分頁查詢 PostgreSQL `audit_logs`（`AuditRepository` 嚴禁實作 UPDATE / DELETE），無寫入副作用。
+
+```text
+操作位置：安全稽核唯讀查詢頁 /audit-logs 載入或篩選查詢
+└─ 🟢 新增｜GET /api/v1/audit-logs（限 CLINIC Scope ＋ AUDIT_READ_ALL 或 AUDIT_READ_STAFF，受 E12 保護）[01_02/D-16][01_02/D-06][01_02/D-14][PRD 01 §4.6]
+   ├─ 🟣 複用｜取值：讀取或生成 Trace ID [共用: TraceIdMiddleware] [01_01/D-03]
+   ├─ 🟣 複用｜取值驗證：標準認證與權限守門（驗 Session、啟停、mustChangePassword=False、CLINIC Scope 及任一稽核查閱權限）[共用: auth/guards.py] [01_02/D-03][01_02/D-06][01_02/D-12][01_02/D-14]
+   │  └─ 🟢 新增｜不具稽核權限（醫師／護理／藥師／櫃檯或平台管理員）→ 403 FORBIDDEN [01_02/D-16][01_02/D-06][PRD 01 §4.6]
+   ├─ 🟢 新增｜驗證：篩選與分頁參數（from/to 時間區間、actorUserId、eventType StrEnum、page >= 1、pageSize 1～100）[01_02/D-31][01_01/D-07][PRD 01 §4.6]
+   ├─ 🟢 新增｜判定角色可見範圍旗標（ListAuditLogsQueryUseCase）[01_02/D-16][PRD 01 §2, §4.6, E2]
+   │  ├─ 🟢 新增｜具 AUDIT_READ_ALL（診所負責人）→ 查本診所全部稽核（含平台開通／救援紀錄）[01_02/D-16][01_02/D-30][PRD 01 §2, §4.6]
+   │  └─ 🟢 新增｜僅具 AUDIT_READ_STAFF（診所管理員）→ SQL WHERE 強制排除 actor_scope='PLATFORM'、高權限政策異動及 target_is_clinic_owner=True 紀錄 [01_02/D-16][PRD 01 §2, §4.6, E2]
+   ├─ 🟢 新增｜取值：唯讀查詢 audit_logs 總筆數與分頁清單（AuditRepository 嚴禁 UPDATE/DELETE，依 created_at DESC 排序）[01_02/D-16][01_02/D-31][PRD 01 §4.6]
+   └─ 🟢 新增｜回傳 200 AuditLogListResponseDto（items、total、page、pageSize，camelCase）[01_02/D-31][01_02/D-16][01_01/D-06]
+```
+
+---
+
 ## 4. Schema 變更樹
 
 - **`01_01`（✅ 已實作核實）**：無業務資料表結構變更；僅建置 `Base.metadata` 統一約束命名規則（`ix`/`uq`/`ck`/`fk`/`pk`）與 Alembic 空白基線 `apps/api/alembic/versions/0001_init_baseline.py` `[01_01/D-13]`。
-- **`01_02`（📝 設計基準審查中）**：待第 6 批（Schema 與純共用底座）審查通過後補齊 `0002_auth_staff_clinic_audit.py` 完整 Schema 變更樹（`clinics`、`users`、`user_roles`、`user_credentials`、`audit_logs`）。
+- **`01_02`（📝 設計基準版）**：新增 Alembic Migration `apps/api/alembic/versions/0002_auth_staff_clinic_audit.py`，建立 5 張核心資料表：
+
+```text
+Migration：apps/api/alembic/versions/0002_auth_staff_clinic_audit.py
+├─ 🟣 複用｜繼承 0001_init_baseline.py 與 Base.metadata 約束命名規則（ix/uq/ck/fk/pk）[01_01/D-13]
+├─ 🟢 新增｜資料表 clinics（單診所主檔與登入政策開關）[01_02/D-01][01_02/D-08][01_02/D-10]
+│  └─ 🟢 新增｜欄位：id(UUID PK), name, address, phone, default_locale(CHECK en/zh-TW/zh-CN), allow_password_login, allow_badge_login, created_at, updated_at [PRD 01 §4.1, §4.2]
+├─ 🟢 新增｜資料表 users（平台與診所帳號主檔，嚴禁硬刪除）[01_02/D-07][PRD 01 §4.3]
+│  ├─ 🟢 新增｜欄位：id(UUID PK), account_scope(CHECK PLATFORM/CLINIC), clinic_id(FK RESTRICT), email(小寫正規化), display_name, password_hash(可空 E9), must_change_password, password_rescue_expires_at(E6 24h), preferred_locale(可空 CHECK 三語), is_active, created_at, updated_at [01_02/D-07][01_02/D-15][01_02/D-19][PRD 01 §4.3, E9, E11]
+│  ├─ 🟢 新增｜表級 CHECK：PLATFORM 必無 clinic_id；CLINIC 必有 clinic_id [01_02/D-07]
+│  └─ 🟢 新增｜索引：uq_users_platform_email（Partial Unique）、uq_users_clinic_email（Partial Unique 含已停用 E10）、ix_users_clinic_active [01_02/D-07][PRD 01 E10]
+├─ 🟢 新增｜資料表 user_roles（一人多角色關聯表）[01_02/D-01][01_02/D-06][PRD 01 §2]
+│  ├─ 🟢 新增｜欄位：id(UUID PK), user_id(FK RESTRICT), role(CHECK 6角色), created_at [01_02/D-07][PRD 01 §2]
+│  └─ 🟢 新增｜索引：uq_user_roles_user_id_role、ix_user_roles_user_id [01_02/D-06]
+├─ 🟢 新增｜資料表 user_credentials（正規化憑證表，不反正規化角色與狀態）[01_02/D-05][PRD 01 §4.3 #3]
+│  ├─ 🟢 新增｜欄位：id(UUID PK), clinic_id(FK RESTRICT), user_id(FK RESTRICT), credential_type(CHECK STAFF_BADGE 預留醫事 IC 卡), credential_hash(HMAC-SHA256), display_hint(末 4 碼), created_at [01_02/D-05][01_02/D-07]
+│  └─ 🟢 新增｜索引：uq_user_credentials_clinic_type_hash（全診所防重 E8）、ix_user_credentials_user_id [01_02/D-05][PRD 01 E8]
+└─ 🟢 新增｜資料表 audit_logs（唯讀不可改刪，不設 updated_at）[01_02/D-16][PRD 01 §4.6]
+   ├─ 🟢 新增｜欄位：id(UUID PK), clinic_id(FK RESTRICT), actor_user_id(FK RESTRICT), actor_scope(CHECK PLATFORM/CLINIC/ANONYMOUS), actor_name_snapshot, event_type, target_type, target_id, target_is_clinic_owner, before_data(JSONB), after_data(JSONB), metadata(JSONB 預留 verificationMethod/emergencyBypass), trace_id, created_at [01_02/D-16][01_02/D-06]
+   └─ 🟢 新增｜複合索引：ix_audit_logs_clinic_created_at、ix_audit_logs_clinic_event_created、ix_audit_logs_clinic_actor_created [01_02/D-31]
+```
+
+> 註：`01_02` 其餘無獨立 API 入口之純共用底座與架構選型決策（`01_02/D-01`、`D-07`、`D-08`、`D-18`、`D-25` 等）全數集中收錄於 `01_02/決策紀錄.md`（共 31/31 條皆為 `✅ 已審核`）。
 
 ---
 
