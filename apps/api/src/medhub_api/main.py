@@ -9,13 +9,18 @@ from medhub_api.common.db.engine import create_db_engine, create_session_factory
 from medhub_api.common.db.unit_of_work import UnitOfWork
 from medhub_api.common.events.event_bus import InMemoryEventBus
 from medhub_api.common.exceptions.handlers import register_exception_handlers
+from medhub_api.common.middleware.csrf_header import CsrfHeaderMiddleware
 from medhub_api.common.middleware.trace_id import TraceIdMiddleware
 from medhub_api.common.redis.client import close_redis_client, create_redis_client
+from medhub_api.modules.audit.controllers.audit_controller import router as audit_router
+from medhub_api.modules.auth.controllers.auth_controller import router as auth_router
+from medhub_api.modules.auth.controllers.profile_controller import router as profile_router
 from medhub_api.modules.health.controllers.health_controller import router as health_router
+from medhub_api.modules.platform.controllers.platform_controller import router as platform_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
-    """FastAPI 應用程式工廠：初始化 lifespan（DB／Redis）、CORS、TraceIdMiddleware 與全域例外處理。"""
+    """FastAPI 應用程式工廠：初始化 lifespan（DB／Redis）、CORS、CSRF、TraceId 與業務路由。"""
     resolved_settings = settings or get_settings()
 
     @asynccontextmanager
@@ -42,7 +47,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     application.state.settings = resolved_settings
 
-    # 中介軟體註冊順序：後加入者包在外層，TraceIdMiddleware 放最外層確保所有回應皆帶 X-Trace-Id
+    # 中介軟體註冊順序（後加入者包在外層）：TraceIdMiddleware（最外）→ CORSMiddleware → CsrfHeaderMiddleware（最內）
+    # 確保即便 CSRF 攔截 403，外層仍會附上 CORS Header 與 X-Trace-Id
+    application.add_middleware(CsrfHeaderMiddleware, api_prefix=resolved_settings.api_prefix)
     application.add_middleware(
         CORSMiddleware,
         allow_origins=resolved_settings.cors_origins,
@@ -55,6 +62,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_exception_handlers(application)
     application.include_router(health_router, prefix=resolved_settings.api_prefix)
+    application.include_router(auth_router, prefix=resolved_settings.api_prefix)
+    application.include_router(profile_router, prefix=resolved_settings.api_prefix)
+    application.include_router(platform_router, prefix=resolved_settings.api_prefix)
+    application.include_router(audit_router, prefix=resolved_settings.api_prefix)
 
     return application
 

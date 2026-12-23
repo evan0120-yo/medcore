@@ -37,6 +37,12 @@ services:
       REDIS_URL: redis://redis:6379/0
       CORS_ORIGINS: '["http://localhost:5173"]'
       AUTO_SEED_ENABLED: "true"
+      COOKIE_SECURE: "false"
+      CREDENTIAL_HASH_SECRET: ${CREDENTIAL_HASH_SECRET:-dev-only-medhub-credential-hmac-secret-change-in-prod}
+      BOOTSTRAP_PLATFORM_ADMIN_EMAIL: ${BOOTSTRAP_PLATFORM_ADMIN_EMAIL:-platform@medhub.local}
+      BOOTSTRAP_PLATFORM_ADMIN_PASSWORD: ${BOOTSTRAP_PLATFORM_ADMIN_PASSWORD:-MedHubPlatform123!}
+      BOOTSTRAP_PLATFORM_ADMIN_NAME: ${BOOTSTRAP_PLATFORM_ADMIN_NAME:-Platform Admin}
+      BOOTSTRAP_DEFAULT_CLINIC_NAME: ${BOOTSTRAP_DEFAULT_CLINIC_NAME:-MedHub Demo Clinic}
     ports:
       - "8000:8000"
     depends_on:

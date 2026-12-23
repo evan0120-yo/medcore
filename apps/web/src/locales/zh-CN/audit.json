@@ -1,0 +1,37 @@
+{
+  "page": {
+    "title": "安全审计记录（只读）",
+    "subtitle": "不可修改删除的登录、改密、退出与平台开通救援完整轨迹，按角色权限分级显示。",
+    "filterEventType": "事件类型",
+    "filterAllEvents": "全部事件类型",
+    "filterFrom": "开始时间",
+    "filterTo": "结束时间",
+    "applyFilter": "应用筛选",
+    "resetFilter": "清除条件",
+    "tableTime": "发生时间",
+    "tableEvent": "事件类型",
+    "tableActor": "操作者",
+    "tableScope": "来源层级",
+    "tableDetails": "事件摘要",
+    "tableTraceId": "追踪码",
+    "empty": "当前条件下没有符合的安全审计记录。",
+    "totalCount": "共 {{total}} 条记录（第 {{page}} / {{totalPages}} 页）",
+    "prevPage": "上一页",
+    "nextPage": "下一页"
+  },
+  "scopes": {
+    "PLATFORM": "平台层",
+    "CLINIC": "诊所层",
+    "ANONYMOUS": "匿名"
+  },
+  "events": {
+    "PLATFORM_OWNER_CREATED": "平台创建诊所负责人",
+    "PLATFORM_OWNER_RESCUED": "平台紧急救援负责人",
+    "LOGIN_SUCCEEDED": "登录成功",
+    "LOGIN_FAILED": "登录失败",
+    "LOGOUT": "单设备退出",
+    "LOGOUT_ALL_DEVICES": "退出全部设备",
+    "PASSWORD_CHANGED": "密码变更",
+    "LOCALE_UPDATED": "个人语言偏好变更"
+  }
+}

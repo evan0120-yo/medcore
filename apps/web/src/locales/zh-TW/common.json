@@ -3,6 +3,38 @@
     "name": "MedHub",
     "subtitle": "雲端臨床醫療平台"
   },
+  "nav": {
+    "dashboard": "診所工作台",
+    "profile": "個人設定",
+    "auditLogs": "安全稽核",
+    "platformConsole": "平台專區",
+    "systemStatus": "系統狀態",
+    "clinicLogin": "診所登入",
+    "platformLogin": "平台管理員",
+    "logout": "登出",
+    "loggingOut": "登出中..."
+  },
+  "roles": {
+    "PLATFORM_ADMIN": "平台管理員",
+    "CLINIC_OWNER": "診所負責人",
+    "ADMIN": "診所管理員",
+    "DOCTOR": "醫師",
+    "NURSE": "護理師",
+    "PHARMACIST": "藥師",
+    "RECEPTIONIST": "櫃檯人員"
+  },
+  "common": {
+    "loading": "載入中...",
+    "copy": "複製",
+    "copied": "已複製",
+    "close": "關閉",
+    "cancel": "取消",
+    "confirm": "確認",
+    "active": "啟用中",
+    "inactive": "已停用",
+    "yes": "是",
+    "no": "否"
+  },
   "locale": {
     "label": "介面語系",
     "options": {
@@ -41,6 +73,27 @@
       "internalServerError": "伺服器發生非預期錯誤，請稍後再試。",
       "networkError": "網路連線異常，請確認後端服務是否正常啟動。",
       "unknown": "發生未知錯誤，請稍後再試。"
+    },
+    "auth": {
+      "unauthorized": "請先登入後再繼續操作。",
+      "invalidCredentials": "帳號或密碼錯誤，或該帳號已停用。",
+      "invalidBadgeCredential": "無法辨識的員工卡，或持卡帳號已停用。",
+      "sessionRevoked": "您的登入工作階段已失效或被撤銷，請重新登入。",
+      "forbidden": "您沒有權限執行此操作。",
+      "csrfHeaderMissing": "缺少安全驗證標頭，請重新整理頁面後再試。",
+      "passwordChangeRequired": "請先修改一次性臨時密碼後再繼續使用系統。",
+      "passwordLoginDisabled": "診所目前已關閉帳號密碼登入模式。",
+      "badgeLoginDisabled": "診所目前已關閉員工卡刷卡登入模式。",
+      "passwordTooShort": "新密碼長度至少須為 8 碼。",
+      "passwordSameAsTemporary": "新密碼不可與臨時密碼相同。",
+      "currentPasswordIncorrect": "目前的密碼輸入不正確。",
+      "passwordNotSet": "此帳號尚未設定密碼，無法直接修改密碼。"
+    },
+    "staff": {
+      "emailAlreadyExists": "此 Email 在本診所已被使用（含歷史停用帳號）。"
+    },
+    "platform": {
+      "targetNotActiveOwner": "目標帳號必須為本診所啟用中之診所負責人。"
     }
   }
 }

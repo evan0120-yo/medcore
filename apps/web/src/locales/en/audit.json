@@ -1,0 +1,37 @@
+{
+  "page": {
+    "title": "Security Audit Logs",
+    "subtitle": "Read-only, tamper-evident trail of authentication, password changes, and platform actions.",
+    "filterEventType": "Event Type",
+    "filterAllEvents": "All Event Types",
+    "filterFrom": "From",
+    "filterTo": "To",
+    "applyFilter": "Apply Filters",
+    "resetFilter": "Reset",
+    "tableTime": "Timestamp",
+    "tableEvent": "Event",
+    "tableActor": "Actor",
+    "tableScope": "Scope",
+    "tableDetails": "Metadata",
+    "tableTraceId": "Trace ID",
+    "empty": "No audit logs match the current filters.",
+    "totalCount": "Total {{total}} records (Page {{page}} / {{totalPages}})",
+    "prevPage": "Previous",
+    "nextPage": "Next"
+  },
+  "scopes": {
+    "PLATFORM": "Platform",
+    "CLINIC": "Clinic",
+    "ANONYMOUS": "Anonymous"
+  },
+  "events": {
+    "PLATFORM_OWNER_CREATED": "Platform Created Clinic Owner",
+    "PLATFORM_OWNER_RESCUED": "Platform Emergency Rescue",
+    "LOGIN_SUCCEEDED": "Sign In Succeeded",
+    "LOGIN_FAILED": "Sign In Failed",
+    "LOGOUT": "Sign Out",
+    "LOGOUT_ALL_DEVICES": "Sign Out All Devices",
+    "PASSWORD_CHANGED": "Password Changed",
+    "LOCALE_UPDATED": "Language Preference Updated"
+  }
+}

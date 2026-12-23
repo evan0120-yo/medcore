@@ -1,6 +1,15 @@
 {
   "components": {
     "schemas": {
+      "AccountScope": {
+        "description": "帳號歸屬層級：嚴格區隔平台管理員（PLATFORM）與診所層帳號（CLINIC）。",
+        "enum": [
+          "PLATFORM",
+          "CLINIC"
+        ],
+        "title": "AccountScope",
+        "type": "string"
+      },
       "AppEnv": {
         "description": "系統執行環境列舉。",
         "enum": [
@@ -11,6 +20,389 @@
         "title": "AppEnv",
         "type": "string"
       },
+      "AuditActorScope": {
+        "description": "稽核操作者來源層級（匿名涵蓋登入失敗且查無帳號情境）。",
+        "enum": [
+          "PLATFORM",
+          "CLINIC",
+          "ANONYMOUS"
+        ],
+        "title": "AuditActorScope",
+        "type": "string"
+      },
+      "AuditEventType": {
+        "description": "安全稽核事件類型（01_02 範圍，預留 01_03 擴充高權限政策與員工異動事件）。",
+        "enum": [
+          "PLATFORM_OWNER_CREATED",
+          "PLATFORM_OWNER_RESCUED",
+          "LOGIN_SUCCEEDED",
+          "LOGIN_FAILED",
+          "LOGOUT",
+          "LOGOUT_ALL_DEVICES",
+          "PASSWORD_CHANGED",
+          "LOCALE_UPDATED"
+        ],
+        "title": "AuditEventType",
+        "type": "string"
+      },
+      "AuditLogItemDto": {
+        "description": "單筆安全稽核紀錄回應 DTO（camelCase）。",
+        "properties": {
+          "actorNameSnapshot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actornamesnapshot"
+          },
+          "actorScope": {
+            "$ref": "#/components/schemas/AuditActorScope"
+          },
+          "actorUserId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actoruserid"
+          },
+          "afterData": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Afterdata"
+          },
+          "beforeData": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beforedata"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "eventType": {
+            "$ref": "#/components/schemas/AuditEventType"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "title": "Metadata",
+            "type": "object"
+          },
+          "targetId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targetid"
+          },
+          "targetType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targettype"
+          },
+          "traceId": {
+            "title": "Traceid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "actorUserId",
+          "actorScope",
+          "actorNameSnapshot",
+          "eventType",
+          "targetType",
+          "targetId",
+          "beforeData",
+          "afterData",
+          "metadata",
+          "traceId",
+          "createdAt"
+        ],
+        "title": "AuditLogItemDto",
+        "type": "object"
+      },
+      "AuditLogListResponseDto": {
+        "description": "安全稽核分頁查詢回應 DTO。",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuditLogItemDto"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "pageSize": {
+            "title": "Pagesize",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "title": "AuditLogListResponseDto",
+        "type": "object"
+      },
+      "BadgeLoginRequestDto": {
+        "description": "診所員工卡純刷卡登入請求 DTO。",
+        "properties": {
+          "badgeCode": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Badgecode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "badgeCode"
+        ],
+        "title": "BadgeLoginRequestDto",
+        "type": "object"
+      },
+      "ChangePasswordRequestDto": {
+        "description": "自行／首次強制修改密碼請求 DTO（不於 Schema 層阻擋短密碼，由 UseCase 回明確 PASSWORD_TOO_SHORT）。",
+        "properties": {
+          "currentPassword": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Currentpassword",
+            "type": "string"
+          },
+          "newPassword": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Newpassword",
+            "type": "string"
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ],
+        "title": "ChangePasswordRequestDto",
+        "type": "object"
+      },
+      "ClinicRole": {
+        "description": "診所層角色列舉（單一帳號可同時擁有多個角色，權限採聯集計算）。",
+        "enum": [
+          "CLINIC_OWNER",
+          "ADMIN",
+          "DOCTOR",
+          "NURSE",
+          "PHARMACIST",
+          "RECEPTIONIST"
+        ],
+        "title": "ClinicRole",
+        "type": "string"
+      },
+      "CreateClinicOwnerRequestDto": {
+        "description": "平台管理員建立診所負責人請求 DTO。",
+        "properties": {
+          "displayName": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Displayname",
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 255,
+            "minLength": 5,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "displayName"
+        ],
+        "title": "CreateClinicOwnerRequestDto",
+        "type": "object"
+      },
+      "CreateClinicOwnerResponseDto": {
+        "description": "平台建立診所負責人回應 DTO（temporaryPassword 僅本次顯示一次，對齊 D-17）。",
+        "properties": {
+          "owner": {
+            "$ref": "#/components/schemas/PlatformClinicOwnerItemDto"
+          },
+          "temporaryPassword": {
+            "title": "Temporarypassword",
+            "type": "string"
+          }
+        },
+        "required": [
+          "owner",
+          "temporaryPassword"
+        ],
+        "title": "CreateClinicOwnerResponseDto",
+        "type": "object"
+      },
+      "CurrentUserResponseDto": {
+        "description": "目前登入者完整資訊、權限上下文與語系優先序回應 DTO（對齊 D-22）。",
+        "properties": {
+          "accountScope": {
+            "$ref": "#/components/schemas/AccountScope"
+          },
+          "badgeDisplayHint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Badgedisplayhint"
+          },
+          "clinicDefaultLocale": {
+            "$ref": "#/components/schemas/Locale"
+          },
+          "clinicId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clinicid"
+          },
+          "clinicName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clinicname"
+          },
+          "displayName": {
+            "title": "Displayname",
+            "type": "string"
+          },
+          "effectiveLocale": {
+            "$ref": "#/components/schemas/Locale"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "hasBoundBadge": {
+            "title": "Hasboundbadge",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "isUsingRescueChannel": {
+            "title": "Isusingrescuechannel",
+            "type": "boolean"
+          },
+          "mustChangePassword": {
+            "title": "Mustchangepassword",
+            "type": "boolean"
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "preferredLocale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Locale"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/ClinicRole"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "accountScope",
+          "clinicId",
+          "clinicName",
+          "email",
+          "displayName",
+          "roles",
+          "permissions",
+          "mustChangePassword",
+          "preferredLocale",
+          "clinicDefaultLocale",
+          "effectiveLocale",
+          "hasBoundBadge",
+          "badgeDisplayHint",
+          "isUsingRescueChannel"
+        ],
+        "title": "CurrentUserResponseDto",
+        "type": "object"
+      },
       "DependencyHealthStatus": {
         "description": "單一相依服務（PostgreSQL / Redis）健康狀態。",
         "enum": [
@@ -19,6 +411,19 @@
         ],
         "title": "DependencyHealthStatus",
         "type": "string"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
       },
       "HealthResponseDto": {
         "description": "GET /api/v1/health 回應契約（自動輸出 camelCase JSON，對齊 D-05、D-06）。",
@@ -63,6 +468,81 @@
         "title": "HealthServicesDto",
         "type": "object"
       },
+      "Locale": {
+        "description": "系統支援介面語系列舉（預設三語系，保留未來擴充空間）。",
+        "enum": [
+          "en",
+          "zh-TW",
+          "zh-CN"
+        ],
+        "title": "Locale",
+        "type": "string"
+      },
+      "LoginOptionsResponseDto": {
+        "description": "診所公開登入選項與預設語系回應 DTO（對齊 D-10）。",
+        "properties": {
+          "allowBadgeLogin": {
+            "title": "Allowbadgelogin",
+            "type": "boolean"
+          },
+          "allowPasswordLogin": {
+            "title": "Allowpasswordlogin",
+            "type": "boolean"
+          },
+          "clinicId": {
+            "format": "uuid",
+            "title": "Clinicid",
+            "type": "string"
+          },
+          "clinicName": {
+            "title": "Clinicname",
+            "type": "string"
+          },
+          "defaultLocale": {
+            "$ref": "#/components/schemas/Locale"
+          }
+        },
+        "required": [
+          "clinicId",
+          "clinicName",
+          "defaultLocale",
+          "allowPasswordLogin",
+          "allowBadgeLogin"
+        ],
+        "title": "LoginOptionsResponseDto",
+        "type": "object"
+      },
+      "LogoutAllResponseDto": {
+        "description": "一鍵登出全部裝置回應 DTO（對齊 D-24）。",
+        "properties": {
+          "ok": {
+            "default": true,
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "revokedCount": {
+            "title": "Revokedcount",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revokedCount"
+        ],
+        "title": "LogoutAllResponseDto",
+        "type": "object"
+      },
+      "MessageResponseDto": {
+        "description": "單純成功確認回應 DTO。",
+        "properties": {
+          "ok": {
+            "default": true,
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "title": "MessageResponseDto",
+        "type": "object"
+      },
       "OverallHealthStatus": {
         "description": "系統整體健康狀態（全正常 ok / 任一相依異常 degraded）。",
         "enum": [
@@ -71,6 +551,287 @@
         ],
         "title": "OverallHealthStatus",
         "type": "string"
+      },
+      "PasswordLoginRequestDto": {
+        "description": "診所帳號密碼登入請求 DTO。",
+        "properties": {
+          "email": {
+            "maxLength": 255,
+            "minLength": 3,
+            "title": "Email",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "PasswordLoginRequestDto",
+        "type": "object"
+      },
+      "Permission": {
+        "description": "第一層登入者語意化能力模型（對齊 01_02/D-06）。\n\n平台層權限與診所層權限嚴格零重疊；未來 Phase 2/3 下放單位長官或資訊室自訂權限時，\n僅須替換 PermissionResolver 實作，所有業務 API Guard 維持不變。",
+        "enum": [
+          "PLATFORM_OWNER_MANAGE",
+          "PLATFORM_OWNER_RESCUE",
+          "CLINIC_PROFILE_READ",
+          "CLINIC_PROFILE_MANAGE",
+          "CLINIC_POLICY_MANAGE",
+          "STAFF_MANAGE_ALL",
+          "STAFF_MANAGE_GENERAL",
+          "AUDIT_READ_ALL",
+          "AUDIT_READ_STAFF"
+        ],
+        "title": "Permission",
+        "type": "string"
+      },
+      "PlatformClinicOwnerItemDto": {
+        "description": "平台專區顯示之診所負責人項目 DTO（不含原卡號、絕不含一般員工與臨床資料，對齊 D-29）。",
+        "properties": {
+          "badgeDisplayHint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Badgedisplayhint"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "displayName": {
+            "title": "Displayname",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "hasBoundBadge": {
+            "title": "Hasboundbadge",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "isActive": {
+            "title": "Isactive",
+            "type": "boolean"
+          },
+          "mustChangePassword": {
+            "title": "Mustchangepassword",
+            "type": "boolean"
+          },
+          "passwordRescueExpiresAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passwordrescueexpiresat"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "displayName",
+          "isActive",
+          "mustChangePassword",
+          "hasBoundBadge",
+          "badgeDisplayHint",
+          "passwordRescueExpiresAt",
+          "createdAt"
+        ],
+        "title": "PlatformClinicOwnerItemDto",
+        "type": "object"
+      },
+      "PlatformClinicOwnerListResponseDto": {
+        "description": "診所登入模式摘要與 CLINIC_OWNER 清單回應 DTO。",
+        "properties": {
+          "allowBadgeLogin": {
+            "title": "Allowbadgelogin",
+            "type": "boolean"
+          },
+          "allowPasswordLogin": {
+            "title": "Allowpasswordlogin",
+            "type": "boolean"
+          },
+          "clinicId": {
+            "format": "uuid",
+            "title": "Clinicid",
+            "type": "string"
+          },
+          "clinicName": {
+            "title": "Clinicname",
+            "type": "string"
+          },
+          "owners": {
+            "items": {
+              "$ref": "#/components/schemas/PlatformClinicOwnerItemDto"
+            },
+            "title": "Owners",
+            "type": "array"
+          }
+        },
+        "required": [
+          "clinicId",
+          "clinicName",
+          "allowPasswordLogin",
+          "allowBadgeLogin",
+          "owners"
+        ],
+        "title": "PlatformClinicOwnerListResponseDto",
+        "type": "object"
+      },
+      "PlatformLoginRequestDto": {
+        "description": "平台管理員獨立登入請求 DTO（保留密碼原始字元，對齊 D-09）。",
+        "properties": {
+          "email": {
+            "maxLength": 255,
+            "minLength": 3,
+            "title": "Email",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "PlatformLoginRequestDto",
+        "type": "object"
+      },
+      "RescueClinicOwnerRequestDto": {
+        "description": "平台 E6 緊急救援診所負責人請求 DTO（強制填寫救援原因，對齊 D-20）。",
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "RescueClinicOwnerRequestDto",
+        "type": "object"
+      },
+      "RescueClinicOwnerResponseDto": {
+        "description": "平台 E6 緊急救援診所負責人回應 DTO（temporaryPassword 僅本次顯示一次）。",
+        "properties": {
+          "owner": {
+            "$ref": "#/components/schemas/PlatformClinicOwnerItemDto"
+          },
+          "rescueExpiresAt": {
+            "format": "date-time",
+            "title": "Rescueexpiresat",
+            "type": "string"
+          },
+          "temporaryPassword": {
+            "title": "Temporarypassword",
+            "type": "string"
+          }
+        },
+        "required": [
+          "owner",
+          "temporaryPassword",
+          "rescueExpiresAt"
+        ],
+        "title": "RescueClinicOwnerResponseDto",
+        "type": "object"
+      },
+      "UpdateLocaleRequestDto": {
+        "description": "個人介面語系偏好更新請求 DTO（對齊 D-28）。",
+        "properties": {
+          "locale": {
+            "$ref": "#/components/schemas/Locale"
+          }
+        },
+        "required": [
+          "locale"
+        ],
+        "title": "UpdateLocaleRequestDto",
+        "type": "object"
+      },
+      "UpdateLocaleResponseDto": {
+        "description": "個人介面語系偏好更新回應 DTO。",
+        "properties": {
+          "effectiveLocale": {
+            "$ref": "#/components/schemas/Locale"
+          },
+          "preferredLocale": {
+            "$ref": "#/components/schemas/Locale"
+          }
+        },
+        "required": [
+          "preferredLocale",
+          "effectiveLocale"
+        ],
+        "title": "UpdateLocaleResponseDto",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
       }
     }
   },
@@ -80,6 +841,295 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/audit-logs": {
+      "get": {
+        "operationId": "list_audit_logs_api_v1_audit_logs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "actorUserId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Actoruserid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "eventType",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AuditEventType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Eventtype"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Pagesize",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditLogListResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "唯讀查詢安全稽核紀錄（依角色分級過濾）",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/api/v1/auth/login-options": {
+      "get": {
+        "operationId": "get_login_options_api_v1_auth_login_options_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginOptionsResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "取得診所登入選項與預設語系",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/login/badge": {
+      "post": {
+        "operationId": "login_with_badge_api_v1_auth_login_badge_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BadgeLoginRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "診所員工卡純刷卡登入",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/login/password": {
+      "post": {
+        "operationId": "login_with_password_api_v1_auth_login_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordLoginRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "診所帳號密碼登入（含 E6 救援通道）",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "logout_api_v1_auth_logout_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "單裝置登出",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/logout-all": {
+      "post": {
+        "operationId": "logout_all_api_v1_auth_logout_all_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogoutAllResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "一鍵登出全部裝置",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "get_me_api_v1_auth_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "取得目前登入者資訊與權限上下文",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "description": "公開系統健康檢查端點（零業務邏輯，純轉交 UseCase 並依結果設定 200 / 503，對齊 D-02、D-05）。",
@@ -109,6 +1159,242 @@
         "summary": "Get Health",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/v1/me/change-password": {
+      "post": {
+        "operationId": "change_own_password_api_v1_me_change_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "自行／首次強制修改密碼（含 Session 輪換）",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
+    "/api/v1/me/locale": {
+      "patch": {
+        "operationId": "update_own_locale_api_v1_me_locale_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLocaleRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateLocaleResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "更新個人介面語系偏好",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
+    "/api/v1/platform/auth/login": {
+      "post": {
+        "operationId": "platform_login_api_v1_platform_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformLoginRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "平台管理員獨立登入（不受診所登入政策開關影響）",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/clinic-owners": {
+      "get": {
+        "operationId": "list_clinic_owners_api_v1_platform_clinic_owners_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformClinicOwnerListResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "查詢診所負責人清單與登入模式摘要",
+        "tags": [
+          "platform"
+        ]
+      },
+      "post": {
+        "operationId": "create_clinic_owner_api_v1_platform_clinic_owners_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateClinicOwnerRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateClinicOwnerResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "建立診所負責人與一次性臨時密碼",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/clinic-owners/{userId}/rescue": {
+      "post": {
+        "operationId": "rescue_clinic_owner_api_v1_platform_clinic_owners__userId__rescue_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Userid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RescueClinicOwnerRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RescueClinicOwnerResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "E6 緊急救援診所負責人（重設臨時密碼＋開啟 24h 個人帳密通道）",
+        "tags": [
+          "platform"
         ]
       }
     }

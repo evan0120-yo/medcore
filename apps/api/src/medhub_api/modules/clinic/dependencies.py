@@ -1,0 +1,24 @@
+from typing import Annotated, cast
+
+from fastapi import Depends, Request
+
+from medhub_api.common.db.unit_of_work import UnitOfWork
+from medhub_api.modules.clinic.repositories.clinic_repository import ClinicRepository
+from medhub_api.modules.clinic.services.queries.clinic_query_service import ClinicQueryService
+
+
+def _get_uow(request: Request) -> UnitOfWork:
+    return cast(UnitOfWork, request.app.state.uow)
+
+
+def get_clinic_repository() -> ClinicRepository:
+    """組裝 ClinicRepository。"""
+    return ClinicRepository()
+
+
+def get_clinic_query_service(
+    uow: Annotated[UnitOfWork, Depends(_get_uow)],
+    clinic_repository: Annotated[ClinicRepository, Depends(get_clinic_repository)],
+) -> ClinicQueryService:
+    """組裝 ClinicQueryService（供本模組與跨 Boundary 唯讀依賴）。"""
+    return ClinicQueryService(uow=uow, clinic_repository=clinic_repository)

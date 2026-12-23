@@ -1,0 +1,257 @@
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from medhub_api.common.db.unit_of_work import UnitOfWork
+from medhub_api.common.enums.account_scope import AccountScope
+from medhub_api.common.enums.clinic_role import ClinicRole
+from medhub_api.common.enums.locale import Locale
+from medhub_api.modules.staff.dto.staff_dto import (
+    BadgeSummaryDto,
+    BadgeVerificationResultDto,
+    ClinicOwnerSummaryDto,
+    StaffAuthSnapshotDto,
+)
+from medhub_api.modules.staff.enums.credential_type import CredentialType
+from medhub_api.modules.staff.models.user_model import UserModel
+from medhub_api.modules.staff.repositories.user_credential_repository import (
+    UserCredentialRepository,
+)
+from medhub_api.modules.staff.repositories.user_repository import UserRepository
+from medhub_api.modules.staff.repositories.user_role_repository import UserRoleRepository
+
+
+def normalize_email(raw_email: str) -> str:
+    """統一去前後空白並轉小寫（對齊 01_02/D-19）。"""
+    return raw_email.strip().lower()
+
+
+def _to_auth_snapshot(user: UserModel, roles: list[ClinicRole]) -> StaffAuthSnapshotDto:
+    return StaffAuthSnapshotDto(
+        id=user.id,
+        account_scope=AccountScope(user.account_scope),
+        clinic_id=user.clinic_id,
+        email=user.email,
+        display_name=user.display_name,
+        password_hash=user.password_hash,
+        must_change_password=user.must_change_password,
+        password_rescue_expires_at=user.password_rescue_expires_at,
+        preferred_locale=Locale(user.preferred_locale) if user.preferred_locale else None,
+        is_active=user.is_active,
+        roles=frozenset(roles),
+        created_at=user.created_at,
+    )
+
+
+class StaffQueryService:
+    """員工與帳號唯讀查詢服務（對齊 D-12、D-19、D-21、D-29）。"""
+
+    def __init__(
+        self,
+        uow: UnitOfWork,
+        user_repository: UserRepository,
+        user_role_repository: UserRoleRepository,
+        user_credential_repository: UserCredentialRepository,
+    ) -> None:
+        self._uow = uow
+        self._user_repository = user_repository
+        self._user_role_repository = user_role_repository
+        self._user_credential_repository = user_credential_repository
+
+    async def find_auth_snapshot_by_id(
+        self,
+        user_id: UUID,
+        *,
+        session: AsyncSession | None = None,
+    ) -> StaffAuthSnapshotDto | None:
+        """即時查 DB 帳號最新快照（is_active、roles、must_change_password，對齊 D-12 方案 A）。"""
+        if session is not None:
+            return await self._load_snapshot_by_id(session, user_id)
+        async with self._uow.read_session() as read_session:
+            return await self._load_snapshot_by_id(read_session, user_id)
+
+    async def _load_snapshot_by_id(
+        self,
+        session: AsyncSession,
+        user_id: UUID,
+    ) -> StaffAuthSnapshotDto | None:
+        user = await self._user_repository.get_by_id(session, user_id)
+        if user is None:
+            return None
+        roles = await self._user_role_repository.list_roles_by_user_id(session, user.id)
+        return _to_auth_snapshot(user, roles)
+
+    async def find_clinic_user_by_email(
+        self,
+        *,
+        clinic_id: UUID,
+        raw_email: str,
+        session: AsyncSession | None = None,
+    ) -> StaffAuthSnapshotDto | None:
+        """以小寫正規化 Email 查詢指定診所之 CLINIC 帳號（對齊 D-19）。"""
+        normalized = normalize_email(raw_email)
+        if session is not None:
+            user = await self._user_repository.get_by_clinic_and_email(
+                session, clinic_id=clinic_id, normalized_email=normalized
+            )
+            if user is None:
+                return None
+            roles = await self._user_role_repository.list_roles_by_user_id(session, user.id)
+            return _to_auth_snapshot(user, roles)
+
+        async with self._uow.read_session(clinic_id=clinic_id) as read_session:
+            user = await self._user_repository.get_by_clinic_and_email(
+                read_session, clinic_id=clinic_id, normalized_email=normalized
+            )
+            if user is None:
+                return None
+            roles = await self._user_role_repository.list_roles_by_user_id(read_session, user.id)
+            return _to_auth_snapshot(user, roles)
+
+    async def find_platform_user_by_email(
+        self,
+        *,
+        raw_email: str,
+        session: AsyncSession | None = None,
+    ) -> StaffAuthSnapshotDto | None:
+        """以小寫正規化 Email 嚴格僅查詢 PLATFORM 帳號（對齊 D-09、D-19）。"""
+        normalized = normalize_email(raw_email)
+        if session is not None:
+            user = await self._user_repository.get_platform_by_email(
+                session, normalized_email=normalized
+            )
+            if user is None:
+                return None
+            return _to_auth_snapshot(user, [])
+
+        async with self._uow.read_session() as read_session:
+            user = await self._user_repository.get_platform_by_email(
+                read_session, normalized_email=normalized
+            )
+            if user is None:
+                return None
+            return _to_auth_snapshot(user, [])
+
+    async def verify_badge_credential(
+        self,
+        *,
+        clinic_id: UUID,
+        credential_hash: str,
+        credential_type: CredentialType = CredentialType.STAFF_BADGE,
+        session: AsyncSession | None = None,
+    ) -> BadgeVerificationResultDto | None:
+        """獨立解耦之實體憑證反查驗證（不綁 Session，供登入與未來 04/05 二次刷卡 Filter 共用，對齊 D-21）。
+
+        僅當憑證存在、所屬帳號屬本診所且 is_active == True 時回傳持卡人最新角色快照，否則回傳 None。
+        """
+        if session is not None:
+            return await self._verify_badge_in_session(
+                session,
+                clinic_id=clinic_id,
+                credential_hash=credential_hash,
+                credential_type=credential_type,
+            )
+
+        async with self._uow.read_session(clinic_id=clinic_id) as read_session:
+            return await self._verify_badge_in_session(
+                read_session,
+                clinic_id=clinic_id,
+                credential_hash=credential_hash,
+                credential_type=credential_type,
+            )
+
+    async def _verify_badge_in_session(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        credential_hash: str,
+        credential_type: CredentialType,
+    ) -> BadgeVerificationResultDto | None:
+        credential = await self._user_credential_repository.find_by_clinic_type_and_hash(
+            session,
+            clinic_id=clinic_id,
+            credential_type=credential_type,
+            credential_hash=credential_hash,
+        )
+        if credential is None:
+            return None
+
+        user = await self._user_repository.get_by_id(session, credential.user_id)
+        if (
+            user is None
+            or user.account_scope != AccountScope.CLINIC.value
+            or user.clinic_id != clinic_id
+            or not user.is_active
+        ):
+            return None
+
+        roles = await self._user_role_repository.list_roles_by_user_id(session, user.id)
+        return BadgeVerificationResultDto(
+            user=_to_auth_snapshot(user, roles),
+            display_hint=credential.display_hint,
+        )
+
+    async def get_badge_summary_for_user(
+        self,
+        user_id: UUID,
+        *,
+        session: AsyncSession | None = None,
+    ) -> BadgeSummaryDto:
+        """查詢單一帳號之員工卡綁定狀態與末 4 碼提示（絕不露原卡號，對齊 D-05、D-22）。"""
+        if session is not None:
+            credential = await self._user_credential_repository.find_latest_badge_for_user(
+                session, user_id=user_id
+            )
+        else:
+            async with self._uow.read_session() as read_session:
+                credential = await self._user_credential_repository.find_latest_badge_for_user(
+                    read_session, user_id=user_id
+                )
+        if credential is None:
+            return BadgeSummaryDto(has_bound_badge=False, badge_display_hint=None)
+        return BadgeSummaryDto(
+            has_bound_badge=True,
+            badge_display_hint=credential.display_hint,
+        )
+
+    async def list_clinic_owners(
+        self,
+        *,
+        clinic_id: UUID,
+        session: AsyncSession | None = None,
+    ) -> list[ClinicOwnerSummaryDto]:
+        """查詢指定診所之所有 CLINIC_OWNER 清單（嚴禁露出一般員工，對齊 D-29）。"""
+        if session is not None:
+            return await self._load_clinic_owners(session, clinic_id)
+
+        async with self._uow.read_session(clinic_id=clinic_id) as read_session:
+            return await self._load_clinic_owners(read_session, clinic_id)
+
+    async def _load_clinic_owners(
+        self,
+        session: AsyncSession,
+        clinic_id: UUID,
+    ) -> list[ClinicOwnerSummaryDto]:
+        owners = await self._user_repository.list_clinic_owners(session, clinic_id=clinic_id)
+        badges = await self._user_credential_repository.list_badges_for_users(
+            session,
+            user_ids=[owner.id for owner in owners],
+        )
+        items: list[ClinicOwnerSummaryDto] = []
+        for owner in owners:
+            badge = badges.get(owner.id)
+            items.append(
+                ClinicOwnerSummaryDto(
+                    id=owner.id,
+                    email=owner.email,
+                    display_name=owner.display_name,
+                    is_active=owner.is_active,
+                    must_change_password=owner.must_change_password,
+                    has_bound_badge=badge is not None,
+                    badge_display_hint=badge.display_hint if badge is not None else None,
+                    password_rescue_expires_at=owner.password_rescue_expires_at,
+                    created_at=owner.created_at,
+                )
+            )
+        return items

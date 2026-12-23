@@ -23,12 +23,14 @@ if [[ "${RESET_VIA_DOCKER:-false}" == "true" ]]; then
   COMPOSE_FILE="${COMPOSE_FILE:-$REPO_ROOT/deploy/docker-compose.test.yml}"
   docker compose -f "$COMPOSE_FILE" exec -T api python -m medhub_api.scripts.reset_db
   docker compose -f "$COMPOSE_FILE" exec -T api alembic upgrade head
+  docker compose -f "$COMPOSE_FILE" exec -T api python -m medhub_api.scripts.bootstrap_platform
   docker compose -f "$COMPOSE_FILE" exec -T api python -m medhub_api.scripts.seed_dev
 else
   (
     cd "$REPO_ROOT/apps/api"
     uv run python -m medhub_api.scripts.reset_db
     uv run alembic upgrade head
+    uv run python -m medhub_api.scripts.bootstrap_platform
     uv run python -m medhub_api.scripts.seed_dev
   )
 fi
