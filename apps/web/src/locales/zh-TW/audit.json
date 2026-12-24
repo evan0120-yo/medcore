@@ -1,0 +1,37 @@
+{
+  "page": {
+    "title": "安全稽核紀錄（唯讀）",
+    "subtitle": "不可修改刪除之登入、改密、登出與平台開通救援完整軌跡，依角色權限分級顯示。",
+    "filterEventType": "事件類型",
+    "filterAllEvents": "全部事件類型",
+    "filterFrom": "開始時間",
+    "filterTo": "結束時間",
+    "applyFilter": "套用篩選",
+    "resetFilter": "清除條件",
+    "tableTime": "發生時間",
+    "tableEvent": "事件類型",
+    "tableActor": "操作者",
+    "tableScope": "來源層級",
+    "tableDetails": "事件摘要",
+    "tableTraceId": "追蹤碼",
+    "empty": "目前條件下沒有符合的安全稽核紀錄。",
+    "totalCount": "共 {{total}} 筆紀錄（第 {{page}} / {{totalPages}} 頁）",
+    "prevPage": "上一頁",
+    "nextPage": "下一頁"
+  },
+  "scopes": {
+    "PLATFORM": "平台層",
+    "CLINIC": "診所層",
+    "ANONYMOUS": "匿名"
+  },
+  "events": {
+    "PLATFORM_OWNER_CREATED": "平台建立診所負責人",
+    "PLATFORM_OWNER_RESCUED": "平台緊急救援負責人",
+    "LOGIN_SUCCEEDED": "登入成功",
+    "LOGIN_FAILED": "登入失敗",
+    "LOGOUT": "單裝置登出",
+    "LOGOUT_ALL_DEVICES": "登出全部裝置",
+    "PASSWORD_CHANGED": "密碼變更",
+    "LOCALE_UPDATED": "個人語系偏好變更"
+  }
+}

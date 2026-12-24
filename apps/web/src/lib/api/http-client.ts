@@ -67,15 +67,23 @@ export interface HttpRequestOptions extends Omit<RequestInit, "body"> {
   acceptedStatuses?: number[];
 }
 
-/** 統一前端 HTTP Client：預載 credentials: "include" 並將統一錯誤轉為 ApiError（對齊 D-18）。 */
+const SAFE_HTTP_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+export const CSRF_HEADER_NAME = "X-Requested-With";
+export const CSRF_HEADER_VALUE = "MedHub";
+
+/** 統一前端 HTTP Client：預載 credentials: "include"、寫入請求自動帶 CSRF Header 並解析 ApiError（對齊 D-04、01_01/D-18）。 */
 export async function httpClient<TResponse>(
   path: string,
   options: HttpRequestOptions = {},
 ): Promise<TResponse> {
   const { body, headers, acceptedStatuses = [], ...rest } = options;
 
+  const method = (rest.method ?? "GET").toUpperCase();
   const requestHeaders = new Headers(headers);
   requestHeaders.set("Accept", "application/json");
+  if (!SAFE_HTTP_METHODS.has(method) && !requestHeaders.has(CSRF_HEADER_NAME)) {
+    requestHeaders.set(CSRF_HEADER_NAME, CSRF_HEADER_VALUE);
+  }
   if (body !== undefined && !requestHeaders.has("Content-Type")) {
     requestHeaders.set("Content-Type", "application/json");
   }

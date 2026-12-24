@@ -1,8 +1,8 @@
 # 01：診所底座與帳號權限 — Code Review
 
 - **所屬 PRD**：[01_診所底座與帳號權限](./01_診所底座與帳號權限.md)
-- **核實狀態**：`📝 設計基準版（01_01 已對照固定版本程式碼實作核實；01_02 設計基準審查完成［6/6 批全數通過：13 支真實 API 02～14 ＋ Migration 0002 Schema ＋ 31/31 條決策全審核］，待進入 coding-loop 實作核實；01_03 待後續審查補入）`
-- **已收錄開發任務包**：`01_01`（✅ 實作核實完成）、`01_02`（📝 設計基準版定案：6/6 批全部完成；`01_03` 待後續審查補入）
+- **核實狀態**：`✅ 實作核實版（01_01、01_02 皆已對照固定版本程式碼與真實 Docker／瀏覽器實測核實；01_03 待後續審查補入）`
+- **已收錄開發任務包**：`01_01`（✅ 實作核實完成）、`01_02`（✅ 實作核實完成，停於獨立 worktree `../medhub-wt-01_02` 待掃碼驗收；`01_03` 待後續審查補入）
 - **最新更新日期**：2026-12-23
 - **同步至 `docs/api-state/專案API現況.md` 狀態**：⏳ 尚未同步（待實作核實、審查 OK 且提測通過後由 `sync-docs` 手動同步）
 
@@ -14,40 +14,42 @@
   - **相對設計基準樹有無改動**：`無改動（100% 依原定設計基準樹實作）`
   - **開發文件.md / 決策紀錄.md 是否於實作期異動**：否
   - **未審核決策**：無（`01_01/D-01` ～ `01_01/D-24` 共 24 條皆為 `✅ 已審核`）
-- **`01_02`（📝 設計基準版定案，待進入 coding-loop 實作核實）**：
-  - **相對設計基準樹有無改動**：`尚待進入 coding-loop 實作核實`
-  - **設計審查完成狀態**：全部 6/6 批審查完成（13 支真實 API `02`～`14`、Migration `0002` Schema 變更樹與純共用底座全數通過），`01_02/D-01` ～ `01_02/D-31` 共 **31/31 條決策皆為 `✅ 已審核`**（0 條未審核）。
+- **`01_02`（✅ 已實作核實，待使用者掃碼驗收後合併 main）**：
+  - **相對設計基準樹有無改動**：`微幅結構入口對齊（1 處，業務行為零變更）`
+    - **API `10｜POST /api/v1/platform/auth/login`**：建立平台 Session 步驟原設計基準樹標示 `[共用: SessionCommandService]` → 實作對齊 `開發文件.md` 跨 Boundary 寫入鐵律（§架構與模組設計 #2）與 `import-linter` 硬契約（禁止 `platform` 直接匯入 `auth.services.commands`），改經薄封裝 `[共用: CreateSessionUseCase]` 轉呼 `SessionCommandService`，業務邏輯、Redis Key 與回傳契約 100% 一致。其餘 12 支 API 與 Migration `0002` Schema 變更樹皆 100% 依設計基準樹原樣實作。
+  - **開發文件.md / 決策紀錄.md 是否於實作期異動**：否（零異動）
+  - **未審核決策**：無（`01_02/D-01` ～ `01_02/D-31` 共 **31/31 條皆為 `✅ 已審核`**）
 
 ---
 
 ## 1. 總覽與業務分類清單
 
-建立 MedHub 大 Phase 1 專案骨架、前後端共用底座、OpenAPI 契約同步、全 Docker 雙環境（`01_01` 已完成），以及診所雙軌認證、語意化權限、平台開通救援與安全稽核（`01_02` 設計基準版已定案、待開發實作核實；後續 `01_03` 新增之業務 API 將隨審查陸續補齊於本清單）。
+建立 MedHub 大 Phase 1 專案骨架、前後端共用底座、OpenAPI 契約同步、全 Docker 雙環境（`01_01` 已完成），以及診所雙軌認證、語意化權限、平台開通救援與安全稽核（`01_02` 已實作核實；後續 `01_03` 新增之業務 API 將隨審查陸續補齊於本清單）。
 
 ### 系統底座 → 系統健康檢查與聯調
 - `01｜GET /api/v1/health`｜系統健康檢查｜需求依據：`01_01 開發文件 §API #1`｜燈號：`🟢 新增`（✅ `01_01` 實作核實）
 
-### 身分認證 → 診所雙軌登入（`01_02` 📝 設計基準版）
+### 身分認證 → 診所雙軌登入（✅ `01_02` 實作核實）
 - `02｜GET /api/v1/auth/login-options`｜取得診所登入選項與預設語系｜需求依據：`01_02 開發文件 §API #1`｜燈號：`🟢 新增`
 - `03｜POST /api/v1/auth/login/password`｜診所帳號密碼登入（含 E6 救援通道）｜需求依據：`01_02 開發文件 §API #2`｜燈號：`🟢 新增`
 - `04｜POST /api/v1/auth/login/badge`｜診所員工卡純刷卡登入｜需求依據：`01_02 開發文件 §API #3`｜燈號：`🟢 新增`
 
-### 身分認證 → 認證守門、個人資訊與多裝置登出（`01_02` 📝 設計基準版）
+### 身分認證 → 認證守門、個人資訊與多裝置登出（✅ `01_02` 實作核實）
 - `05｜GET /api/v1/auth/me`｜取得目前登入者資訊與權限上下文（含共用認證守門）｜需求依據：`01_02 開發文件 §API #6`｜燈號：`🟢 新增`
 - `06｜POST /api/v1/auth/logout`｜單裝置登出｜需求依據：`01_02 開發文件 §API #4`｜燈號：`🟢 新增`
 - `07｜POST /api/v1/auth/logout-all`｜一鍵登出全部裝置｜需求依據：`01_02 開發文件 §API #5`｜燈號：`🟢 新增`
 
-### 個人設定 → 密碼變更與介面語系偏好（`01_02` 📝 設計基準版）
+### 個人設定 → 密碼變更與介面語系偏好（✅ `01_02` 實作核實）
 - `08｜POST /api/v1/me/change-password`｜自行／首登強制改密（含 Session 輪換）｜需求依據：`01_02 開發文件 §API #7`｜燈號：`🟢 新增`
 - `09｜PATCH /api/v1/me/locale`｜更新個人介面語系偏好｜需求依據：`01_02 開發文件 §API #8`｜燈號：`🟢 新增`
 
-### 平台管理員專區 → 獨立登入、開通與 E6 緊急救援（`01_02` 📝 設計基準版）
+### 平台管理員專區 → 獨立登入、開通與 E6 緊急救援（✅ `01_02` 實作核實）
 - `10｜POST /api/v1/platform/auth/login`｜平台管理員獨立登入｜需求依據：`01_02 開發文件 §API #9`｜燈號：`🟢 新增`
 - `11｜GET /api/v1/platform/clinic-owners`｜查詢診所負責人清單與登入模式摘要｜需求依據：`01_02 開發文件 §API #10`｜燈號：`🟢 新增`
 - `12｜POST /api/v1/platform/clinic-owners`｜建立診所負責人與一次性臨時密碼｜需求依據：`01_02 開發文件 §API #11`｜燈號：`🟢 新增`
 - `13｜POST /api/v1/platform/clinic-owners/{userId}/rescue`｜E6 緊急救援診所負責人｜需求依據：`01_02 開發文件 §API #12`｜燈號：`🟢 新增`
 
-### 安全稽核 → 唯讀分級查詢（`01_02` 📝 設計基準版）
+### 安全稽核 → 唯讀分級查詢（✅ `01_02` 實作核實）
 - `14｜GET /api/v1/audit-logs`｜唯讀查詢安全稽核紀錄（依角色分級過濾）｜需求依據：`01_02 開發文件 §API #13`｜燈號：`🟢 新增`
 
 ---
@@ -89,7 +91,7 @@
 
 ---
 
-### 02｜GET /api/v1/auth/login-options — 取得診所登入選項與預設語系（🟢 新增｜📝 `01_02` 設計基準）
+### 02｜GET /api/v1/auth/login-options — 取得診所登入選項與預設語系（🟢 新增｜✅ `01_02` 實作核實）
 - **操作位置**：診所登入頁 `/login`（`apps/web/src/features/auth/pages/LoginPage.tsx`）載入時
 - **真實入口**：`GET /api/v1/auth/login-options`（`modules/auth/controllers/auth_controller.py` → `get_login_options_query_use_case.py` → `ClinicQueryService`）
 - **輸入／回傳摘要**：無請求參數；回傳 `200` + `LoginOptionsResponseDto`（`clinicId`、`clinicName`、`defaultLocale`、`allowPasswordLogin`、`allowBadgeLogin`）。
@@ -105,7 +107,7 @@
 
 ---
 
-### 03｜POST /api/v1/auth/login/password — 診所帳號密碼登入（🟢 新增｜📝 `01_02` 設計基準）
+### 03｜POST /api/v1/auth/login/password — 診所帳號密碼登入（🟢 新增｜✅ `01_02` 實作核實）
 - **操作位置**：診所登入頁 `/login`（帳密頁籤，或僅卡模式下之折疊 E6 救援入口）
 - **真實入口**：`POST /api/v1/auth/login/password`（`modules/auth/controllers/auth_controller.py` → `login_with_password_use_case.py` → `ClinicQueryService` / `StaffQueryService` / `SessionCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`{ email, password }`；成功回 `200` + `CurrentUserResponseDto` 並設 `HttpOnly` `medhub_session` Cookie；關閉帳密且非救援回 `403 PASSWORD_LOGIN_DISABLED`；帳號不存在／停用／未設密／密錯統一回 `401 INVALID_CREDENTIALS`。
@@ -130,7 +132,7 @@
 
 ---
 
-### 04｜POST /api/v1/auth/login/badge — 診所員工卡純刷卡登入（🟢 新增｜📝 `01_02` 設計基準）
+### 04｜POST /api/v1/auth/login/badge — 診所員工卡純刷卡登入（🟢 新增｜✅ `01_02` 實作核實）
 - **操作位置**：診所登入頁 `/login`（員工卡純刷卡面板，USB 刷卡機掃入 Enter 即送出）
 - **真實入口**：`POST /api/v1/auth/login/badge`（`modules/auth/controllers/auth_controller.py` → `login_with_badge_use_case.py` → `ClinicQueryService` / `StaffQueryService.verify_badge_credential` / `SessionCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`{ badgeCode }`；成功回 `200` + `CurrentUserResponseDto` 並設 `HttpOnly` Cookie；關閉刷卡回 `403 BADGE_LOGIN_DISABLED`；查無有效綁定卡或已停用回 `401 INVALID_BADGE_CREDENTIAL`。
@@ -153,7 +155,7 @@
 
 ---
 
-### 05｜GET /api/v1/auth/me — 取得目前登入者資訊與權限上下文（🟢 新增｜📝 `01_02` 設計基準）
+### 05｜GET /api/v1/auth/me — 取得目前登入者資訊與權限上下文（🟢 新增｜✅ `01_02` 實作核實）
 - **操作位置**：前端 App 初始化、路由守門切換（`AuthGuard`）與個人設定頁 `/settings/profile` 載入
 - **真實入口**：`GET /api/v1/auth/me`（`modules/auth/controllers/auth_controller.py` → `auth/guards.py` → `get_current_user_profile_query_use_case.py` → `ClinicQueryService` / `StaffQueryService`）
 - **輸入／回傳摘要**：Cookie `medhub_session`；成功回 `200` + `CurrentUserResponseDto`（身分、角色、語意化權限清單、`mustChangePassword`、`effectiveLocale`、綁卡末 4 碼提示）；未登入／失效回 `401`。
@@ -175,7 +177,7 @@
 
 ---
 
-### 06｜POST /api/v1/auth/logout — 單裝置登出（🟢 新增｜📝 `01_02` 設計基準）
+### 06｜POST /api/v1/auth/logout — 單裝置登出（🟢 新增｜✅ `01_02` 實作核實）
 - **操作位置**：頂部導覽列「登出」按鈕（含 `/force-change-password` 強制改密頁）
 - **真實入口**：`POST /api/v1/auth/logout`（`modules/auth/controllers/auth_controller.py` → `logout_use_case.py` → `SessionCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：無請求 Body；回傳 `200` + `{ ok: true }` 並清除 `medhub_session` Cookie。
@@ -194,7 +196,7 @@
 
 ---
 
-### 07｜POST /api/v1/auth/logout-all — 一鍵登出全部裝置（🟢 新增｜📝 `01_02` 設計基準）
+### 07｜POST /api/v1/auth/logout-all — 一鍵登出全部裝置（🟢 新增｜✅ `01_02` 實作核實）
 - **操作位置**：個人設定頁 `/settings/profile`「一鍵登出全部裝置」按鈕（亦允許強制改密頁呼叫）
 - **真實入口**：`POST /api/v1/auth/logout-all`（`modules/auth/controllers/auth_controller.py` → `logout_all_devices_use_case.py` → `RevokeAllUserSessionsUseCase` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：無請求 Body；回傳 `200` + `{ ok: true, revokedCount }` 並清除 `medhub_session` Cookie。
@@ -213,7 +215,7 @@
 
 ---
 
-### 08｜POST /api/v1/me/change-password — 自行／首登強制改密（🟢 新增｜📝 `01_02` 設計基準）
+### 08｜POST /api/v1/me/change-password — 自行／首登強制改密（🟢 新增｜✅ `01_02` 實作核實）
 - **操作位置**：首次／重設後強制改密頁 `/force-change-password`，或個人設定頁 `/settings/profile`「修改密碼」表單
 - **真實入口**：`POST /api/v1/me/change-password`（`modules/auth/controllers/profile_controller.py` → `change_own_password_use_case.py` → `UpdateUserPasswordUseCase` / `WriteAuditLogUseCase` / `RevokeAllUserSessionsUseCase` / `SessionCommandService`）
 - **輸入／回傳摘要**：`{ currentPassword, newPassword }`；成功回 `200` + `CurrentUserResponseDto` 並以 `Set-Cookie` 寫入輪換後全新 Session；規則不符回 `400`（`PASSWORD_TOO_SHORT` / `PASSWORD_NOT_SET` / `CURRENT_PASSWORD_INCORRECT` / `PASSWORD_SAME_AS_TEMPORARY`）。
@@ -244,7 +246,7 @@
 
 ---
 
-### 09｜PATCH /api/v1/me/locale — 更新個人介面語系偏好（🟢 新增｜📝 `01_02` 設計基準）
+### 09｜PATCH /api/v1/me/locale — 更新個人介面語系偏好（🟢 新增｜✅ `01_02` 實作核實）
 - **操作位置**：個人設定頁 `/settings/profile`「介面語系」切換
 - **真實入口**：`PATCH /api/v1/me/locale`（`modules/auth/controllers/profile_controller.py` → `update_own_locale_use_case.py` → `UpdateUserLocaleUseCase` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`{ locale: "en" | "zh-TW" | "zh-CN" }`；成功回 `200` + `{ preferredLocale, effectiveLocale }`，前端同步覆寫 `useLocaleStore`。
@@ -265,9 +267,9 @@
 
 ---
 
-### 10｜POST /api/v1/platform/auth/login — 平台管理員獨立登入（🟢 新增｜📝 `01_02` 設計基準）
+### 10｜POST /api/v1/platform/auth/login — 平台管理員獨立登入（🟢 新增｜✅ `01_02` 實作核實）
 - **操作位置**：平台管理員獨立登入頁 `/platform/login`（`apps/web/src/features/platform/pages/PlatformLoginPage.tsx`）
-- **真實入口**：`POST /api/v1/platform/auth/login`（`modules/platform/controllers/platform_controller.py` → `platform_login_use_case.py` → `StaffQueryService` / `SessionCommandService` / `WriteAuditLogUseCase`）
+- **真實入口**：`POST /api/v1/platform/auth/login`（`modules/platform/controllers/platform_controller.py` → `platform_login_use_case.py` → `StaffQueryService` / `CreateSessionUseCase` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`{ email, password }`；成功回 `200` + `CurrentUserResponseDto`（`accountScope: "PLATFORM"`）並設 `HttpOnly` Cookie；帳密不符或診所帳號誤打一律回 `401 INVALID_CREDENTIALS`。
 - **快取／外部副作用**：建立 `accountScope=PLATFORM` 之 Redis Session 與集合索引，並寫入 PostgreSQL `audit_logs`。
 
@@ -279,14 +281,14 @@
    ├─ 🟢 新增｜取值：以小寫正規化 Email 僅查詢 account_scope=PLATFORM 之帳號（StaffQueryService）[01_02/D-09][01_02/D-19]
    ├─ 🟢 新增｜驗證：帳號存在、啟用且 Argon2id 密碼相符 [共用: PasswordHasher] [01_02/D-09][01_02/D-02][01_02/D-11]
    │  └─ 🟢 新增｜任一不符（含診所帳號誤打）→ 寫 LOGIN_FAILED（絕不記明文密碼）→ 401 INVALID_CREDENTIALS [01_02/D-09][01_02/D-11]
-   ├─ 🟣 複用｜建立全新 Redis Session（accountScope=PLATFORM, clinicId=null）並註冊集合 [共用: SessionCommandService] [01_02/D-03]
+   ├─ 🟣 複用｜建立全新 Redis Session（accountScope=PLATFORM, clinicId=null）並註冊集合 [共用: CreateSessionUseCase → SessionCommandService] [01_02/D-03][01_02/D-01]
    ├─ 🟣 複用｜寫入 LOGIN_SUCCEEDED 稽核（actorScope=PLATFORM, authMethod=PASSWORD）[共用: WriteAuditLogUseCase] [01_02/D-03][PRD 01 §4.6]
    └─ 🟢 新增｜回傳 200 CurrentUserResponseDto（camelCase）＋ Set-Cookie（HttpOnly/SameSite=Lax）[01_02/D-09][01_02/D-03][01_01/D-06]
 ```
 
 ---
 
-### 11｜GET /api/v1/platform/clinic-owners — 查詢診所負責人清單與登入模式摘要（🟢 新增｜📝 `01_02` 設計基準）
+### 11｜GET /api/v1/platform/clinic-owners — 查詢診所負責人清單與登入模式摘要（🟢 新增｜✅ `01_02` 實作核實）
 - **操作位置**：平台管理員專區 `/platform`（`apps/web/src/features/platform/pages/PlatformConsolePage.tsx`）載入時
 - **真實入口**：`GET /api/v1/platform/clinic-owners`（`modules/platform/controllers/platform_controller.py` → `platform_list_clinic_owners_query_use_case.py` → `ClinicQueryService` / `StaffQueryService.list_clinic_owners`）
 - **輸入／回傳摘要**：Cookie（平台 Session）；回傳 `200` + `PlatformClinicOwnerListResponseDto`（診所登入模式摘要與僅限 `CLINIC_OWNER` 清單，不含一般員工與任何臨床資料）。
@@ -303,7 +305,7 @@
 
 ---
 
-### 12｜POST /api/v1/platform/clinic-owners — 建立診所負責人與一次性臨時密碼（🟢 新增｜📝 `01_02` 設計基準）
+### 12｜POST /api/v1/platform/clinic-owners — 建立診所負責人與一次性臨時密碼（🟢 新增｜✅ `01_02` 實作核實）
 - **操作位置**：平台管理員專區 `/platform`「建立診所負責人」表單送出
 - **真實入口**：`POST /api/v1/platform/clinic-owners`（`modules/platform/controllers/platform_controller.py` → `platform_create_clinic_owner_use_case.py` → `CreateClinicOwnerUseCase` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`{ email, displayName }`；成功回 `201` + `CreateClinicOwnerResponseDto`（含僅顯示一次之 12 碼 `temporaryPassword`）；重複 Email（含已停用 E10）回 `409 EMAIL_ALREADY_EXISTS`。
@@ -326,7 +328,7 @@
 
 ---
 
-### 13｜POST /api/v1/platform/clinic-owners/{userId}/rescue — E6 緊急救援診所負責人（🟢 新增｜📝 `01_02` 設計基準）
+### 13｜POST /api/v1/platform/clinic-owners/{userId}/rescue — E6 緊急救援診所負責人（🟢 新增｜✅ `01_02` 實作核實）
 - **操作位置**：平台管理員專區 `/platform` 選定負責人點擊「緊急救援」並填寫原因送出
 - **真實入口**：`POST /api/v1/platform/clinic-owners/{userId}/rescue`（`modules/platform/controllers/platform_controller.py` → `platform_rescue_clinic_owner_use_case.py` → `ResetOwnerPasswordForRescueUseCase` / `WriteAuditLogUseCase` / `RevokeAllUserSessionsUseCase`）
 - **輸入／回傳摘要**：`{ reason }`；成功回 `200` + `RescueClinicOwnerResponseDto`（負責人資料、僅顯示一次之 12 碼 `temporaryPassword` 與 `rescueExpiresAt`）；目標非有效負責人回 `400 TARGET_NOT_ACTIVE_OWNER`。
@@ -352,7 +354,7 @@
 
 ---
 
-### 14｜GET /api/v1/audit-logs — 唯讀查詢安全稽核紀錄（🟢 新增｜📝 `01_02` 設計基準）
+### 14｜GET /api/v1/audit-logs — 唯讀查詢安全稽核紀錄（🟢 新增｜✅ `01_02` 實作核實）
 - **操作位置**：安全稽核唯讀查詢頁 `/audit-logs`（`apps/web/src/features/audit/pages/AuditLogsPage.tsx`）載入或篩選查詢
 - **真實入口**：`GET /api/v1/audit-logs`（`modules/audit/controllers/audit_controller.py` → `list_audit_logs_query_use_case.py` → `AuditQueryService` → `AuditRepository`）
 - **輸入／回傳摘要**：Query 參數 `from`、`to`、`actorUserId`、`eventType`、`page`（預設 1）、`pageSize`（預設 20、上限 100）；回傳 `200` + `AuditLogListResponseDto`；無權限角色回 `403 FORBIDDEN`。
@@ -377,7 +379,7 @@
 ## 4. Schema 變更樹
 
 - **`01_01`（✅ 已實作核實）**：無業務資料表結構變更；僅建置 `Base.metadata` 統一約束命名規則（`ix`/`uq`/`ck`/`fk`/`pk`）與 Alembic 空白基線 `apps/api/alembic/versions/0001_init_baseline.py` `[01_01/D-13]`。
-- **`01_02`（📝 設計基準版）**：新增 Alembic Migration `apps/api/alembic/versions/0002_auth_staff_clinic_audit.py`，建立 5 張核心資料表：
+- **`01_02`（✅ 已實作核實）**：新增 Alembic Migration `apps/api/alembic/versions/0002_auth_staff_clinic_audit.py`，建立 5 張核心資料表：
 
 ```text
 Migration：apps/api/alembic/versions/0002_auth_staff_clinic_audit.py
@@ -424,4 +426,27 @@ Migration：apps/api/alembic/versions/0002_auth_staff_clinic_audit.py
       - `apps/web/src/components/layout/LocaleSwitcher.test.tsx`（1 測試）
       - `apps/web/src/lib/api/http-client.test.ts`（1 測試）
       - `apps/web/src/features/system/pages/SystemStatusPage.test.tsx`（2 測試）
-- **`01_02`**：*（待設計審查定案、進 `pending` 並由 `coding-loop` 完成閉環實測後補齊）*
+- **`01_02`**：Loop `3/8` 通過（Loop 1 修正 Pyright strict 集合與索引型別、`InputProps` React 19 `ref` 型別與 Ruff/Prettier 格式；Loop 2 全量靜態檢查、21 條 `import-linter`、真實 Docker 提測容器＋真實 PostgreSQL 16 / Redis 7 整合測試＋真實瀏覽器 6/6 E2E 全通關；Loop 3 針對瀏覽器實測發現的登出瞬間快取重抓優化為 `removeQueries` 並完成最終 `make check` 全綠燈）
+  - **實跑指令與結果**：
+    - `make sync-contracts && make check`（`check-contracts` OpenAPI 契約零漂移、`ruff check`、`ruff format --check`、`pyright` 0 errors、`lint-imports` **21 kept / 0 broken**、`pytest` **20 passed**、`eslint` 0 errors、`prettier --check`、`tsc --noEmit`、`vitest run` **7 files / 9 passed**、`vite build`）→ 全數通過
+    - `docker compose config --quiet`、`docker compose -f deploy/docker-compose.test.yml config --quiet` → 通過
+    - `APP_ENV=production bash deploy/scripts/reset-test-env.sh` → 成功以非零退出碼硬阻擋
+    - **真實 Docker 提測環境與真實 PostgreSQL 16 / Redis 7 驗證**：
+      - `docker compose -f deploy/docker-compose.test.yml up --build -d --wait` → 自動完成 `alembic upgrade head`（`0001` → `0002_auth_staff_clinic_audit`）與 `bootstrap_platform`（`created_clinic=True, created_platform_admin=True`），4 容器全數 Healthy
+      - `MEDHUB_TEST_DATABASE_URL=...:5433/medhub_test MEDHUB_TEST_REDIS_URL=redis://localhost:6380/0 uv run pytest tests/integration/test_auth_platform_audit_e2e.py -v` → **6/6 PASSED**（真實 PostgreSQL 16 CHECK／雙 Partial Unique Index／SQL 分級過濾＋真實 Redis 7 Pipeline 全數實測通過）
+      - 重跑 `bootstrap_platform` → 冪等確認（`created_clinic=False, created_platform_admin=False`）
+      - `APP_ENV=test RESET_VIA_DOCKER=true bash deploy/scripts/reset-test-env.sh` → 清空並重建基線＋冪等初始化成功
+    - **真實瀏覽器 E2E 實測（`http://localhost:5174`）**：6/6 步驟全過（`/system-status` 正常 → `/platform/login` 平台登入 → `/platform` 建立診所負責人並彈出一次性臨時密碼 → `/login` 雙軌登入 → E12 手動打 `/dashboard` 強制鎖回 `/force-change-password` → 改密進 `/dashboard` → `/settings/profile` 切 `en` 重整後持久化 → `/audit-logs` 完整查見 4 筆唯讀稽核含平台建立與 Trace ID，無未處理 JS 錯誤）
+    - `docker compose -f deploy/docker-compose.test.yml down -v` → 測試容器、網路與資料卷已徹底清理回收
+  - **新增／擴充測試檔案清單**（全數標註「測試原因／保護點＋開發文件出處」）：
+    - 後端（新增 3 檔、擴充 1 檔／新增 11 測試，全專案累計 20 測試）：
+      - `apps/api/tests/unit/test_security_hashers.py`（2 測試：Argon2id 隨機鹽與 12 碼無混淆臨時密碼、員工卡 HMAC-SHA256 與末 4 碼遮罩）
+      - `apps/api/tests/unit/test_permissions_and_csrf.py`（2 測試：語意化權限聯集與平台隔離、`CsrfHeaderMiddleware` 403 防護）
+      - `apps/api/tests/unit/test_guardrails.py`（新增 1 測試：正式環境 `COOKIE_SECURE` 與 `CREDENTIAL_HASH_SECRET` 啟動硬阻擋）
+      - `apps/api/tests/integration/test_auth_platform_audit_e2e.py`（6 整合測試，含雙模式 `auth_test_harness.py`：平台開通與 E10、首登強制改密 E12 與 Session Fixation 輪換、員工卡刷卡與 E9/E11 防呆、多裝置登出／全撤銷與停用 0 秒失效、E6 緊急救援與 24h 過期、安全稽核角色分級隔離與篩選）
+    - 前端（新增 3 檔、擴充 2 檔／新增 4 測試，全專案累計 9 測試）：
+      - `apps/web/src/locales/locales.test.ts`（鎖定 `audit`/`auth`/`common`/`platform` 四 namespace 三語鍵值 100% 一致）
+      - `apps/web/src/lib/api/http-client.test.ts`（新增 1 測試：POST/PATCH 自動帶 `X-Requested-With: MedHub`、GET 不強制附加）
+      - `apps/web/src/features/auth/pages/LoginPage.test.tsx`（1 測試：雙軌頁籤動態渲染＋僅卡模式隱藏帳密與折疊 E6 救援入口）
+      - `apps/web/src/features/auth/components/AuthGuard.test.tsx`（1 測試：未登入導 `/login`、`mustChangePassword=true` 強制鎖導 `/force-change-password`）
+      - `apps/web/src/features/auth/pages/ProfileSettingsPage.test.tsx`（1 測試：末 4 碼綁卡提示、改密一致驗證與 `PATCH /api/v1/me/locale` 呼叫）

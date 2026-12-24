@@ -1,26 +1,131 @@
-import { Activity } from "lucide-react";
+import { Activity, LogOut } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Outlet } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { LocaleSwitcher } from "@/components/layout/LocaleSwitcher";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { useCurrentUser, useLogout } from "@/features/auth/hooks/use-auth";
 
 export function AppShell() {
   const { t } = useTranslation("common");
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { data: user } = useCurrentUser();
+  const logout = useLogout();
+
+  const handleLogout = () => {
+    const loginPath = user?.accountScope === "PLATFORM" ? "/platform/login" : "/login";
+    logout.mutate(undefined, {
+      onSuccess: () => {
+        void navigate(loginPath, { replace: true });
+      },
+    });
+  };
+
+  const canReadAudit =
+    user !== null &&
+    user !== undefined &&
+    !user.mustChangePassword &&
+    user.accountScope === "CLINIC" &&
+    (user.permissions.includes("AUDIT_READ_ALL") || user.permissions.includes("AUDIT_READ_STAFF"));
+
+  const isNavActive = (path: string) => location.pathname === path;
 
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border bg-card">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <Activity className="h-4 w-4" aria-hidden="true" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold leading-tight">{t("app.name")}</p>
-              <p className="text-xs text-muted-foreground">{t("app.subtitle")}</p>
-            </div>
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-4">
+            <Link to="/" className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <Activity className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold leading-tight">{t("app.name")}</p>
+                <p className="text-xs text-muted-foreground">{t("app.subtitle")}</p>
+              </div>
+            </Link>
+
+            {user && !user.mustChangePassword && (
+              <nav aria-label="Main navigation" className="flex flex-wrap items-center gap-1">
+                {user.accountScope === "CLINIC" && (
+                  <>
+                    <Link
+                      to="/dashboard"
+                      className={`rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors ${
+                        isNavActive("/dashboard")
+                          ? "bg-secondary text-foreground"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {t("nav.dashboard")}
+                    </Link>
+                    <Link
+                      to="/settings/profile"
+                      className={`rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors ${
+                        isNavActive("/settings/profile")
+                          ? "bg-secondary text-foreground"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {t("nav.profile")}
+                    </Link>
+                    {canReadAudit && (
+                      <Link
+                        to="/audit-logs"
+                        className={`rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors ${
+                          isNavActive("/audit-logs")
+                            ? "bg-secondary text-foreground"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {t("nav.auditLogs")}
+                      </Link>
+                    )}
+                  </>
+                )}
+                {user.accountScope === "PLATFORM" && (
+                  <Link
+                    to="/platform"
+                    className={`rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors ${
+                      isNavActive("/platform")
+                        ? "bg-secondary text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {t("nav.platformConsole")}
+                  </Link>
+                )}
+              </nav>
+            )}
           </div>
-          <LocaleSwitcher />
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {user && (
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-medium text-foreground">{user.displayName}</span>
+                <Badge variant="secondary" className="text-xs">
+                  {user.accountScope === "PLATFORM"
+                    ? t("roles.PLATFORM_ADMIN")
+                    : user.roles[0]
+                      ? t(`roles.${user.roles[0]}`)
+                      : user.accountScope}
+                </Badge>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleLogout}
+                  disabled={logout.isPending}
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  {logout.isPending ? t("nav.loggingOut") : t("nav.logout")}
+                </Button>
+              </div>
+            )}
+            <LocaleSwitcher />
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">

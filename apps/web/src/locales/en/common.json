@@ -3,6 +3,38 @@
     "name": "MedHub",
     "subtitle": "Cloud Clinical Platform"
   },
+  "nav": {
+    "dashboard": "Dashboard",
+    "profile": "My Profile",
+    "auditLogs": "Security Audit",
+    "platformConsole": "Platform Console",
+    "systemStatus": "System Status",
+    "clinicLogin": "Clinic Login",
+    "platformLogin": "Platform Admin",
+    "logout": "Sign Out",
+    "loggingOut": "Signing out..."
+  },
+  "roles": {
+    "PLATFORM_ADMIN": "Platform Admin",
+    "CLINIC_OWNER": "Clinic Owner",
+    "ADMIN": "Clinic Admin",
+    "DOCTOR": "Physician",
+    "NURSE": "Nurse",
+    "PHARMACIST": "Pharmacist",
+    "RECEPTIONIST": "Receptionist"
+  },
+  "common": {
+    "loading": "Loading...",
+    "copy": "Copy",
+    "copied": "Copied",
+    "close": "Close",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "active": "Active",
+    "inactive": "Inactive",
+    "yes": "Yes",
+    "no": "No"
+  },
   "locale": {
     "label": "Language",
     "options": {
@@ -41,6 +73,27 @@
       "internalServerError": "An unexpected server error occurred. Please try again later.",
       "networkError": "Network request failed. Please verify backend service availability.",
       "unknown": "An unknown error occurred."
+    },
+    "auth": {
+      "unauthorized": "Please sign in to continue.",
+      "invalidCredentials": "Invalid email or password, or the account is inactive.",
+      "invalidBadgeCredential": "Unrecognized staff badge or inactive account.",
+      "sessionRevoked": "Your session has expired or been revoked. Please sign in again.",
+      "forbidden": "You do not have permission to perform this action.",
+      "csrfHeaderMissing": "Security verification header is missing. Please refresh and try again.",
+      "passwordChangeRequired": "You must change your temporary password before continuing.",
+      "passwordLoginDisabled": "Password login is currently disabled by clinic policy.",
+      "badgeLoginDisabled": "Staff badge login is currently disabled by clinic policy.",
+      "passwordTooShort": "New password must be at least 8 characters long.",
+      "passwordSameAsTemporary": "New password cannot be the same as your temporary password.",
+      "currentPasswordIncorrect": "Current password is incorrect.",
+      "passwordNotSet": "This account does not have a password set yet."
+    },
+    "staff": {
+      "emailAlreadyExists": "This email is already used by an account in this clinic."
+    },
+    "platform": {
+      "targetNotActiveOwner": "Target account must be an active Clinic Owner of this clinic."
     }
   }
 }
