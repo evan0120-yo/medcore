@@ -65,6 +65,11 @@ class CurrentUserResponseDto(BaseDto):
     has_bound_badge: bool
     badge_display_hint: str | None
     is_using_rescue_channel: bool
+    medical_license_number: str | None = None
+    controlled_drug_license_number: str | None = None
+    job_title: str | None = None
+    employee_code: str | None = None
+    phone: str | None = None
 
 
 class MessageResponseDto(BaseDto):

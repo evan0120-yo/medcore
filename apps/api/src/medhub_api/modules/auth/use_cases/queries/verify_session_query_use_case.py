@@ -53,10 +53,11 @@ class VerifySessionQueryUseCase:
                 status_code=401,
             )
 
-        # 4. 依最新角色聯集解析語意化權限並回傳強型別 AuthContext
+        # 4. 依最新角色聯集＋個人 GRANT/DENY 覆寫解析語意化權限並回傳強型別 AuthContext（0 秒生效）
         permissions = PermissionResolver.resolve(
             user_snapshot.account_scope,
             user_snapshot.roles,
+            user_snapshot.permission_overrides,
         )
         return AuthContext(
             user_id=user_snapshot.id,

@@ -1,0 +1,73 @@
+{
+  "page": {
+    "title": "诊所设置与高权限政策",
+    "subtitle": "管理诊所基本资料、全诊所默认语言、后台表单字段规则与登录安全开关。",
+    "tabProfile": "诊所基本资料",
+    "tabFieldSettings": "表单字段规则",
+    "tabPolicies": "高权限政策开关"
+  },
+  "profile": {
+    "title": "诊所基本资料",
+    "description": "核心 4 项为系统法定必填字段；预置扩展字段依诊所字段规则显示与验证。",
+    "readOnlyNotice": "您目前为查看权限（只读），仅诊所负责人可修改诊所基本资料与默认语言。",
+    "name": "诊所名称",
+    "address": "诊所地址",
+    "phone": "联系电话",
+    "defaultLocale": "全诊所默认界面语言",
+    "responsible_doctor_name": "负责医师姓名",
+    "institution_code": "医事机构代码（10 位英数字）",
+    "institutionCodeHint": "依标准规范去除空白转大写须为 10 位英数字（例：3501010001）。",
+    "specialty": "诊疗科别",
+    "practice_license_number": "开业执照字号",
+    "saveSuccess": "诊所基本资料已更新并记录安全审计。"
+  },
+  "fieldSettings": {
+    "title": "后台表单字段显示／必填规则",
+    "description": "核心法定 7 栏永远锁定显示且必填；10 项预置扩展字段可依诊所实务开关显示或必填。",
+    "lockedSectionTitle": "系统核心锁定字段（永远显示且必填）",
+    "lockedClinicLabel": "诊所核心 4 栏",
+    "lockedStaffLabel": "员工核心 3 栏",
+    "clinicSectionTitle": "诊所预置扩展字段（4 栏）",
+    "staffSectionTitle": "员工预置扩展字段（6 栏）",
+    "colField": "字段名称",
+    "colVisible": "表单显示",
+    "colRequired": "必填规则",
+    "hiddenAutoClearHint": "关闭「表单显示」时会自动清除必填设置，避免界面看不到字段却卡保存；将字段改为必填仅影响新建与下次编辑保存。",
+    "alwaysOptionalBadge": "永远选填（管制药品开立时再提醒防呆）",
+    "byRoleLabel": "按角色勾选必填：",
+    "saveSuccess": "表单字段规则已更新并记录高敏感安全审计。",
+    "lockedFieldNames": {
+      "name": "诊所名称",
+      "address": "诊所地址",
+      "phone": "诊所电话",
+      "defaultLocale": "诊所默认语言",
+      "displayName": "员工显示姓名",
+      "email": "员工邮箱",
+      "roles": "员工角色"
+    },
+    "managedFieldNames": {
+      "responsible_doctor_name": "负责医师姓名",
+      "institution_code": "医事机构代码",
+      "specialty": "诊疗科别",
+      "practice_license_number": "开业执照字号",
+      "medical_license_number": "医事人员执业执照字号",
+      "controlled_drug_license_number": "管制药品使用执照号码",
+      "job_title": "显示职称",
+      "employee_code": "员工编号",
+      "phone": "联系电话",
+      "notes": "备注"
+    }
+  },
+  "policies": {
+    "title": "高权限政策开关区（仅诊所负责人可见与变更）",
+    "description": "调整全诊所登录方式与安全防线。系统具备 E3／E4／E5 防全院锁死保护与并发事务序列化。",
+    "metricsActiveOwners": "启用中诊所负责人",
+    "metricsBadgedOwners": "已绑员工卡的有效负责人",
+    "allowPasswordLogin": "允许账号密码登录",
+    "allowPasswordLoginDesc": "关闭后一般员工无法使用账密登录（仅处于平台 24h 紧急救援窗的负责人可救援进场）。",
+    "allowBadgeLogin": "允许员工卡纯刷卡登录",
+    "allowBadgeLoginDesc": "开启后员工可使用 USB 刷卡机在诊所登录页快速刷卡进场。",
+    "e4Warning": "目前尚未有任何启用中的诊所负责人绑定员工卡，因此无法关闭「账号密码登录」（E4 防锁死）。",
+    "saveSuccess": "高权限登录政策已更新并写入高敏感审计记录。"
+  }
+}

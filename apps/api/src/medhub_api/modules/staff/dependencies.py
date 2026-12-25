@@ -6,6 +6,9 @@ from medhub_api.common.db.unit_of_work import UnitOfWork
 from medhub_api.modules.staff.repositories.user_credential_repository import (
     UserCredentialRepository,
 )
+from medhub_api.modules.staff.repositories.user_permission_override_repository import (
+    UserPermissionOverrideRepository,
+)
 from medhub_api.modules.staff.repositories.user_repository import UserRepository
 from medhub_api.modules.staff.repositories.user_role_repository import UserRoleRepository
 from medhub_api.modules.staff.services.commands.staff_command_service import StaffCommandService
@@ -40,6 +43,10 @@ def get_user_credential_repository() -> UserCredentialRepository:
     return UserCredentialRepository()
 
 
+def get_user_permission_override_repository() -> UserPermissionOverrideRepository:
+    return UserPermissionOverrideRepository()
+
+
 def get_staff_query_service(
     uow: Annotated[UnitOfWork, Depends(_get_uow)],
     user_repository: Annotated[UserRepository, Depends(get_user_repository)],
@@ -47,13 +54,17 @@ def get_staff_query_service(
     user_credential_repository: Annotated[
         UserCredentialRepository, Depends(get_user_credential_repository)
     ],
+    user_permission_override_repository: Annotated[
+        UserPermissionOverrideRepository, Depends(get_user_permission_override_repository)
+    ],
 ) -> StaffQueryService:
-    """組裝 StaffQueryService（供本模組與跨 Boundary 唯讀查詢）。"""
+    """組裝 StaffQueryService（供本模組與跨 Boundary 唯讀查詢，維持零跨模組依賴）。"""
     return StaffQueryService(
         uow=uow,
         user_repository=user_repository,
         user_role_repository=user_role_repository,
         user_credential_repository=user_credential_repository,
+        user_permission_override_repository=user_permission_override_repository,
     )
 
 
@@ -63,11 +74,15 @@ def get_staff_command_service(
     user_credential_repository: Annotated[
         UserCredentialRepository, Depends(get_user_credential_repository)
     ],
+    user_permission_override_repository: Annotated[
+        UserPermissionOverrideRepository, Depends(get_user_permission_override_repository)
+    ],
 ) -> StaffCommandService:
     return StaffCommandService(
         user_repository=user_repository,
         user_role_repository=user_role_repository,
         user_credential_repository=user_credential_repository,
+        user_permission_override_repository=user_permission_override_repository,
     )
 
 

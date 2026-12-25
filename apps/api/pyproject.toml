@@ -109,12 +109,39 @@ forbidden_modules = [
     "medhub_api.modules.health.repositories",
 ]
 
-# 4. clinic 模組單向分層與跨 Boundary 封裝契約（01_02/D-01）
+# 4. clinic 模組單向四層分層、禁跳層與跨 Boundary 封裝契約（01_02/D-01、01_03/D-03）
 [[tool.importlinter.contracts]]
-name = "clinic 模組單向分層"
+name = "clinic 模組單向四層分層"
 type = "layers"
 layers = [
+    "medhub_api.modules.clinic.controllers",
+    "medhub_api.modules.clinic.use_cases",
     "medhub_api.modules.clinic.services",
+    "medhub_api.modules.clinic.repositories",
+    "medhub_api.modules.clinic.models",
+]
+
+[[tool.importlinter.contracts]]
+name = "clinic Controller 禁止跳層"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = [
+    "medhub_api.modules.clinic.controllers",
+]
+forbidden_modules = [
+    "medhub_api.modules.clinic.services",
+    "medhub_api.modules.clinic.repositories",
+    "medhub_api.modules.clinic.models",
+]
+
+[[tool.importlinter.contracts]]
+name = "clinic UseCase 禁止跳過 Service 直呼 Repository 或 Model"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = [
+    "medhub_api.modules.clinic.use_cases",
+]
+forbidden_modules = [
     "medhub_api.modules.clinic.repositories",
     "medhub_api.modules.clinic.models",
 ]
@@ -131,16 +158,31 @@ source_modules = [
     "medhub_api.modules.platform",
 ]
 forbidden_modules = [
+    "medhub_api.modules.clinic.services.commands",
     "medhub_api.modules.clinic.repositories",
     "medhub_api.modules.clinic.models",
 ]
 
-# 5. staff 模組單向分層、禁跳層與跨 Boundary 封裝契約（01_02/D-01）
+# 5. staff 模組單向四層分層、禁跳層與跨 Boundary 封裝契約（01_02/D-01、01_03/D-03）
 [[tool.importlinter.contracts]]
-name = "staff 模組單向分層"
+name = "staff 模組單向四層分層"
 type = "layers"
 layers = [
+    "medhub_api.modules.staff.controllers",
     "medhub_api.modules.staff.use_cases",
+    "medhub_api.modules.staff.services",
+    "medhub_api.modules.staff.repositories",
+    "medhub_api.modules.staff.models",
+]
+
+[[tool.importlinter.contracts]]
+name = "staff Controller 禁止跳層"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = [
+    "medhub_api.modules.staff.controllers",
+]
+forbidden_modules = [
     "medhub_api.modules.staff.services",
     "medhub_api.modules.staff.repositories",
     "medhub_api.modules.staff.models",
@@ -229,7 +271,7 @@ forbidden_modules = [
     "medhub_api.modules.audit.models",
 ]
 
-# 7. auth 模組單向四層、禁跳層、Guard 零循環隔離與跨 Boundary 封裝契約（01_02/D-01）
+# 7. auth 模組單向四層、禁跳層、Guard 零循環隔離與跨 Boundary 封裝契約（01_02/D-01、01_03/D-03）
 [[tool.importlinter.contracts]]
 name = "auth 模組單向四層分層"
 type = "layers"
@@ -264,7 +306,7 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "auth.guards 嚴格零依賴 audit 與 platform（防循環匯入）"
+name = "auth.guards 嚴格零依賴 audit、platform 與 clinic（防循環匯入）"
 type = "forbidden"
 source_modules = [
     "medhub_api.modules.auth.guards",
@@ -272,6 +314,7 @@ source_modules = [
 forbidden_modules = [
     "medhub_api.modules.audit",
     "medhub_api.modules.platform",
+    "medhub_api.modules.clinic",
 ]
 
 [[tool.importlinter.contracts]]

@@ -5,6 +5,8 @@
   },
   "nav": {
     "dashboard": "诊所工作台",
+    "clinicSettings": "诊所设置",
+    "staffManagement": "员工管理",
     "profile": "个人设置",
     "auditLogs": "安全审计",
     "platformConsole": "平台专区",
@@ -30,6 +32,15 @@
     "close": "关闭",
     "cancel": "取消",
     "confirm": "确认",
+    "save": "保存",
+    "saving": "保存中...",
+    "saved": "已保存",
+    "edit": "编辑",
+    "search": "搜索",
+    "reset": "清除条件",
+    "readOnly": "只读",
+    "required": "必填",
+    "optional": "选填",
     "active": "启用中",
     "inactive": "已停用",
     "yes": "是",
@@ -89,8 +100,30 @@
       "currentPasswordIncorrect": "当前密码输入不正确。",
       "passwordNotSet": "此账号尚未设置密码，无法直接修改密码。"
     },
+    "clinic": {
+      "requiredFieldMissing": "尚有诊所设为必填的字段未填写，请补齐后再保存。",
+      "invalidInstitutionCode": "医事机构代码必须为 10 位英数字（大写英文与数字）。",
+      "fieldSettingRuleViolation": "字段显示／必填规则设置不符合系统限制，请重新检查。",
+      "controlledDrugAlwaysOptional": "管制药品使用执照号码永远为选填字段，不可设为必填。",
+      "atLeastOneLoginMethodRequired": "账号密码与员工卡登录不可同时关闭，至少需保留一种登录方式（E3）。",
+      "ownerBadgeRequiredBeforeDisablePassword": "关闭账号密码登录前，必须至少有 1 位启用中的诊所负责人已绑定员工卡（E4）。"
+    },
     "staff": {
-      "emailAlreadyExists": "此邮箱在本诊所已被使用（含历史停用账号）。"
+      "emailAlreadyExists": "此邮箱在本诊所已被使用（含历史停用账号）。",
+      "invalidPermissionOverride": "个人权限覆盖包含无效或重复的权限项目。",
+      "cannotRemoveOwnManagementRole": "为防止自行锁死，您无法移除自己当前拥有的诊所负责人或管理员角色。",
+      "cannotDenyOwnCriticalPermission": "为防止自行锁死，您无法关闭自己的最高敏感管理权限。",
+      "lastActiveOwnerProtected": "全诊所必须至少保留 1 位启用中且具备完整核心管理权的诊所负责人（E1）。",
+      "lastBadgedOwnerProtected": "当前为仅员工卡登录模式，不可让最后一位有效且已绑卡的诊所负责人丧失登录方式（E5）；请改用换绑覆盖或先重新开启账密登录。",
+      "cannotDeactivateSelf": "为防止自行锁死，您无法停用自己的账号。",
+      "alreadyInactive": "此员工账号目前已处于停用状态。",
+      "alreadyActive": "此员工账号目前已处于启用状态。",
+      "inactive": "此员工账号已停用，请先重新启用后再执行此操作。",
+      "cannotResetOwnPasswordHere": "无法在员工管理页重置自己的临时密码，请至「个人设置」修改密码。",
+      "invalidBadgeCode": "员工卡号去除空白后至少需为 4 位。",
+      "badgeAlreadyBound": "此员工卡目前已绑定给本诊所其他员工，请先挂失解绑原持卡人（E8）。",
+      "badgeAlreadyBoundToSameUser": "此员工卡已绑定在此员工身上，无需重复绑定。",
+      "badgeNotBound": "此员工目前尚未绑定任何员工卡。"
     },
     "platform": {
       "targetNotActiveOwner": "目标账号必须为本诊所启用中的诊所负责人。"

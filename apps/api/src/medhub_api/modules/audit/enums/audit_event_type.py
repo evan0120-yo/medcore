@@ -10,7 +10,7 @@ class AuditActorScope(StrEnum):
 
 
 class AuditEventType(StrEnum):
-    """安全稽核事件類型（01_02 範圍，預留 01_03 擴充高權限政策與員工異動事件）。"""
+    """安全稽核事件類型（涵蓋 01_02 認證救援與 01_03 診所設定、政策、員工與卡片全寫入事件，對齊 01_03/D-14）。"""
 
     # 平台操作（高敏感，僅診所負責人可見）
     PLATFORM_OWNER_CREATED = "PLATFORM_OWNER_CREATED"
@@ -26,12 +26,30 @@ class AuditEventType(StrEnum):
     PASSWORD_CHANGED = "PASSWORD_CHANGED"
     LOCALE_UPDATED = "LOCALE_UPDATED"
 
+    # 診所資料、欄位規則與高權限政策（01_03）
+    CLINIC_PROFILE_UPDATED = "CLINIC_PROFILE_UPDATED"
+    CLINIC_FIELD_SETTINGS_UPDATED = "CLINIC_FIELD_SETTINGS_UPDATED"
+    CLINIC_POLICY_UPDATED = "CLINIC_POLICY_UPDATED"
 
-# 僅診所負責人可查閱之高敏感平台與政策事件清單（管理員於 SQL WHERE 強制排除，對齊 D-16）
+    # 員工帳號、角色、Hybrid RBAC 權限與卡片異動（01_03）
+    STAFF_CREATED = "STAFF_CREATED"
+    STAFF_UPDATED = "STAFF_UPDATED"
+    STAFF_ROLES_UPDATED = "STAFF_ROLES_UPDATED"
+    STAFF_PERMISSIONS_UPDATED = "STAFF_PERMISSIONS_UPDATED"
+    STAFF_DEACTIVATED = "STAFF_DEACTIVATED"
+    STAFF_REACTIVATED = "STAFF_REACTIVATED"
+    STAFF_PASSWORD_RESET = "STAFF_PASSWORD_RESET"
+    STAFF_BADGE_BOUND = "STAFF_BADGE_BOUND"
+    STAFF_BADGE_REPLACED = "STAFF_BADGE_REPLACED"
+    STAFF_BADGE_UNBOUND = "STAFF_BADGE_UNBOUND"
+
+
+# 僅診所負責人可查閱之高敏感平台、政策與欄位規則事件清單（管理員於 SQL WHERE 強制排除，對齊 01_02/D-16、01_03/D-14）
 OWNER_ONLY_AUDIT_EVENT_TYPES: frozenset[str] = frozenset(
     {
         AuditEventType.PLATFORM_OWNER_CREATED.value,
         AuditEventType.PLATFORM_OWNER_RESCUED.value,
-        "CLINIC_POLICY_UPDATED",
+        AuditEventType.CLINIC_POLICY_UPDATED.value,
+        AuditEventType.CLINIC_FIELD_SETTINGS_UPDATED.value,
     }
 )

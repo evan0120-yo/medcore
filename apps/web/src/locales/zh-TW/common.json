@@ -5,6 +5,8 @@
   },
   "nav": {
     "dashboard": "診所工作台",
+    "clinicSettings": "診所設定",
+    "staffManagement": "員工管理",
     "profile": "個人設定",
     "auditLogs": "安全稽核",
     "platformConsole": "平台專區",
@@ -30,6 +32,15 @@
     "close": "關閉",
     "cancel": "取消",
     "confirm": "確認",
+    "save": "儲存",
+    "saving": "儲存中...",
+    "saved": "已儲存",
+    "edit": "編輯",
+    "search": "搜尋",
+    "reset": "清除條件",
+    "readOnly": "唯讀",
+    "required": "必填",
+    "optional": "選填",
     "active": "啟用中",
     "inactive": "已停用",
     "yes": "是",
@@ -89,8 +100,30 @@
       "currentPasswordIncorrect": "目前的密碼輸入不正確。",
       "passwordNotSet": "此帳號尚未設定密碼，無法直接修改密碼。"
     },
+    "clinic": {
+      "requiredFieldMissing": "尚有診所設為必填的欄位未填寫，請補齊後再儲存。",
+      "invalidInstitutionCode": "台灣醫事機構代碼必須為 10 碼英數字（大寫英文與數字）。",
+      "fieldSettingRuleViolation": "欄位顯示／必填規則設定不符合系統限制，請重新檢查。",
+      "controlledDrugAlwaysOptional": "管制藥品使用執照號碼永遠為選填欄位，不可設為必填。",
+      "atLeastOneLoginMethodRequired": "帳號密碼與員工卡登入不可同時關閉，至少須保留一種登入方式（E3）。",
+      "ownerBadgeRequiredBeforeDisablePassword": "關閉帳號密碼登入前，必須至少有 1 位啟用中之診所負責人已綁定員工卡（E4）。"
+    },
     "staff": {
-      "emailAlreadyExists": "此 Email 在本診所已被使用（含歷史停用帳號）。"
+      "emailAlreadyExists": "此 Email 在本診所已被使用（含歷史停用帳號）。",
+      "invalidPermissionOverride": "個人權限覆寫包含無效或重複的權限項目。",
+      "cannotRemoveOwnManagementRole": "為防止自行鎖死，您無法拔除自己目前擁有的診所負責人或管理員角色。",
+      "cannotDenyOwnCriticalPermission": "為防止自行鎖死，您無法關閉自己的最高敏感管理權限。",
+      "lastActiveOwnerProtected": "全診所必須至少保留 1 位啟用中且具備完整核心管理權之診所負責人（E1）。",
+      "lastBadgedOwnerProtected": "目前為僅員工卡登入模式，不可讓最後一位有效且已綁卡之診所負責人喪失登入方式（E5）；請改用換綁覆蓋或先重新開啟帳密登入。",
+      "cannotDeactivateSelf": "為防止自行鎖死，您無法停用自己的帳號。",
+      "alreadyInactive": "此員工帳號目前已處於停用狀態。",
+      "alreadyActive": "此員工帳號目前已處於啟用狀態。",
+      "inactive": "此員工帳號已停用，請先重新啟用後再執行此操作。",
+      "cannotResetOwnPasswordHere": "無法在員工管理頁重設自己的臨時密碼，請至「個人設定」修改密碼。",
+      "invalidBadgeCode": "員工卡號去除空白後至少須為 4 碼。",
+      "badgeAlreadyBound": "此員工卡目前已綁定給本診所其他員工，請先掛失解綁原持卡人（E8）。",
+      "badgeAlreadyBoundToSameUser": "此員工卡已綁定在此員工身上，不需重複綁定。",
+      "badgeNotBound": "此員工目前尚未綁定任何員工卡。"
     },
     "platform": {
       "targetNotActiveOwner": "目標帳號必須為本診所啟用中之診所負責人。"

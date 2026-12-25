@@ -165,6 +165,7 @@ class ChangeOwnPasswordUseCase:
             permissions=PermissionResolver.resolve(
                 updated_snapshot.account_scope,
                 updated_snapshot.roles,
+                updated_snapshot.permission_overrides,
             ),
             must_change_password=updated_snapshot.must_change_password,
             preferred_locale=updated_snapshot.preferred_locale,

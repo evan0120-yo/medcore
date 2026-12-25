@@ -1,7 +1,7 @@
 {
   "page": {
     "title": "安全稽核紀錄（唯讀）",
-    "subtitle": "不可修改刪除之登入、改密、登出與平台開通救援完整軌跡，依角色權限分級顯示。",
+    "subtitle": "不可修改刪除之登入、改密、診所政策、員工權限與卡片異動完整軌跡，依角色權限分級顯示。",
     "filterEventType": "事件類型",
     "filterAllEvents": "全部事件類型",
     "filterFrom": "開始時間",
@@ -32,6 +32,19 @@
     "LOGOUT": "單裝置登出",
     "LOGOUT_ALL_DEVICES": "登出全部裝置",
     "PASSWORD_CHANGED": "密碼變更",
-    "LOCALE_UPDATED": "個人語系偏好變更"
+    "LOCALE_UPDATED": "個人語系偏好變更",
+    "CLINIC_PROFILE_UPDATED": "診所基本資料更新",
+    "CLINIC_FIELD_SETTINGS_UPDATED": "後台表單欄位規則更新",
+    "CLINIC_POLICY_UPDATED": "診所高權限政策更新",
+    "STAFF_CREATED": "建立員工帳號",
+    "STAFF_UPDATED": "編輯員工資料",
+    "STAFF_ROLES_UPDATED": "調整員工角色",
+    "STAFF_PERMISSIONS_UPDATED": "調整員工個人權限覆寫",
+    "STAFF_DEACTIVATED": "停用員工帳號",
+    "STAFF_REACTIVATED": "重新啟用員工帳號",
+    "STAFF_PASSWORD_RESET": "重設員工臨時密碼",
+    "STAFF_BADGE_BOUND": "綁定員工卡",
+    "STAFF_BADGE_REPLACED": "換綁員工卡",
+    "STAFF_BADGE_UNBOUND": "掛失／解除員工卡綁定"
   }
 }

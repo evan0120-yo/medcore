@@ -2,22 +2,38 @@ from httpx import ASGITransport, AsyncClient
 
 from medhub_api.common.enums.account_scope import AccountScope
 from medhub_api.common.enums.clinic_role import ClinicRole
-from medhub_api.common.security.permissions import Permission, PermissionResolver
+from medhub_api.common.security.permissions import (
+    CLINIC_PERMISSIONS,
+    OWNER_CRITICAL_PERMISSIONS,
+    Permission,
+    PermissionCatalog,
+    PermissionGroup,
+    PermissionOverrideEffect,
+    PermissionResolver,
+)
 from tests.conftest import build_test_app
 
 
-# 測試原因／保護點：確保語意化 PermissionResolver 正確解析單一角色、一人多角色聯集，且平台層與診所層權限嚴格零重疊。
-# 開發文件出處：docs/prd/phase1_單一診所上線/done/01_診所底座與帳號權限/dev/pending/02_身分認證權限與安全稽核/開發文件.md §架構與模組設計 #3、§測試與驗收條件 #2.2
-def test_permission_resolver_union_and_scope_isolation() -> None:
-    platform_perms = PermissionResolver.resolve(AccountScope.PLATFORM, [ClinicRole.CLINIC_OWNER])
+# 測試原因／保護點：確保 Hybrid RBAC 權限解析器正確計算單角色、一人多角色聯集、個人 GRANT 加開與 DENY 覆蓋（DENY 永壓過角色預設與 GRANT），且平台層嚴格零重疊、不受診所覆寫影響。
+# 開發文件出處：docs/prd/phase1_單一診所上線/done/01_診所底座與帳號權限/dev/pending/03_診所設定權限微調與員工管理/開發文件.md §資料模型 #5、§測試與驗收條件 #3
+def test_permission_resolver_union_overrides_and_scope_isolation() -> None:
+    # 1. 平台層嚴格零重疊，且完全不受診所層 GRANT/DENY 覆寫影響
+    platform_perms = PermissionResolver.resolve(
+        AccountScope.PLATFORM,
+        [ClinicRole.CLINIC_OWNER],
+        overrides=[
+            (Permission.PATIENT_READ, PermissionOverrideEffect.GRANT),
+            (Permission.PLATFORM_OWNER_MANAGE, PermissionOverrideEffect.DENY),
+        ],
+    )
     owner_perms = PermissionResolver.resolve(AccountScope.CLINIC, [ClinicRole.CLINIC_OWNER])
     admin_perms = PermissionResolver.resolve(AccountScope.CLINIC, [ClinicRole.ADMIN])
+    doctor_perms = PermissionResolver.resolve(AccountScope.CLINIC, [ClinicRole.DOCTOR])
     doctor_admin_perms = PermissionResolver.resolve(
         AccountScope.CLINIC, [ClinicRole.DOCTOR, ClinicRole.ADMIN]
     )
     nurse_perms = PermissionResolver.resolve(AccountScope.CLINIC, [ClinicRole.NURSE])
 
-    # 平台層與診所層嚴格零交集
     assert platform_perms == {
         Permission.PLATFORM_OWNER_MANAGE,
         Permission.PLATFORM_OWNER_RESCUE,
@@ -27,14 +43,68 @@ def test_permission_resolver_union_and_scope_isolation() -> None:
     assert Permission.AUDIT_READ_STAFF in admin_perms
     assert Permission.AUDIT_READ_ALL not in admin_perms
     assert Permission.CLINIC_POLICY_MANAGE not in admin_perms
+    assert OWNER_CRITICAL_PERMISSIONS.issubset(owner_perms)
 
-    # 多角色權限取聯集
-    assert doctor_admin_perms == admin_perms
-    assert nurse_perms == frozenset()
+    # 2. 多角色預設權限取聯集（醫師＋管理員同時涵蓋看診與行政權限；護理師具臨床與醫囑執行權限）
+    assert doctor_admin_perms == (doctor_perms | admin_perms)
+    assert Permission.ENCOUNTER_WRITE in doctor_perms
+    assert Permission.ORDER_EXECUTION_OPERATE in nurse_perms
+    assert Permission.ENCOUNTER_WRITE not in admin_perms
+
+    # 3. 個人 GRANT 可額外開啟非預設權限；DENY 永遠壓過角色預設與同鍵 GRANT
+    reception_with_overrides = PermissionResolver.resolve(
+        AccountScope.CLINIC,
+        [ClinicRole.RECEPTIONIST],
+        overrides=[
+            (Permission.CLINIC_PROFILE_READ, PermissionOverrideEffect.GRANT),
+            (Permission.QUEUE_MANAGE, PermissionOverrideEffect.DENY),
+            (Permission.PATIENT_MANAGE, PermissionOverrideEffect.GRANT),
+            (Permission.PATIENT_MANAGE, PermissionOverrideEffect.DENY),
+            (Permission.PLATFORM_OWNER_MANAGE, PermissionOverrideEffect.GRANT),
+        ],
+    )
+    assert Permission.CLINIC_PROFILE_READ in reception_with_overrides
+    assert Permission.QUEUE_MANAGE not in reception_with_overrides
+    assert Permission.PATIENT_MANAGE not in reception_with_overrides
+    assert Permission.PLATFORM_OWNER_MANAGE not in reception_with_overrides
+
+
+# 測試原因／保護點：鎖定後端單一權威 PermissionCatalog 涵蓋大 Phase 1 五大模組共 24 項細粒度診所權限、4 項最高敏感鎖定與 5 項法定醫事職責標記，避免前後端權限目錄缺漏漂移。
+# 開發文件出處：docs/prd/phase1_單一診所上線/done/01_診所底座與帳號權限/dev/pending/03_診所設定權限微調與員工管理/開發文件.md §資料模型 #5、§測試與驗收條件 #3
+def test_permission_catalog_completeness_and_metadata() -> None:
+    entries = PermissionCatalog.list_entries()
+    assert len(entries) == 24
+    assert len(CLINIC_PERMISSIONS) == 24
+
+    groups = {entry.group for entry in entries}
+    assert groups == {
+        PermissionGroup.CLINIC_ADMIN,
+        PermissionGroup.REGISTRATION,
+        PermissionGroup.ENCOUNTER,
+        PermissionGroup.ORDER,
+        PermissionGroup.PHARMACY,
+    }
+
+    owner_restricted = {entry.code for entry in entries if entry.is_owner_restricted}
+    assert owner_restricted == OWNER_CRITICAL_PERMISSIONS
+
+    statutory = {entry.code for entry in entries if entry.is_statutory_clinical}
+    assert statutory == {
+        Permission.ENCOUNTER_WRITE,
+        Permission.ORDER_CREATE,
+        Permission.ORDER_EXECUTION_OPERATE,
+        Permission.PRESCRIPTION_CREATE,
+        Permission.PRESCRIPTION_DISPENSE,
+    }
+
+    role_defaults = PermissionCatalog.get_role_defaults_map()
+    assert set(role_defaults.keys()) == set(ClinicRole)
+    assert not PermissionCatalog.is_clinic_permission(Permission.PLATFORM_OWNER_MANAGE)
+    assert PermissionCatalog.is_clinic_permission(Permission.CLINIC_PROFILE_MANAGE)
 
 
 # 測試原因／保護點：確保 CsrfHeaderMiddleware 強制阻擋缺少或錯誤 X-Requested-With: MedHub 的非 GET 寫入請求（回 403 CSRF_HEADER_MISSING），同時放行安全 GET 請求。
-# 開發文件出處：docs/prd/phase1_單一診所上線/done/01_診所底座與帳號權限/dev/pending/02_身分認證權限與安全稽核/開發文件.md §架構與模組設計 #5、§測試與驗收條件 #2.2
+# 開發文件出處：docs/prd/phase1_單一診所上線/done/01_診所底座與帳號權限/dev/done/02_身分認證權限與安全稽核/開發文件.md §架構與模組設計 #5、§測試與驗收條件 #2.2
 async def test_csrf_header_middleware_blocks_missing_and_allows_get() -> None:
     app = build_test_app()
 

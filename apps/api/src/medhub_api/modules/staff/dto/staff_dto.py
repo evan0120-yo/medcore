@@ -5,11 +5,12 @@ from uuid import UUID
 from medhub_api.common.enums.account_scope import AccountScope
 from medhub_api.common.enums.clinic_role import ClinicRole
 from medhub_api.common.enums.locale import Locale
+from medhub_api.common.security.permissions import Permission, PermissionOverrideEffect
 
 
 @dataclass(frozen=True, slots=True)
 class BadgeSummaryDto:
-    """員工卡綁定摘要（絕不含原始卡號明文，對齊 D-05）。"""
+    """員工卡綁定摘要（絕不含原始卡號明文，對齊 01_02/D-05）。"""
 
     has_bound_badge: bool
     badge_display_hint: str | None
@@ -17,7 +18,7 @@ class BadgeSummaryDto:
 
 @dataclass(frozen=True, slots=True)
 class StaffAuthSnapshotDto:
-    """認證／守門即時核對之帳號最新快照（對齊 D-12 方案 A）。"""
+    """認證／守門即時核對之帳號最新快照（對齊 01_02/D-12 方案 A、01_03/D-07 個人權限覆寫）。"""
 
     id: UUID
     account_scope: AccountScope
@@ -31,6 +32,13 @@ class StaffAuthSnapshotDto:
     is_active: bool
     roles: frozenset[ClinicRole]
     created_at: datetime
+    permission_overrides: tuple[tuple[Permission, PermissionOverrideEffect], ...] = ()
+    medical_license_number: str | None = None
+    controlled_drug_license_number: str | None = None
+    job_title: str | None = None
+    employee_code: str | None = None
+    phone: str | None = None
+    notes: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

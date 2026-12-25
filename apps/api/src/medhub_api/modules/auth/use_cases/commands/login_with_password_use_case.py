@@ -154,7 +154,11 @@ class LoginWithPasswordUseCase:
             email=user.email,
             display_name=user.display_name,
             roles=user.roles,
-            permissions=PermissionResolver.resolve(user.account_scope, user.roles),
+            permissions=PermissionResolver.resolve(
+                user.account_scope,
+                user.roles,
+                user.permission_overrides,
+            ),
             must_change_password=user.must_change_password,
             preferred_locale=user.preferred_locale,
             session_id=session_record.session_id,
