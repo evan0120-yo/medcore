@@ -1,6 +1,6 @@
 ---
 name: coding-loop
-description: MedHub 單包閉環開發與驗證執行層（Worker）。由 run-pipeline 調度呼叫，或於使用者明確指名開發某一包 pending 開發文件時執行。負責直接在主工作區從 main 建立正常功能分支 feat/<任務鍵>（嚴禁使用 git worktree 或鎖檔）、同時讀取開發文件與決策紀錄實作與補齊標註測試、最多 8 次閉環驗證（必含真實啟動服務／Docker 容器與實際請求／瀏覽器實測）、成功依 code-review 升級 PRD 級 CodeReview.md 並於視窗輸出紅綠燈階層審查。無論成功或失敗，開發結束一律停在 feat/<任務鍵> 分支保留未提交變更（uncommitted diff）等使用者透過 Review 按鈕掃碼確認，嚴禁未經確認執行 git commit、git merge 或 git push（確認後才提交、合併 main、歸檔 done/、推送並刪除本地分支；絕不自動改動專案API現況.md）。日常討論絕對不要觸發。
+description: MedHub 單包閉環開發與驗證執行層（Worker）。由 run-pipeline 調度呼叫，或於使用者明確指名開發某一包 pending 開發文件時執行。負責直接在主工作區從 staging 建立正常功能分支 feat/<任務鍵>（嚴禁使用 git worktree 或鎖檔）、同時讀取開發文件與決策紀錄實作與補齊標註測試、最多 8 次閉環驗證（必含真實啟動服務／Docker 容器與實際請求／瀏覽器實測）、成功依 code-review 升級 PRD 級 CodeReview.md 並於視窗輸出紅綠燈階層審查。無論成功或失敗，開發結束一律停在 feat/<任務鍵> 分支保留未提交變更（uncommitted diff）等使用者透過 Review 按鈕掃碼確認，嚴禁未經確認執行 git commit、git merge 或 git push（確認後才提交、合併 staging、歸檔 done/、推送 origin staging 並刪除本地分支；絕不自動推 main、絕不自動觸發 review-html 或改動專案API現況.md）。日常討論絕對不要觸發。
 ---
 
 # 單包閉環開發守則（coding-loop）
@@ -11,9 +11,9 @@ description: MedHub 單包閉環開發與驗證執行層（Worker）。由 run-p
 
 1. **同時讀取 `開發文件.md` 與 `決策紀錄.md` 作為開發與驗證依據**：實作前必同時完整閱讀兩份文件（精準掌握規格與背後的設計意圖／禁忌邊界），閉環 Review 亦須同時核對兩者（設計理念詳見 `docs/references/決策審查與品質監控理念.md`）。
 2. **直接使用正常功能分支開發（不用 `worktree`、不用鎖檔），且驗收前嚴禁 `commit`、`merge` 或 `push`**：
-   - **禁止使用 `git worktree`**：統一採單 AI 一次開發 1 包的精審節奏，直接在主工作區從 `main` 執行 `git checkout -b feat/<任務鍵> main` 建立並切換功能分支，確保所有改動直接出現在主工作區，徹底避免 Review Diff 按鈕抓不到變更的問題。
-   - **不使用鎖檔**：已停用 `docs/locks/` 鎖檔機制，驗收前徹底零觸碰 `origin/main`。
-   - **驗收硬煞車（無論成功或失敗皆嚴格遵守）**：閉環與真實啟動實測完畢後，**嚴禁未經使用者確認即執行 `git add`、`git commit`、`git merge` 或 `git push`**！所有檔案修改一律保留在當前 `feat/<任務鍵>` 分支的 **uncommitted diff 狀態**，等使用者直接點開 Review 按鈕掃碼檢查；待使用者明確點頭確認後，才執行提交、合併 `main`、歸檔 `dev/done/`、推送遠端並刪除本地功能分支。
+   - **禁止使用 `git worktree`**：統一採單 AI 一次開發 1 包的精審節奏，直接在主工作區從 `staging` 執行 `git checkout -b feat/<任務鍵> staging` 建立並切換功能分支，確保所有改動直接出現在主工作區，徹底避免 Review Diff 按鈕抓不到變更的問題。
+   - **不使用鎖檔**：已停用 `docs/locks/` 鎖檔機制，驗收前徹底零觸碰 `origin/staging` 與 `origin/main`。
+   - **驗收硬煞車（無論成功或失敗皆嚴格遵守）**：閉環與真實啟動實測完畢後，**嚴禁未經使用者確認即執行 `git add`、`git commit`、`git merge` 或 `git push`**！所有檔案修改一律保留在當前 `feat/<任務鍵>` 分支的 **uncommitted diff 狀態**，等使用者直接點開 Review 按鈕掃碼檢查；待使用者明確點頭確認後，才執行提交、合併回 `staging`、歸檔 `dev/done/`、推送 `origin staging` 並刪除本地功能分支（`staging → main` 則由使用者後續確認審查 HTML 後另行手動觸發 `release-main`）。
 3. **一次全寫完再進閉環**：先依照 `開發文件.md` 與 `決策紀錄.md` 把全部功能與測試實作完畢，再進入閉環驗證；開發過程因除錯需要可小跑局部指令，但**不要寫一點就跑整套全量驗證**。
 4. **強制真實啟動實測（不可只靠靜態檢查與 Mock）**：
    - 每包開發閉環**必須實際啟動可運作的服務**（若有 Docker 環境，必跑根目錄 `compose.yml` 及／或 `deploy/docker-compose.test.yml` 實際建置與啟動容器；若為純本機環境，必實起後端與前端服務），實際打通關鍵 API 並用瀏覽器驗證前端畫面渲染、互動與無 console 報錯，測完後務必停止並清理測試容器與資料卷。
@@ -26,14 +26,14 @@ description: MedHub 單包閉環開發與驗證執行層（Worker）。由 run-p
 
 ## 執行步驟
 
-### 1. 在主工作區建立正常功能分支 `feat/<任務鍵>`（不用 `worktree`、不用鎖檔）
-任務鍵格式為 `<PRD編號>_<開發編號>`（例如 `01_03`）。
+### 1. 在主工作區從 `staging` 建立正常功能分支 `feat/<任務鍵>`（不用 `worktree`、不用鎖檔）
+任務鍵格式為 `<PRD編號>_<開發編號>`（例如 `02_01`）。
 
-1. 確認主工作區目前位於 `main` 分支且工作區乾淨（`git status` 無未提交變更）；若主工作區已有未提交變更，**立刻停下提醒使用者處理**，絕不擅自 `reset` 或丟棄。
-2. 執行 `git pull origin main`（只同步最新進度，**不 push**）。
+1. 確認主工作區目前工作區乾淨（`git status` 無未提交變更）；若主工作區已有未提交變更，**立刻停下提醒使用者處理**，絕不擅自 `reset` 或丟棄。
+2. 切至 `staging` 並執行 `git pull origin staging`（只同步最新進度，**不 push**）。
 3. 確認目標任務位於 `dev/pending/`。
 4. 直接建立並切換至功能分支：
-   - 指令：`git checkout -b feat/<任務鍵> main`
+   - 指令：`git checkout -b feat/<任務鍵> staging`
    - 若同名分支 `feat/<任務鍵>` 已殘留，先停下確認原因，不任意覆蓋歷史分支。
 
 ### 2. 全量實作與補齊標註測試
@@ -84,21 +84,21 @@ loop_count = 1 .. 8
    - 在當前分支重新檢查本包 `決策紀錄.md` 與實際完成的程式碼，並比對設計審查期已寫入的 **`CodeReview.md` 設計基準樹**（`docs/prd/<大Phase目錄>/done/<PRD編號>_<PRD名>/CodeReview.md`）：
      - 若完全符合設計基準樹：零重工直接沿用既有中文邏輯樹，補齊真實檔案路徑與閉環驗證摘要（含真實啟動實測結果），將本包涵蓋範圍之狀態翻為 **`✅ 實作核實版`**，並於 `## 0.` 明確記載「相對設計基準樹：無改動」。
      - 若實作期有改動設計基準樹：同步更新對應節點為真實實作結果，**並於 `## 0.` 逐條詳列「改動了哪個節點、原設計是什麼 → 改成了什麼、為什麼改、對應之 `⏳ 未審核` 決策編號」**。
-   - **嚴禁自動改動 `docs/api-state/專案API現況.md`**（該檔專由審查 OK 且提測通過後手動觸發 `sync-docs`／`sync文件` 更新）。
+   - **嚴禁自動改動 `docs/api-state/專案API現況.md`**，亦**嚴禁自動觸發 `review-html` 或 `release-main`**。
 2. **驗收硬煞車（嚴禁 `commit`、`merge`、`push`）**：
    - **絕對禁止**執行 `git commit`、`git merge` 或 `git push`！
    - 將本次所有程式碼、測試、契約快照與 PRD 級 `CodeReview.md` 全數保留在主工作區 `feat/<任務鍵>` 分支的 **uncommitted diff 狀態**，讓使用者可以直接點開 Review 按鈕檢視完整程式碼差異。
-   - 依下方【步驟 5】於對話視窗完整輸出紅綠燈階層 Code Review、設計基準樹差異報告與真實啟動實測證據，明確告知使用者：**目前程式碼停在主工作區分支 `feat/<任務鍵>`（未 commit、未 merge、未 push），請先透過 Review 掃碼檢視，確認沒問題再指示提交合併推版**。
+   - 依下方【步驟 5】於對話視窗完整輸出紅綠燈階層 Code Review、設計基準樹差異報告與真實啟動實測證據，明確告知使用者：**目前程式碼停在主工作區分支 `feat/<任務鍵>`（未 commit、未 merge、未 push），請先透過 Review 掃碼檢視，確認沒問題再指示提交合併回 `staging`**。
 
-### 4B. 使用者驗收確認後之提交、合併與歸檔（僅於使用者明確點頭後執行）
+### 4B. 使用者驗收確認後之提交、合併回 `staging` 與歸檔（僅於使用者明確點頭後執行）
 - **若使用者掃碼發現問題／怪 code**：直接在當前 `feat/<任務鍵>` 分支修正（同樣先不 `commit`），重跑完整閉環驗證（含真實啟動實測）並更新 `CodeReview.md`，再次停在 uncommitted diff 回報等使用者確認。
-- **僅在使用者明確確認「OK，合併推版」後**，執行正式收尾：
+- **僅在使用者明確確認「OK，合併推 staging」（或明確確認合併）後**，執行正式收尾：
   1. 於當前 `feat/<任務鍵>` 分支提交本次所有開發成果：
      - `git add -A`
      - `git commit -m "feat(<任務鍵>): <簡短繁中摘要>"`
-  2. 切回 `main` 並拉取最新：
-     - `git checkout main`
-     - `git pull origin main`
+  2. 切回 `staging` 並拉取最新：
+     - `git checkout staging`
+     - `git pull origin staging`
   3. 手動合併分支（不使用 GitHub Actions / PR）：
      - `git merge --no-ff feat/<任務鍵> -m "feat(<任務鍵>): <任務名稱>"`
      - 若與遠端新 commit 發生衝突（含同一 PRD 的 `CodeReview.md`）：解決衝突並保留雙方完整內容後，**必須重新執行一次全專案 Build 與測試確認全過**，再完成 merge commit。
@@ -106,11 +106,12 @@ loop_count = 1 .. 8
      - `git mv <dev/pending/任務資料夾> <dev/done/任務資料夾>`
      - `git add -A`
      - `git commit -m "chore(pipeline): 完成 <任務鍵> 並歸檔"`
-  5. 推送至遠端 `main`：
-     - `git push origin main`
-     - 若 push 因遠端更新而被拒：執行 `git pull --no-rebase origin main`（若有程式碼變動重跑一次 Build + 測試確認綠燈）再 `git push origin main`。
+  5. 推送至遠端 `staging`（**絕不自動推 `main`**）：
+     - `git push origin staging`
+     - 若 push 因遠端更新而被拒：執行 `git pull --no-rebase origin staging`（若有程式碼變動重跑一次 Build + 測試確認綠燈）再 `git push origin staging`。
   6. 刪除已合併的本地功能分支：
      - `git branch -d feat/<任務鍵>`
+  7. 回報已合併推上 `origin/staging`；若所屬 PRD 的全部開發包皆已進 `dev/done/`，溫馨提醒使用者可依自身節奏手動觸發 `review-html` 生成審查 HTML，確認 OK 後再手動觸發 `release-main` 推進 `main`。
 
 ### 4C. 失敗收尾（超過 8 次或規格矛盾，同樣嚴禁 `commit` / `push`）
 1. 在目標任務包內撰寫 `失敗報告.md`，清楚記錄：
@@ -120,7 +121,7 @@ loop_count = 1 .. 8
    - 若為規格矛盾，精確列出 `開發文件.md` 的矛盾章節與建議修正方向
 2. **嚴禁執行 `git commit`、`git merge` 或 `git push`**：
    - 將所有修改過的程式碼與 `失敗報告.md` 原封不動留在主工作區 `feat/<任務鍵>` 分支的 **uncommitted diff 狀態**，讓使用者可直接點開 Review 按鈕檢視失敗現場。
-3. 直接向使用者回報失敗摘要與 `失敗報告.md` 內容，由使用者決定：直接在當前分支修訂重跑，或確認後先 commit 保留失敗分支、再切回 `main` 將任務包移入 `dev/failed/`。
+3. 直接向使用者回報失敗摘要與 `失敗報告.md` 內容，由使用者決定：直接在當前分支修訂重跑，或確認後先 commit 保留失敗分支、再切回 `staging` 將任務包移入 `dev/failed/`。
 
 ---
 
@@ -137,5 +138,5 @@ loop_count = 1 .. 8
 - **`3. 各 API／主流程完整階層邏輯樹`**（必含操作位置、真實入口／route、中文動作 Header `取值：`／`驗證：`／`取值驗證：`、`[共用: 方法名]` 展開、以及每個增刪改節點對應的 `[D-xx]`／`[PRD]` 依據）
 - **`4. Schema 變更樹`**（有改表才列，同樣套紅綠燈與依據）
 - **`5. 閉環驗證與真實啟動實測摘要`**（Loop 次數、實跑 Build／Test 指令與結果、**真實啟動服務／Docker 容器與實打端點／瀏覽器畫面驗證結果**、新增測試檔案清單、PRD 級 `CodeReview.md` 落檔路徑），最後**明確提示**：
-  - 本包目前停在主工作區分支 `feat/<任務鍵>`，**尚未 `commit`、尚未 `merge`、尚未 `push` 至 `main`**，請先透過 Review 按鈕掃碼檢視完整 diff，確認沒問題再指示提交合併推版；
-  - 待整個 PRD 審查 OK 且提測通過後，再手動觸發 `sync文件` 同步至 `docs/api-state/專案API現況.md`。
+  - 本包目前停在主工作區分支 `feat/<任務鍵>`，**尚未 `commit`、尚未 `merge`、尚未 `push` 至 `staging`**，請先透過 Review 按鈕掃碼檢視完整 diff，確認沒問題再指示提交合併至 `staging`；
+  - 待整份 PRD 於 `staging` 全數完成後，可手動觸發 `review-html` 生成互動審查 HTML，確認 OK 再手動觸發 `release-main` 推上 `main`（以及後續手動觸發 `sync文件` 同步 `docs/api-state/專案API現況.md`）。

@@ -1,6 +1,6 @@
 ---
 name: prd-workflow
-description: 當使用者要求討論大 Phase 運作全貌或小 Phase PRD、撰寫或修改 PRD、查詢目前有幾個 PRD 與狀態、或將 PRD 定案搬移至已完成區時使用。負責管理 docs/prd/<大Phase目錄>/{<大Phase>.md, 待轉入備忘.md, draft/, done/}，定案時自動建立對應的 dev/ 開發文件子目錄結構並推送 main。絕對不要順便撰寫開發文件或寫程式碼。
+description: 當使用者要求討論大 Phase 運作全貌或小 Phase PRD、撰寫或修改 PRD、查詢目前有幾個 PRD 與狀態、或將 PRD 定案搬移至已完成區時使用。負責於 staging 分支管理 docs/prd/<大Phase目錄>/{<大Phase>.md, 待轉入備忘.md, draft/, done/}，定案時自動建立對應的 dev/ 開發文件子目錄結構並推送 staging。絕對不要順便撰寫開發文件或寫程式碼。
 ---
 
 # PRD 討論與管理守則（prd-workflow）
@@ -51,30 +51,30 @@ docs/prd/
             └─ failed/.gitkeep
 ```
 
-- 編號採**全專案全域遞增**（兩位數起跳：`01`、`02`...），新增 PRD 前必須同時掃描所有 `docs/prd/phase*/{draft,done}/` 找出最大編號後 `+1`，確保全域任務鍵（`<PRD編號>_<開發編號>`）與鎖檔永不撞號。
+- 編號採**全專案全域遞增**（兩位數起跳：`01`、`02`...），新增 PRD 前必須同時掃描所有 `docs/prd/phase*/{draft,done}/` 找出最大編號後 `+1`，確保全域任務鍵（`<PRD編號>_<開發編號>`）永不撞號。
 - 檔名與資料夾名稱以編號開頭加上繁體中文（例：`01_診所底座與帳號權限`）。
 
 ## 執行步驟
 
 ### A. 查詢目前 PRD 狀態
-1. 若已設定 Git remote，先執行 `git pull origin main` 取得最新狀態。
+1. 若已設定 Git remote，切至 `staging` 並執行 `git pull origin staging` 取得最新狀態。
 2. 掃描所有 `docs/prd/phase*/`（含大 Phase 總覽檔與底下 `draft/`、`done/`，忽略 `.gitkeep`），清楚列出：
    - 大 Phase 總覽與備忘檔狀態
    - 各小 Phase PRD 編號、名稱、所在狀態（`draft` 討論中 / `done` 已定案）
    - 若已定案，順帶簡報其 `dev/` 底下各狀態數量。
 
 ### B. 討論與撰寫大 Phase 總覽或小 Phase PRD 草稿
-1. 同步最新狀態，並參考 [PROJECT_PLAN.md](../../../PROJECT_PLAN.md) 的產品定位與背景；若為小 Phase 討論，先閱讀所屬 `<大Phase目錄>/` 下的大 Phase 總覽 `.md` 與 `待轉入備忘.md`。
+1. 確認位於 `staging` 並同步最新狀態，參考 [PROJECT_PLAN.md](../../../PROJECT_PLAN.md) 的產品定位與背景；若為小 Phase 討論，先閱讀所屬 `<大Phase目錄>/` 下的大 Phase 總覽 `.md` 與 `待轉入備忘.md`。
 2. 確認是討論大 Phase 總覽、開新小 Phase PRD（自動全域取號）或延續修改 `<大Phase目錄>/draft/` 內的既有 PRD。
 3. 互動討論時遵守 `AGENTS.md`：已知的先攤出來對齊，不清楚的直接提問並附上建議與原因；已確認共識即時同步落檔防壓縮流失。
 4. 只要使用者**沒有明確說「好了 / 定案」**，小 Phase PRD 一律寫入或更新於：
    `docs/prd/<大Phase目錄>/draft/<編號>_<繁中名>/<編號>_<繁中名>.md`
 5. 小 Phase 草稿建議涵蓋：背景與目標（Why）、角色與權責（Who）、業務流程圖（ASCII）、核心規則、例外情境、驗收標準與範圍邊界。
-6. 討論段落收尾時，主動詢問是否先 commit 並 push 草稿到 `main`（或依使用者指示推送）。
+6. 討論段落收尾時，主動詢問是否先 commit 並 push 草稿到 `staging`（或依使用者指示推送）。
 
 ### C. 小 Phase PRD 定案（移入 `done/`）
 僅在使用者明確表示「好了」、「定案」、「放進已討論好」時執行：
-1. 先執行 `git pull origin main`。
+1. 確認位於 `staging` 並執行 `git pull origin staging`。
 2. 移動資料夾：
    `git mv docs/prd/<大Phase目錄>/draft/<編號>_<繁中名> docs/prd/<大Phase目錄>/done/<編號>_<繁中名>`
 3. 在 `docs/prd/<大Phase目錄>/done/<編號>_<繁中名>/dev/` 下建立四個狀態資料夾與 `.gitkeep`：
@@ -82,5 +82,5 @@ docs/prd/
    - `dev/pending/.gitkeep`
    - `dev/done/.gitkeep`
    - `dev/failed/.gitkeep`
-4. 執行 `git add -A`、`git commit -m "docs(prd): 定案 <編號>_<繁中名>"`、`git push origin main`。
+4. 執行 `git add -A`、`git commit -m "docs(prd): 定案 <編號>_<繁中名>"`、`git push origin staging`。
 5. 回報定案路徑並結束，**絕對不要順便進入開發文件或寫程式碼**。

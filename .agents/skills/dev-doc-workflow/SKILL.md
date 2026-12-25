@@ -24,7 +24,7 @@ docs/prd/<大Phase目錄>/done/<PRD編號>_<PRD名>/dev/
 │     ├─ 開發文件.md       ← 給 coding-loop 實作與閉環驗證的核心規格（含前置依賴）
 │     └─ 決策紀錄.md       ← 同步作為 coding-loop 參考與驗證依據，並供互動探索 HTML 作為記憶筆記與防降智基準
 ├─ pending/                ← 已定案、待開發池（含上述兩份檔案）
-├─ done/                   ← 閉環驗證通過並已 merge main 的歸檔
+├─ done/                   ← 閉環驗證通過並已 merge staging 的歸檔
 └─ failed/                 ← 閉環失敗池（含 失敗報告.md）
 ```
 
@@ -53,7 +53,7 @@ docs/prd/<大Phase目錄>/done/<PRD編號>_<PRD名>/dev/
 ## 執行步驟
 
 ### A. 進入討論或查詢狀態（每次必先列清單）
-1. 執行 `git pull origin main`（若有 remote）。
+1. 切至 `staging` 並執行 `git pull origin staging`（若有 remote）。
 2. 定位目標 PRD（於 `docs/prd/phase*/done/`）。
 3. 掃描該 PRD 的 `dev/{draft,pending,done,failed}/`，**主動完整列出目前所有狀態的開發文件**，讓使用者一眼掌握進度。
 
@@ -63,7 +63,7 @@ docs/prd/<大Phase目錄>/done/<PRD編號>_<PRD名>/dev/
 3. **即時同步落檔防壓縮流失**：討論過程中，凡是已初步定調的設計方案、資料模型或技術決策，應盡快同步更新寫入 `draft/` 下的 `開發文件.md` 與 `決策紀錄.md`，避免長對話觸發上下文壓縮導致共識流失；**除非使用者明確審查拍板，否則新寫入 `決策紀錄.md` 的條目一律維持 `⏳ 未審核`**（嚴禁擅自推進至下一階段）。
 4. 只要使用者沒有明確說「放入 pending 池」，一律將 `開發文件.md` 與 `決策紀錄.md` 寫入：
    `docs/prd/<大Phase目錄>/done/<PRD目錄>/dev/draft/<開發編號>_<繁中名>/`
-5. 討論收尾時詢問是否先 commit 並 push 草稿到 `main`。
+5. 討論收尾時詢問是否先 commit 並 push 草稿到 `staging`。
 
 ### B2. 雙文件草稿審查節奏（進 `pending` 池前，詳見 `docs/references/決策審查與品質監控理念.md` §4）
 當使用者要求審查某包 `draft/` 內的 `開發文件.md` 與 `決策紀錄.md` 時，**本階段即先建立／增量更新所屬 PRD 的 `CodeReview.md`（狀態標為 `📝 設計基準版`）**：
@@ -81,12 +81,12 @@ docs/prd/<大Phase目錄>/done/<PRD編號>_<PRD名>/dev/
 
 ### C. 送入 `pending` 池
 僅在使用者明確表示「放入 pending 池」、「進 pending」時執行：
-1. 先執行 `git pull origin main`（確保與其他 session 同步）。
+1. 確認位於 `staging` 並執行 `git pull origin staging`（確保同步）。
 2. 檢查目標資料夾內 `開發文件.md`（必含 `## 前置依賴` 與可執行驗收指令）與 `決策紀錄.md` 皆已齊備；**並掃描 `決策紀錄.md` 是否仍有 `⏳ 未審核` 條目**——若有缺漏或仍有未審核條目，先明確提醒使用者確認，不默不作聲硬推。
 3. 執行搬移與推送：
    - `git mv docs/prd/<大Phase目錄>/done/<PRD目錄>/dev/draft/<任務資料夾> docs/prd/<大Phase目錄>/done/<PRD目錄>/dev/pending/<任務資料夾>`
    - `git add -A`
    - `git commit -m "docs(dev): 將 <PRD編號>_<開發編號> 放入 pending"`
-   - `git push origin main`
-   - 若 push 因遠端更新被拒，先 `git pull --rebase origin main` 再重新 push。
+   - `git push origin staging`
+   - 若 push 因遠端更新被拒，先 `git pull --rebase origin staging` 再重新 push。
 4. 回報已移入 `pending/` 並結束，**絕對不要順便寫程式碼或觸發 `run-pipeline` / `coding-loop`**。

@@ -1,0 +1,4 @@
+# 專案正式產出之單檔離線互動探索審查 HTML：
+# 保留於 Git 供跨裝置雙擊查閱，但在 GitHub Diff / Compare 頁面自動摺疊不干擾程式碼審查
+docs/prd/**/Review.html linguist-generated=true
+docs/api-state/專案API現況.html linguist-generated=true

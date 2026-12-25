@@ -14,7 +14,7 @@ description: 當使用者要求檢視、討論、修正 dev/failed/ 裡的失敗
 ## 執行步驟
 
 ### 1. 掃描並盤點失敗池
-1. 執行 `git pull origin main`。
+1. 切至 `staging` 並執行 `git pull origin staging`。
 2. 掃描所有 `docs/prd/phase*/done/*/dev/failed/*/`（忽略 `.gitkeep`）。
 3. 整理清單回報使用者，明確區分兩類：
    - **直接失敗**（超過 8 次閉環上限／規格矛盾）：顯示任務鍵、失敗摘要、保留的失敗分支名稱（`feat/<任務鍵>`）。
@@ -26,7 +26,7 @@ description: 當使用者要求檢視、討論、修正 dev/failed/ 裡的失敗
    - 該包的 `失敗報告.md`
    - 該包的 `開發文件.md` 與 `決策紀錄.md`
    - 所屬的定案 PRD（`docs/prd/<大Phase目錄>/done/<PRD目錄>/<PRD檔>.md`）
-   - 若失敗分支 `feat/<任務鍵>` 仍存在，用 `git diff main...feat/<任務鍵>`（或檢視該分支保留之未提交現場）了解實作卡關的實際現場。
+   - 若失敗分支 `feat/<任務鍵>` 仍存在，用 `git diff staging...feat/<任務鍵>`（或檢視該分支保留之未提交現場）了解實作卡關的實際現場。
 2. 主動整理根因分析，並依 `AGENTS.md` 規則：**提出你的修正建議與建議原因**，跟使用者一起決定要怎麼改：
    - 是「開發文件細節不清／有矛盾」？
    - 是「需要回頭調整 PRD 需求或業務規則」？
@@ -40,7 +40,7 @@ description: 當使用者要求檢視、討論、修正 dev/failed/ 裡的失敗
    - 依 `decision-record` Skill 的 3 Block 格式、留痕取代與審核狀態鐵律，記錄這次因失敗檢討所做的新決定（新增 `D-xx`，若覆蓋舊決策則保留原文並標記 `被 D-xx 取代`；未經使用者明確審查點頭前一律維持 `⏳ 未審核`），確保未來生成互動探索 HTML 時脈絡完整且可追查。
 
 ### 4. 重新放回 `pending` 池（僅在使用者明確確認「好了 / 重新丟入 pending 池」後執行）
-1. 先執行 `git pull origin main`。
+1. 確認位於 `staging` 並執行 `git pull origin staging`。
 2. 移除該包內舊的 `失敗報告.md`（避免下次開發誤讀為最新失敗；歷史原因已保存於 `決策紀錄.md` 與 Git 紀錄）。
 3. 若舊的失敗分支（`feat/<任務鍵>`）仍存在，先詢問或依使用者確認後清理（`git branch -D feat/<任務鍵>`），避免下次 `coding-loop` 開同名分支撞車。
 4. 將任務包移回 `pending` 池：
@@ -51,5 +51,5 @@ description: 當使用者要求檢視、討論、修正 dev/failed/ 裡的失敗
 6. 提交並推送：
    - `git add -A`
    - `git commit -m "docs(dev): 修訂並重新放入 <任務鍵> 至 pending"`
-   - `git push origin main`
+   - `git push origin staging`
 7. 回報已重新進入 `pending/` 並結束，**絕對不要順便寫程式碼或觸發 `run-pipeline` / `coding-loop`**。

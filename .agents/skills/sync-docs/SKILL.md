@@ -10,7 +10,7 @@ description: 「sync文件」手動觸發同步工具。僅在使用者明確指
 ## 觸發嚴格限制
 
 - **僅限手動觸發**：唯有使用者明確喊出「`sync文件`」、「同步文件」、「PRD XX 提測過了，幫我同步最新 API 狀態」，或由外部按鈕觸發時才可執行。
-- **嚴禁自動執行**：`coding-loop` 與 `run-pipeline` 開發合併回 `main` 時（尚未完成人工審查與提測），**絕對禁止**自動呼叫本 Skill 或主動改動 `docs/api-state/專案API現況.md`。
+- **嚴禁自動執行**：`coding-loop`、`run-pipeline` 合併回 `staging` 或 `release-main` 發布至 `main` 時，**絕對禁止**自動呼叫本 Skill 或主動改動 `docs/api-state/專案API現況.md`。
 
 ## 核心原則
 
@@ -27,7 +27,7 @@ description: 「sync文件」手動觸發同步工具。僅在使用者明確指
 ## 執行步驟
 
 ### 步驟 1：同步遠端並鎖定目標 PRD
-1. 執行 `git pull origin main`（若有 remote）。
+1. 切至 `main` 並執行 `git pull origin main`（若有 remote）。
 2. 讀取：
    - `.agents/skills/code-review/SKILL.md`（作為檢驗基準）
    - `docs/api-state/專案API現況.md`（現有最新狀態與已同步紀錄表）
@@ -69,8 +69,9 @@ description: 「sync文件」手動觸發同步工具。僅在使用者明確指
 
 ### 步驟 4：呈現同步結果並確認是否推送
 1. 清楚向使用者回報本次同步摘要（新增了哪些 API／主流程、更新了哪些邏輯、移除了哪些過時路徑、Schema 變動摘要）。
-2. 詢問使用者確認內容無誤後，再依使用者確認執行：
+2. 詢問使用者確認內容無誤後，再依使用者確認於 `main` 執行提交推送，並同步回 `staging` 保持雙分支一致：
    - `git add docs/api-state/專案API現況.md <目標PRD>/CodeReview.md`
    - `git commit -m "docs(api-state): 同步 PRD <PRD編號> 至最新 API 現況"`
    - `git push origin main`
-3. 嚴格遵守不擅自推進其他開發或 PRD 階段。
+   - 若遠端已有 `staging` 分支：切至 `staging` 同步最新 `main`（`git checkout staging && git pull origin staging && git merge --no-edit main && git push origin staging`），確保 `staging` 立即擁有最新 `專案API現況.md` 與 `CodeReview.md` 同步標記。
+3. 回報完成（可順便提醒使用者日後如需 Leader 視角全景，可手動觸發 `review-html` 生成 `docs/api-state/專案API現況.html`），**嚴格遵守不擅自推進其他開發或 PRD 階段**。
