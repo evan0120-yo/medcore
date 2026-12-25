@@ -31,7 +31,7 @@
         "type": "string"
       },
       "AuditEventType": {
-        "description": "安全稽核事件類型（01_02 範圍，預留 01_03 擴充高權限政策與員工異動事件）。",
+        "description": "安全稽核事件類型（涵蓋 01_02 認證救援與 01_03 診所設定、政策、員工與卡片全寫入事件，對齊 01_03/D-14）。",
         "enum": [
           "PLATFORM_OWNER_CREATED",
           "PLATFORM_OWNER_RESCUED",
@@ -40,7 +40,20 @@
           "LOGOUT",
           "LOGOUT_ALL_DEVICES",
           "PASSWORD_CHANGED",
-          "LOCALE_UPDATED"
+          "LOCALE_UPDATED",
+          "CLINIC_PROFILE_UPDATED",
+          "CLINIC_FIELD_SETTINGS_UPDATED",
+          "CLINIC_POLICY_UPDATED",
+          "STAFF_CREATED",
+          "STAFF_UPDATED",
+          "STAFF_ROLES_UPDATED",
+          "STAFF_PERMISSIONS_UPDATED",
+          "STAFF_DEACTIVATED",
+          "STAFF_REACTIVATED",
+          "STAFF_PASSWORD_RESET",
+          "STAFF_BADGE_BOUND",
+          "STAFF_BADGE_REPLACED",
+          "STAFF_BADGE_UNBOUND"
         ],
         "title": "AuditEventType",
         "type": "string"
@@ -209,6 +222,22 @@
         "title": "BadgeLoginRequestDto",
         "type": "object"
       },
+      "BindStaffBadgeRequestDto": {
+        "description": "綁定或換綁員工卡請求 DTO（API #15）。",
+        "properties": {
+          "badgeCode": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Badgecode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "badgeCode"
+        ],
+        "title": "BindStaffBadgeRequestDto",
+        "type": "object"
+      },
       "ChangePasswordRequestDto": {
         "description": "自行／首次強制修改密碼請求 DTO（不於 Schema 層阻擋短密碼，由 UseCase 回明確 PASSWORD_TOO_SHORT）。",
         "properties": {
@@ -230,6 +259,178 @@
           "newPassword"
         ],
         "title": "ChangePasswordRequestDto",
+        "type": "object"
+      },
+      "ClinicFieldSettingsResponseDto": {
+        "description": "後台表單欄位規則完整回應 DTO（API #3、#4）。",
+        "properties": {
+          "clinicFields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldSettingItemDto"
+            },
+            "title": "Clinicfields",
+            "type": "array"
+          },
+          "lockedClinicFields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Lockedclinicfields",
+            "type": "array"
+          },
+          "lockedStaffFields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Lockedstafffields",
+            "type": "array"
+          },
+          "staffFields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldSettingItemDto"
+            },
+            "title": "Stafffields",
+            "type": "array"
+          }
+        },
+        "required": [
+          "lockedClinicFields",
+          "lockedStaffFields",
+          "clinicFields",
+          "staffFields"
+        ],
+        "title": "ClinicFieldSettingsResponseDto",
+        "type": "object"
+      },
+      "ClinicPoliciesResponseDto": {
+        "description": "高權限政策開關與防鎖死安全指標回應 DTO（API #5、#6）。",
+        "properties": {
+          "activeBadgedOwnerCount": {
+            "title": "Activebadgedownercount",
+            "type": "integer"
+          },
+          "activeOwnerCount": {
+            "title": "Activeownercount",
+            "type": "integer"
+          },
+          "allowBadgeLogin": {
+            "title": "Allowbadgelogin",
+            "type": "boolean"
+          },
+          "allowPasswordLogin": {
+            "title": "Allowpasswordlogin",
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "title": "Updatedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "allowPasswordLogin",
+          "allowBadgeLogin",
+          "activeOwnerCount",
+          "activeBadgedOwnerCount",
+          "updatedAt"
+        ],
+        "title": "ClinicPoliciesResponseDto",
+        "type": "object"
+      },
+      "ClinicProfileResponseDto": {
+        "description": "診所基本資料與診所端 4 欄規則回應 DTO（API #1、#2）。",
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "defaultLocale": {
+            "$ref": "#/components/schemas/Locale"
+          },
+          "fieldSettings": {
+            "items": {
+              "$ref": "#/components/schemas/FieldSettingItemDto"
+            },
+            "title": "Fieldsettings",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "institutionCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Institutioncode"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "title": "Phone",
+            "type": "string"
+          },
+          "practiceLicenseNumber": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Practicelicensenumber"
+          },
+          "responsibleDoctorName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsibledoctorname"
+          },
+          "specialty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specialty"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "title": "Updatedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "address",
+          "phone",
+          "defaultLocale",
+          "responsibleDoctorName",
+          "institutionCode",
+          "specialty",
+          "practiceLicenseNumber",
+          "fieldSettings",
+          "updatedAt"
+        ],
+        "title": "ClinicProfileResponseDto",
         "type": "object"
       },
       "ClinicRole": {
@@ -287,6 +488,154 @@
         "title": "CreateClinicOwnerResponseDto",
         "type": "object"
       },
+      "CreateStaffRequestDto": {
+        "description": "建立員工帳號請求 DTO（含選配現場綁卡與 Hybrid RBAC 覆寫，對齊 API #10）。",
+        "properties": {
+          "badgeCode": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Badgecode"
+          },
+          "controlledDrugLicenseNumber": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Controlleddruglicensenumber"
+          },
+          "displayName": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Displayname",
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 255,
+            "minLength": 3,
+            "title": "Email",
+            "type": "string"
+          },
+          "employeeCode": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employeecode"
+          },
+          "jobTitle": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jobtitle"
+          },
+          "medicalLicenseNumber": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Medicallicensenumber"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "permissionOverrides": {
+            "items": {
+              "$ref": "#/components/schemas/PermissionOverrideDto"
+            },
+            "title": "Permissionoverrides",
+            "type": "array"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 50,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/ClinicRole"
+            },
+            "minItems": 1,
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "displayName",
+          "email",
+          "roles"
+        ],
+        "title": "CreateStaffRequestDto",
+        "type": "object"
+      },
+      "CreateStaffResponseDto": {
+        "description": "建立員工帳號回應 DTO（僅本次回傳一次性臨時密碼，對齊 API #10）。",
+        "properties": {
+          "staff": {
+            "$ref": "#/components/schemas/StaffDetailResponseDto"
+          },
+          "temporaryPassword": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temporarypassword"
+          }
+        },
+        "required": [
+          "staff",
+          "temporaryPassword"
+        ],
+        "title": "CreateStaffResponseDto",
+        "type": "object"
+      },
       "CurrentUserResponseDto": {
         "description": "目前登入者完整資訊、權限上下文與語系優先序回應 DTO（對齊 D-22）。",
         "properties": {
@@ -330,6 +679,17 @@
             ],
             "title": "Clinicname"
           },
+          "controlledDrugLicenseNumber": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Controlleddruglicensenumber"
+          },
           "displayName": {
             "title": "Displayname",
             "type": "string"
@@ -340,6 +700,17 @@
           "email": {
             "title": "Email",
             "type": "string"
+          },
+          "employeeCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employeecode"
           },
           "hasBoundBadge": {
             "title": "Hasboundbadge",
@@ -354,6 +725,28 @@
             "title": "Isusingrescuechannel",
             "type": "boolean"
           },
+          "jobTitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jobtitle"
+          },
+          "medicalLicenseNumber": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Medicallicensenumber"
+          },
           "mustChangePassword": {
             "title": "Mustchangepassword",
             "type": "boolean"
@@ -364,6 +757,17 @@
             },
             "title": "Permissions",
             "type": "array"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
           },
           "preferredLocale": {
             "anyOf": [
@@ -410,6 +814,64 @@
           "down"
         ],
         "title": "DependencyHealthStatus",
+        "type": "string"
+      },
+      "FieldRequiredMode": {
+        "description": "預置擴充欄位之必填設定模式。",
+        "enum": [
+          "BOOLEAN",
+          "BY_ROLE",
+          "ALWAYS_OPTIONAL"
+        ],
+        "title": "FieldRequiredMode",
+        "type": "string"
+      },
+      "FieldSettingItemDto": {
+        "description": "單一預置擴充欄位顯示／必填規則回應 DTO。",
+        "properties": {
+          "fieldKey": {
+            "title": "Fieldkey",
+            "type": "string"
+          },
+          "isRequired": {
+            "title": "Isrequired",
+            "type": "boolean"
+          },
+          "isVisible": {
+            "title": "Isvisible",
+            "type": "boolean"
+          },
+          "requiredMode": {
+            "$ref": "#/components/schemas/FieldRequiredMode"
+          },
+          "requiredRoles": {
+            "items": {
+              "$ref": "#/components/schemas/ClinicRole"
+            },
+            "title": "Requiredroles",
+            "type": "array"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/FieldSettingScope"
+          }
+        },
+        "required": [
+          "scope",
+          "fieldKey",
+          "isVisible",
+          "isRequired",
+          "requiredMode"
+        ],
+        "title": "FieldSettingItemDto",
+        "type": "object"
+      },
+      "FieldSettingScope": {
+        "description": "後台表單欄位顯示／必填規則歸屬範圍（對齊 01_03/D-01）。",
+        "enum": [
+          "CLINIC",
+          "STAFF"
+        ],
+        "title": "FieldSettingScope",
         "type": "string"
       },
       "HTTPValidationError": {
@@ -576,7 +1038,7 @@
         "type": "object"
       },
       "Permission": {
-        "description": "第一層登入者語意化能力模型（對齊 01_02/D-06）。\n\n平台層權限與診所層權限嚴格零重疊；未來 Phase 2/3 下放單位長官或資訊室自訂權限時，\n僅須替換 PermissionResolver 實作，所有業務 API Guard 維持不變。",
+        "description": "全專案登入者語意化能力模型（對齊 01_02/D-06、01_03/D-07、D-08）。\n\n平台層權限與診所層權限嚴格零重疊；診所層涵蓋大 Phase 1 五大模組共 24 項細粒度能力。",
         "enum": [
           "PLATFORM_OWNER_MANAGE",
           "PLATFORM_OWNER_RESCUE",
@@ -586,9 +1048,135 @@
           "STAFF_MANAGE_ALL",
           "STAFF_MANAGE_GENERAL",
           "AUDIT_READ_ALL",
-          "AUDIT_READ_STAFF"
+          "AUDIT_READ_STAFF",
+          "PATIENT_READ",
+          "PATIENT_MANAGE",
+          "REGISTRATION_MANAGE",
+          "QUEUE_MANAGE",
+          "CLINIC_SCHEDULE_MANAGE",
+          "CLINICAL_BACKGROUND_EDIT",
+          "ALLERGY_EDIT",
+          "ENCOUNTER_READ",
+          "ENCOUNTER_WRITE",
+          "ORDER_CREATE",
+          "ORDER_EXECUTION_OPERATE",
+          "ORDER_STATUS_READ",
+          "ORDER_CATALOG_MANAGE",
+          "PRESCRIPTION_CREATE",
+          "PRESCRIPTION_DISPENSE",
+          "PRESCRIPTION_STATUS_READ",
+          "DRUG_CATALOG_MANAGE"
         ],
         "title": "Permission",
+        "type": "string"
+      },
+      "PermissionCatalogItemDto": {
+        "description": "單一權限目錄回應項目（對齊 01_03/D-08）。",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/Permission"
+          },
+          "defaultRoles": {
+            "items": {
+              "$ref": "#/components/schemas/ClinicRole"
+            },
+            "title": "Defaultroles",
+            "type": "array"
+          },
+          "group": {
+            "$ref": "#/components/schemas/PermissionGroup"
+          },
+          "implementedIn": {
+            "title": "Implementedin",
+            "type": "string"
+          },
+          "isOwnerRestricted": {
+            "title": "Isownerrestricted",
+            "type": "boolean"
+          },
+          "isStatutoryClinical": {
+            "title": "Isstatutoryclinical",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "group",
+          "implementedIn",
+          "isOwnerRestricted",
+          "isStatutoryClinical",
+          "defaultRoles"
+        ],
+        "title": "PermissionCatalogItemDto",
+        "type": "object"
+      },
+      "PermissionCatalogResponseDto": {
+        "description": "Hybrid RBAC 權限目錄與 6 角色預設映射回應 DTO（API #7）。",
+        "properties": {
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/PermissionCatalogItemDto"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "roleDefaults": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/Permission"
+              },
+              "type": "array"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/ClinicRole"
+            },
+            "title": "Roledefaults",
+            "type": "object"
+          }
+        },
+        "required": [
+          "permissions",
+          "roleDefaults"
+        ],
+        "title": "PermissionCatalogResponseDto",
+        "type": "object"
+      },
+      "PermissionGroup": {
+        "description": "Hybrid RBAC 權限目錄 5 大業務模組分組（對齊 01_03/D-08）。",
+        "enum": [
+          "CLINIC_ADMIN",
+          "REGISTRATION",
+          "ENCOUNTER",
+          "ORDER",
+          "PHARMACY"
+        ],
+        "title": "PermissionGroup",
+        "type": "string"
+      },
+      "PermissionOverrideDto": {
+        "description": "單筆個人權限差異覆寫項目 DTO（GRANT / DENY）。",
+        "properties": {
+          "effect": {
+            "$ref": "#/components/schemas/PermissionOverrideEffect"
+          },
+          "permission": {
+            "$ref": "#/components/schemas/Permission"
+          }
+        },
+        "required": [
+          "permission",
+          "effect"
+        ],
+        "title": "PermissionOverrideDto",
+        "type": "object"
+      },
+      "PermissionOverrideEffect": {
+        "description": "個人細粒度權限差異覆寫效果（DENY 永遠優先於 ALLOW，對齊 01_03/D-07）。",
+        "enum": [
+          "GRANT",
+          "DENY"
+        ],
+        "title": "PermissionOverrideEffect",
         "type": "string"
       },
       "PlatformClinicOwnerItemDto": {
@@ -763,6 +1351,529 @@
         "title": "RescueClinicOwnerResponseDto",
         "type": "object"
       },
+      "ResetStaffPasswordResponseDto": {
+        "description": "重設員工一次性臨時密碼回應 DTO（API #14）。",
+        "properties": {
+          "revokedSessionCount": {
+            "title": "Revokedsessioncount",
+            "type": "integer"
+          },
+          "temporaryPassword": {
+            "title": "Temporarypassword",
+            "type": "string"
+          },
+          "userId": {
+            "format": "uuid",
+            "title": "Userid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "temporaryPassword",
+          "revokedSessionCount"
+        ],
+        "title": "ResetStaffPasswordResponseDto",
+        "type": "object"
+      },
+      "StaffDetailResponseDto": {
+        "description": "單一員工完整詳情回應 DTO（含 6 預置擴充欄與 Hybrid RBAC 覆寫，對齊 API #9）。",
+        "properties": {
+          "badgeDisplayHint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Badgedisplayhint"
+          },
+          "canEditPermissions": {
+            "title": "Caneditpermissions",
+            "type": "boolean"
+          },
+          "canManage": {
+            "title": "Canmanage",
+            "type": "boolean"
+          },
+          "controlledDrugLicenseNumber": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Controlleddruglicensenumber"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "displayName": {
+            "title": "Displayname",
+            "type": "string"
+          },
+          "effectivePermissions": {
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            },
+            "title": "Effectivepermissions",
+            "type": "array"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "employeeCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employeecode"
+          },
+          "hasBoundBadge": {
+            "title": "Hasboundbadge",
+            "type": "boolean"
+          },
+          "hasPasswordSet": {
+            "title": "Haspasswordset",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "isActive": {
+            "title": "Isactive",
+            "type": "boolean"
+          },
+          "isClinicOwner": {
+            "title": "Isclinicowner",
+            "type": "boolean"
+          },
+          "jobTitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jobtitle"
+          },
+          "medicalLicenseNumber": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Medicallicensenumber"
+          },
+          "mustChangePassword": {
+            "title": "Mustchangepassword",
+            "type": "boolean"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "permissionOverrides": {
+            "items": {
+              "$ref": "#/components/schemas/PermissionOverrideDto"
+            },
+            "title": "Permissionoverrides",
+            "type": "array"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "roleDefaultPermissions": {
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            },
+            "title": "Roledefaultpermissions",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/ClinicRole"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "title": "Updatedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "displayName",
+          "roles",
+          "roleDefaultPermissions",
+          "permissionOverrides",
+          "effectivePermissions",
+          "medicalLicenseNumber",
+          "controlledDrugLicenseNumber",
+          "jobTitle",
+          "employeeCode",
+          "phone",
+          "notes",
+          "hasPasswordSet",
+          "mustChangePassword",
+          "hasBoundBadge",
+          "badgeDisplayHint",
+          "isActive",
+          "isClinicOwner",
+          "canManage",
+          "canEditPermissions",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "StaffDetailResponseDto",
+        "type": "object"
+      },
+      "StaffListItemDto": {
+        "description": "員工清單單筆回應 DTO（含 E2 唯讀保護旗標 canManage，對齊 API #8）。",
+        "properties": {
+          "badgeDisplayHint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Badgedisplayhint"
+          },
+          "canManage": {
+            "title": "Canmanage",
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "displayName": {
+            "title": "Displayname",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "employeeCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employeecode"
+          },
+          "hasBoundBadge": {
+            "title": "Hasboundbadge",
+            "type": "boolean"
+          },
+          "hasPasswordSet": {
+            "title": "Haspasswordset",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "isActive": {
+            "title": "Isactive",
+            "type": "boolean"
+          },
+          "isClinicOwner": {
+            "title": "Isclinicowner",
+            "type": "boolean"
+          },
+          "jobTitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jobtitle"
+          },
+          "mustChangePassword": {
+            "title": "Mustchangepassword",
+            "type": "boolean"
+          },
+          "overrideCount": {
+            "title": "Overridecount",
+            "type": "integer"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/ClinicRole"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "displayName",
+          "roles",
+          "isActive",
+          "isClinicOwner",
+          "canManage",
+          "hasPasswordSet",
+          "mustChangePassword",
+          "hasBoundBadge",
+          "badgeDisplayHint",
+          "overrideCount",
+          "jobTitle",
+          "employeeCode",
+          "phone",
+          "createdAt"
+        ],
+        "title": "StaffListItemDto",
+        "type": "object"
+      },
+      "StaffListResponseDto": {
+        "description": "員工清單分頁回應 DTO（API #8）。",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StaffListItemDto"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "pageSize": {
+            "title": "Pagesize",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "title": "StaffListResponseDto",
+        "type": "object"
+      },
+      "UpdateClinicFieldSettingsRequestDto": {
+        "description": "整批更新預置擴充欄位規則請求 DTO（API #4）。",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/UpdateFieldSettingItemDto"
+            },
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "UpdateClinicFieldSettingsRequestDto",
+        "type": "object"
+      },
+      "UpdateClinicPoliciesRequestDto": {
+        "description": "更新高權限政策開關請求 DTO（API #6）。",
+        "properties": {
+          "allowBadgeLogin": {
+            "title": "Allowbadgelogin",
+            "type": "boolean"
+          },
+          "allowPasswordLogin": {
+            "title": "Allowpasswordlogin",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "allowPasswordLogin",
+          "allowBadgeLogin"
+        ],
+        "title": "UpdateClinicPoliciesRequestDto",
+        "type": "object"
+      },
+      "UpdateClinicProfileRequestDto": {
+        "description": "更新診所基本資料請求 DTO（含診所預設語系單一修改出口，對齊 01_03/D-04）。",
+        "properties": {
+          "address": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Address",
+            "type": "string"
+          },
+          "defaultLocale": {
+            "$ref": "#/components/schemas/Locale"
+          },
+          "institutionCode": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Institutioncode"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Phone",
+            "type": "string"
+          },
+          "practiceLicenseNumber": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Practicelicensenumber"
+          },
+          "responsibleDoctorName": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsibledoctorname"
+          },
+          "specialty": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specialty"
+          }
+        },
+        "required": [
+          "name",
+          "address",
+          "phone",
+          "defaultLocale"
+        ],
+        "title": "UpdateClinicProfileRequestDto",
+        "type": "object"
+      },
+      "UpdateFieldSettingItemDto": {
+        "description": "整批更新單一預置欄位規則請求項目 DTO。",
+        "properties": {
+          "fieldKey": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Fieldkey",
+            "type": "string"
+          },
+          "isRequired": {
+            "default": false,
+            "title": "Isrequired",
+            "type": "boolean"
+          },
+          "isVisible": {
+            "title": "Isvisible",
+            "type": "boolean"
+          },
+          "requiredRoles": {
+            "items": {
+              "$ref": "#/components/schemas/ClinicRole"
+            },
+            "title": "Requiredroles",
+            "type": "array"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/FieldSettingScope"
+          }
+        },
+        "required": [
+          "scope",
+          "fieldKey",
+          "isVisible"
+        ],
+        "title": "UpdateFieldSettingItemDto",
+        "type": "object"
+      },
       "UpdateLocaleRequestDto": {
         "description": "個人介面語系偏好更新請求 DTO（對齊 D-28）。",
         "properties": {
@@ -791,6 +1902,124 @@
           "effectiveLocale"
         ],
         "title": "UpdateLocaleResponseDto",
+        "type": "object"
+      },
+      "UpdateStaffRequestDto": {
+        "description": "編輯員工資料、角色與個人權限覆寫請求 DTO（對齊 API #11）。",
+        "properties": {
+          "controlledDrugLicenseNumber": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Controlleddruglicensenumber"
+          },
+          "displayName": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Displayname",
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 255,
+            "minLength": 3,
+            "title": "Email",
+            "type": "string"
+          },
+          "employeeCode": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employeecode"
+          },
+          "jobTitle": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jobtitle"
+          },
+          "medicalLicenseNumber": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Medicallicensenumber"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "permissionOverrides": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PermissionOverrideDto"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Permissionoverrides"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 50,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/ClinicRole"
+            },
+            "minItems": 1,
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "displayName",
+          "email",
+          "roles"
+        ],
+        "title": "UpdateStaffRequestDto",
         "type": "object"
       },
       "ValidationError": {
@@ -1130,6 +2359,186 @@
         ]
       }
     },
+    "/api/v1/clinic/field-settings": {
+      "get": {
+        "operationId": "get_clinic_field_settings_api_v1_clinic_field_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicFieldSettingsResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "取得後台表單欄位顯示／必填規則",
+        "tags": [
+          "clinic"
+        ]
+      },
+      "put": {
+        "operationId": "update_clinic_field_settings_api_v1_clinic_field_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateClinicFieldSettingsRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicFieldSettingsResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "整批更新預置擴充欄位顯示／必填規則",
+        "tags": [
+          "clinic"
+        ]
+      }
+    },
+    "/api/v1/clinic/policies": {
+      "get": {
+        "operationId": "get_clinic_policies_api_v1_clinic_policies_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicPoliciesResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "取得高權限政策開關與防鎖死安全指標",
+        "tags": [
+          "clinic"
+        ]
+      },
+      "patch": {
+        "operationId": "update_clinic_policies_api_v1_clinic_policies_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateClinicPoliciesRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicPoliciesResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "更新高權限政策開關（含 E3/E4 防鎖死與併發鎖）",
+        "tags": [
+          "clinic"
+        ]
+      }
+    },
+    "/api/v1/clinic/profile": {
+      "get": {
+        "operationId": "get_clinic_profile_api_v1_clinic_profile_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicProfileResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "取得診所基本資料與診所端欄位規則",
+        "tags": [
+          "clinic"
+        ]
+      },
+      "patch": {
+        "operationId": "update_clinic_profile_api_v1_clinic_profile_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateClinicProfileRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicProfileResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "更新診所基本資料（含診所預設語系）",
+        "tags": [
+          "clinic"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "description": "公開系統健康檢查端點（零業務邏輯，純轉交 UseCase 並依結果設定 200 / 503，對齊 D-02、D-05）。",
@@ -1395,6 +2804,503 @@
         "summary": "E6 緊急救援診所負責人（重設臨時密碼＋開啟 24h 個人帳密通道）",
         "tags": [
           "platform"
+        ]
+      }
+    },
+    "/api/v1/staff": {
+      "get": {
+        "operationId": "list_staff_api_v1_staff_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "keyword",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Keyword"
+            }
+          },
+          {
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ClinicRole"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Role"
+            }
+          },
+          {
+            "in": "query",
+            "name": "isActive",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Isactive"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hasBoundBadge",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Hasboundbadge"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Pagesize",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffListResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "分頁搜尋本診所員工清單",
+        "tags": [
+          "staff"
+        ]
+      },
+      "post": {
+        "operationId": "create_staff_api_v1_staff_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStaffRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateStaffResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "建立員工帳號（含動態欄位、選配現場刷卡綁卡與 Hybrid RBAC 覆寫）",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/permission-catalog": {
+      "get": {
+        "operationId": "get_permission_catalog_api_v1_staff_permission_catalog_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionCatalogResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "取得 Hybrid RBAC 24 項權限目錄與角色預設映射",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/{user_id}": {
+      "get": {
+        "operationId": "get_staff_detail_api_v1_staff__user_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffDetailResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "取得單一員工完整詳情（含覆寫與生效權限）",
+        "tags": [
+          "staff"
+        ]
+      },
+      "patch": {
+        "operationId": "update_staff_api_v1_staff__user_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateStaffRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffDetailResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "編輯員工資料、角色與個人權限覆寫",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/{user_id}/badge": {
+      "delete": {
+        "operationId": "unbind_staff_badge_api_v1_staff__user_id__badge_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffDetailResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "掛失／解除員工卡綁定（立即清空可回收＋E5 防鎖死）",
+        "tags": [
+          "staff"
+        ]
+      },
+      "put": {
+        "operationId": "bind_or_replace_staff_badge_api_v1_staff__user_id__badge_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BindStaffBadgeRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffDetailResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "綁定或換綁員工卡（單一交易原子覆蓋，滿足 E5/E7/E8）",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/{user_id}/deactivate": {
+      "post": {
+        "operationId": "deactivate_staff_api_v1_staff__user_id__deactivate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffDetailResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "停用員工帳號（禁硬刪＋清空綁卡＋0 秒撤銷全裝置 Session）",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/{user_id}/reactivate": {
+      "post": {
+        "operationId": "reactivate_staff_api_v1_staff__user_id__reactivate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffDetailResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "重新啟用已停用員工帳號（維持未綁卡須重綁）",
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/{user_id}/reset-password": {
+      "post": {
+        "operationId": "reset_staff_password_api_v1_staff__user_id__reset_password_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResetStaffPasswordResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "重設員工一次性臨時密碼（不限登入模式＋同步撤銷舊 Session）",
+        "tags": [
+          "staff"
         ]
       }
     }

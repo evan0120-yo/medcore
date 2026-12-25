@@ -1,0 +1,73 @@
+{
+  "page": {
+    "title": "診所設定與高權限政策",
+    "subtitle": "管理診所基本資料、全診所預設語系、後台表單欄位規則與登入安全開關。",
+    "tabProfile": "診所基本資料",
+    "tabFieldSettings": "表單欄位規則",
+    "tabPolicies": "高權限政策開關"
+  },
+  "profile": {
+    "title": "診所基本資料",
+    "description": "核心 4 項為系統法定必填欄位；預置擴充欄位依診所欄位規則顯示與驗證。",
+    "readOnlyNotice": "您目前為檢視權限（唯讀），僅診所負責人可修改診所基本資料與預設語系。",
+    "name": "診所名稱",
+    "address": "診所地址",
+    "phone": "聯絡電話",
+    "defaultLocale": "全診所預設介面語系",
+    "responsible_doctor_name": "負責醫師姓名",
+    "institution_code": "醫事機構代碼（10 碼英數字）",
+    "institutionCodeHint": "依衛福部與政府資料標準平臺規則，去空白轉大寫須為 10 碼英數字（例：3501010001）。",
+    "specialty": "診療科別",
+    "practice_license_number": "開業執照字號",
+    "saveSuccess": "診所基本資料已更新並記錄安全稽核。"
+  },
+  "fieldSettings": {
+    "title": "後台表單欄位顯示／必填規則",
+    "description": "核心法定 7 欄永遠鎖定顯示且必填；10 項預置擴充欄位可依診所實務開關顯示或必填。",
+    "lockedSectionTitle": "系統核心鎖定欄位（永遠顯示且必填）",
+    "lockedClinicLabel": "診所核心 4 欄",
+    "lockedStaffLabel": "員工核心 3 欄",
+    "clinicSectionTitle": "診所預置擴充欄位（4 欄）",
+    "staffSectionTitle": "員工預置擴充欄位（6 欄）",
+    "colField": "欄位名稱",
+    "colVisible": "表單顯示",
+    "colRequired": "必填規則",
+    "hiddenAutoClearHint": "關閉「表單顯示」時會自動清除必填設定，避免畫面看不到欄位卻卡存檔；將欄位改為必填僅影響新建與下次編輯儲存。",
+    "alwaysOptionalBadge": "永遠選填（管制藥品開立時再提醒防呆）",
+    "byRoleLabel": "依角色勾選必填：",
+    "saveSuccess": "表單欄位規則已更新並記錄高敏感安全稽核。",
+    "lockedFieldNames": {
+      "name": "診所名稱",
+      "address": "診所地址",
+      "phone": "診所電話",
+      "defaultLocale": "診所預設語系",
+      "displayName": "員工顯示姓名",
+      "email": "員工 Email",
+      "roles": "員工角色"
+    },
+    "managedFieldNames": {
+      "responsible_doctor_name": "負責醫師姓名",
+      "institution_code": "醫事機構代碼",
+      "specialty": "診療科別",
+      "practice_license_number": "開業執照字號",
+      "medical_license_number": "醫事人員執業執照字號",
+      "controlled_drug_license_number": "管制藥品使用執照號碼",
+      "job_title": "顯示職稱",
+      "employee_code": "員工編號",
+      "phone": "聯絡電話",
+      "notes": "備註"
+    }
+  },
+  "policies": {
+    "title": "高權限政策開關區（僅診所負責人可見與異動）",
+    "description": "調整全診所登入方式與安全防線。系統具備 E3／E4／E5 防全院鎖死保護與併發交易序列化。",
+    "metricsActiveOwners": "啟用中診所負責人",
+    "metricsBadgedOwners": "已綁員工卡之有效負責人",
+    "allowPasswordLogin": "允許帳號密碼登入",
+    "allowPasswordLoginDesc": "關閉後一般員工無法使用帳密登入（僅處於平台 24h 緊急救援窗之負責人可救援進場）。",
+    "allowBadgeLogin": "允許員工卡純刷卡登入",
+    "allowBadgeLoginDesc": "開啟後員工可使用 USB 刷卡機於診所登入頁快速刷卡進場。",
+    "e4Warning": "目前尚未有任何啟用中之診所負責人綁定員工卡，因此無法關閉「帳號密碼登入」（E4 防鎖死）。",
+    "saveSuccess": "高權限登入政策已更新並寫入高敏感稽核紀錄。"
+  }
+}

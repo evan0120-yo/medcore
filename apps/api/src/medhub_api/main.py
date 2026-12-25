@@ -15,8 +15,10 @@ from medhub_api.common.redis.client import close_redis_client, create_redis_clie
 from medhub_api.modules.audit.controllers.audit_controller import router as audit_router
 from medhub_api.modules.auth.controllers.auth_controller import router as auth_router
 from medhub_api.modules.auth.controllers.profile_controller import router as profile_router
+from medhub_api.modules.clinic.controllers.clinic_controller import router as clinic_router
 from medhub_api.modules.health.controllers.health_controller import router as health_router
 from medhub_api.modules.platform.controllers.platform_controller import router as platform_router
+from medhub_api.modules.staff.controllers.staff_controller import router as staff_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -66,6 +68,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(profile_router, prefix=resolved_settings.api_prefix)
     application.include_router(platform_router, prefix=resolved_settings.api_prefix)
     application.include_router(audit_router, prefix=resolved_settings.api_prefix)
+    application.include_router(clinic_router, prefix=resolved_settings.api_prefix)
+    application.include_router(staff_router, prefix=resolved_settings.api_prefix)
 
     return application
 

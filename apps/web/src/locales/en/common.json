@@ -5,6 +5,8 @@
   },
   "nav": {
     "dashboard": "Dashboard",
+    "clinicSettings": "Clinic Settings",
+    "staffManagement": "Staff",
     "profile": "My Profile",
     "auditLogs": "Security Audit",
     "platformConsole": "Platform Console",
@@ -30,6 +32,15 @@
     "close": "Close",
     "cancel": "Cancel",
     "confirm": "Confirm",
+    "save": "Save",
+    "saving": "Saving...",
+    "saved": "Saved",
+    "edit": "Edit",
+    "search": "Search",
+    "reset": "Reset",
+    "readOnly": "Read-only",
+    "required": "Required",
+    "optional": "Optional",
     "active": "Active",
     "inactive": "Inactive",
     "yes": "Yes",
@@ -89,8 +100,30 @@
       "currentPasswordIncorrect": "Current password is incorrect.",
       "passwordNotSet": "This account does not have a password set yet."
     },
+    "clinic": {
+      "requiredFieldMissing": "One or more required fields configured by the clinic are missing.",
+      "invalidInstitutionCode": "Medical institution code must be exactly 10 uppercase alphanumeric characters.",
+      "fieldSettingRuleViolation": "Invalid field visibility or required-rule configuration.",
+      "controlledDrugAlwaysOptional": "Controlled substance license number is always optional and cannot be required.",
+      "atLeastOneLoginMethodRequired": "At least one login method (password or staff badge) must remain enabled (E3).",
+      "ownerBadgeRequiredBeforeDisablePassword": "At least one active Clinic Owner must have a bound staff badge before disabling password login (E4)."
+    },
     "staff": {
-      "emailAlreadyExists": "This email is already used by an account in this clinic."
+      "emailAlreadyExists": "This email is already used by an account in this clinic.",
+      "invalidPermissionOverride": "Permission overrides contain an invalid or duplicate permission.",
+      "cannotRemoveOwnManagementRole": "To prevent self-lockout, you cannot remove your own Clinic Owner or Admin role.",
+      "cannotDenyOwnCriticalPermission": "To prevent self-lockout, you cannot deny your own critical management permissions.",
+      "lastActiveOwnerProtected": "The clinic must retain at least one active Clinic Owner with full core management permissions (E1).",
+      "lastBadgedOwnerProtected": "In badge-only mode, the last active Clinic Owner with a bound badge cannot lose badge access (E5). Replace the badge directly or re-enable password login first.",
+      "cannotDeactivateSelf": "To prevent self-lockout, you cannot deactivate your own account.",
+      "alreadyInactive": "This staff account is already inactive.",
+      "alreadyActive": "This staff account is already active.",
+      "inactive": "This staff account is inactive. Reactivate it first.",
+      "cannotResetOwnPasswordHere": "You cannot reset your own temporary password here. Use My Profile to change your password.",
+      "invalidBadgeCode": "Staff badge code must be at least 4 characters after trimming.",
+      "badgeAlreadyBound": "This staff badge is already bound to another user in this clinic (E8).",
+      "badgeAlreadyBoundToSameUser": "This staff badge is already bound to this staff member.",
+      "badgeNotBound": "This staff member does not currently have a bound badge."
     },
     "platform": {
       "targetNotActiveOwner": "Target account must be an active Clinic Owner of this clinic."

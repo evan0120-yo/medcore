@@ -33,8 +33,11 @@ class GetCurrentUserProfileQueryUseCase:
             except Exception:
                 clinic_default_locale = Locale.ZH_TW
 
-        # 2. 查詢員工卡綁定狀態與末 4 碼提示（絕不揭露原始卡號）
+        # 2. 查詢員工卡綁定狀態與末 4 碼提示，及個人基本擴充欄位（絕不揭露原始卡號）
         badge_summary = await self._staff_query_service.get_badge_summary_for_user(
+            auth_context.user_id
+        )
+        user_snapshot = await self._staff_query_service.find_auth_snapshot_by_id(
             auth_context.user_id
         )
 
@@ -57,4 +60,13 @@ class GetCurrentUserProfileQueryUseCase:
             has_bound_badge=badge_summary.has_bound_badge,
             badge_display_hint=badge_summary.badge_display_hint,
             is_using_rescue_channel=auth_context.used_rescue_channel,
+            medical_license_number=(
+                user_snapshot.medical_license_number if user_snapshot is not None else None
+            ),
+            controlled_drug_license_number=(
+                user_snapshot.controlled_drug_license_number if user_snapshot is not None else None
+            ),
+            job_title=user_snapshot.job_title if user_snapshot is not None else None,
+            employee_code=user_snapshot.employee_code if user_snapshot is not None else None,
+            phone=user_snapshot.phone if user_snapshot is not None else None,
         )

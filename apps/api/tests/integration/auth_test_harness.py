@@ -1,3 +1,5 @@
+import asyncio
+import copy
 import os
 from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
@@ -20,6 +22,7 @@ from medhub_api.common.enums.clinic_role import ClinicRole
 from medhub_api.common.enums.locale import Locale
 from medhub_api.common.security.credential_hasher import CredentialHasher
 from medhub_api.common.security.password_hasher import PasswordHasher
+from medhub_api.common.security.permissions import Permission, PermissionOverrideEffect
 from medhub_api.main import create_app
 from medhub_api.modules.audit.dependencies import get_audit_repository
 from medhub_api.modules.audit.enums.audit_event_type import (
@@ -29,20 +32,39 @@ from medhub_api.modules.audit.enums.audit_event_type import (
 )
 from medhub_api.modules.audit.models.audit_log_model import AuditLogModel
 from medhub_api.modules.audit.repositories.audit_repository import AuditRepository
-from medhub_api.modules.clinic.dependencies import get_clinic_repository
+from medhub_api.modules.clinic.dependencies import (
+    get_clinic_field_setting_repository,
+    get_clinic_repository,
+)
+from medhub_api.modules.clinic.enums.clinic_field_enums import (
+    MANAGED_FIELD_DEFINITIONS,
+    FieldSettingScope,
+)
+from medhub_api.modules.clinic.models.clinic_field_setting_model import ClinicFieldSettingModel
 from medhub_api.modules.clinic.models.clinic_model import ClinicModel
+from medhub_api.modules.clinic.repositories.clinic_field_setting_repository import (
+    ClinicFieldSettingRepository,
+    FieldSettingUpsertRow,
+)
 from medhub_api.modules.clinic.repositories.clinic_repository import ClinicRepository
 from medhub_api.modules.staff.dependencies import (
     get_user_credential_repository,
+    get_user_permission_override_repository,
     get_user_repository,
     get_user_role_repository,
 )
 from medhub_api.modules.staff.enums.credential_type import CredentialType
 from medhub_api.modules.staff.models.user_credential_model import UserCredentialModel
 from medhub_api.modules.staff.models.user_model import UserModel
+from medhub_api.modules.staff.models.user_permission_override_model import (
+    UserPermissionOverrideModel,
+)
 from medhub_api.modules.staff.models.user_role_model import UserRoleModel
 from medhub_api.modules.staff.repositories.user_credential_repository import (
     UserCredentialRepository,
+)
+from medhub_api.modules.staff.repositories.user_permission_override_repository import (
+    UserPermissionOverrideRepository,
 )
 from medhub_api.modules.staff.repositories.user_repository import UserRepository
 from medhub_api.modules.staff.repositories.user_role_repository import UserRoleRepository
@@ -158,20 +180,67 @@ class InMemoryAsyncRedis:
 @dataclass
 class InMemoryDbState:
     clinics: list[ClinicModel] = field(default_factory=list[ClinicModel])
+    clinic_field_settings: list[ClinicFieldSettingModel] = field(
+        default_factory=list[ClinicFieldSettingModel]
+    )
     users: list[UserModel] = field(default_factory=list[UserModel])
     user_roles: list[UserRoleModel] = field(default_factory=list[UserRoleModel])
     user_credentials: list[UserCredentialModel] = field(default_factory=list[UserCredentialModel])
+    user_permission_overrides: list[UserPermissionOverrideModel] = field(
+        default_factory=list[UserPermissionOverrideModel]
+    )
     audit_logs: list[AuditLogModel] = field(default_factory=list[AuditLogModel])
+    clinic_row_locks: dict[UUID, asyncio.Lock] = field(default_factory=dict[UUID, asyncio.Lock])
 
 
 class _DummySession:
+    def __init__(self) -> None:
+        self.held_locks: list[asyncio.Lock] = []
+
     async def flush(self) -> None:
         return None
 
 
-class _InMemoryUnitOfWork(UnitOfWork):
-    def __init__(self) -> None:
-        pass
+def _snapshot_state(state: InMemoryDbState) -> tuple[object, ...]:
+    return (
+        copy.deepcopy(state.clinics),
+        copy.deepcopy(state.clinic_field_settings),
+        copy.deepcopy(state.users),
+        copy.deepcopy(state.user_roles),
+        copy.deepcopy(state.user_credentials),
+        copy.deepcopy(state.user_permission_overrides),
+        copy.deepcopy(state.audit_logs),
+    )
+
+
+def _restore_state(state: InMemoryDbState, snapshot: tuple[object, ...]) -> None:
+    (
+        state.clinics,
+        state.clinic_field_settings,
+        state.users,
+        state.user_roles,
+        state.user_credentials,
+        state.user_permission_overrides,
+        state.audit_logs,
+    ) = cast(
+        tuple[
+            list[ClinicModel],
+            list[ClinicFieldSettingModel],
+            list[UserModel],
+            list[UserRoleModel],
+            list[UserCredentialModel],
+            list[UserPermissionOverrideModel],
+            list[AuditLogModel],
+        ],
+        snapshot,
+    )
+
+
+class InMemoryUnitOfWork(UnitOfWork):
+    """支援交易 Rollback 與行鎖釋放語意之記憶體 UnitOfWork。"""
+
+    def __init__(self, state: InMemoryDbState) -> None:
+        self._state = state
 
     @asynccontextmanager
     async def transaction(
@@ -181,7 +250,22 @@ class _InMemoryUnitOfWork(UnitOfWork):
         existing_session: AsyncSession | None = None,
     ) -> AsyncGenerator[AsyncSession, None]:
         _ = clinic_id
-        yield existing_session or cast(AsyncSession, _DummySession())
+        if existing_session is not None:
+            yield existing_session
+            return
+
+        dummy = _DummySession()
+        snapshot = _snapshot_state(self._state)
+        try:
+            yield cast(AsyncSession, dummy)
+        except Exception:
+            _restore_state(self._state, snapshot)
+            raise
+        finally:
+            for lock in reversed(dummy.held_locks):
+                if lock.locked():
+                    lock.release()
+            dummy.held_locks.clear()
 
     @asynccontextmanager
     async def read_session(
@@ -193,7 +277,7 @@ class _InMemoryUnitOfWork(UnitOfWork):
         yield cast(AsyncSession, _DummySession())
 
 
-class _InMemoryClinicRepository(ClinicRepository):
+class InMemoryClinicRepository(ClinicRepository):
     def __init__(self, state: InMemoryDbState) -> None:
         self._state = state
 
@@ -203,10 +287,17 @@ class _InMemoryClinicRepository(ClinicRepository):
 
     async def get_by_id(self, session: AsyncSession, clinic_id: UUID) -> ClinicModel | None:
         _ = session
-        for clinic in self._state.clinics:
-            if clinic.id == clinic_id:
-                return clinic
-        return None
+        return next((c for c in self._state.clinics if c.id == clinic_id), None)
+
+    async def get_by_id_for_update(
+        self, session: AsyncSession, clinic_id: UUID
+    ) -> ClinicModel | None:
+        lock = self._state.clinic_row_locks.setdefault(clinic_id, asyncio.Lock())
+        dummy = cast(_DummySession, session)
+        if lock not in dummy.held_locks:
+            await lock.acquire()
+            dummy.held_locks.append(lock)
+        return await self.get_by_id(session, clinic_id)
 
     async def create(
         self,
@@ -216,6 +307,10 @@ class _InMemoryClinicRepository(ClinicRepository):
         default_locale: str,
         address: str = "",
         phone: str = "",
+        responsible_doctor_name: str | None = None,
+        institution_code: str | None = None,
+        specialty: str | None = None,
+        practice_license_number: str | None = None,
         allow_password_login: bool = True,
         allow_badge_login: bool = True,
     ) -> ClinicModel:
@@ -227,6 +322,10 @@ class _InMemoryClinicRepository(ClinicRepository):
             address=address,
             phone=phone,
             default_locale=default_locale,
+            responsible_doctor_name=responsible_doctor_name,
+            institution_code=institution_code,
+            specialty=specialty,
+            practice_license_number=practice_license_number,
             allow_password_login=allow_password_login,
             allow_badge_login=allow_badge_login,
             created_at=now,
@@ -235,14 +334,153 @@ class _InMemoryClinicRepository(ClinicRepository):
         self._state.clinics.append(clinic)
         return clinic
 
+    async def update_profile(
+        self,
+        session: AsyncSession,
+        *,
+        clinic: ClinicModel,
+        name: str,
+        address: str,
+        phone: str,
+        default_locale: str,
+        responsible_doctor_name: str | None,
+        institution_code: str | None,
+        specialty: str | None,
+        practice_license_number: str | None,
+    ) -> ClinicModel:
+        _ = session
+        clinic.name = name
+        clinic.address = address
+        clinic.phone = phone
+        clinic.default_locale = default_locale
+        clinic.responsible_doctor_name = responsible_doctor_name
+        clinic.institution_code = institution_code
+        clinic.specialty = specialty
+        clinic.practice_license_number = practice_license_number
+        clinic.updated_at = datetime.now(UTC)
+        return clinic
 
-class _InMemoryUserRepository(UserRepository):
+    async def update_policies(
+        self,
+        session: AsyncSession,
+        *,
+        clinic: ClinicModel,
+        allow_password_login: bool,
+        allow_badge_login: bool,
+    ) -> ClinicModel:
+        _ = session
+        clinic.allow_password_login = allow_password_login
+        clinic.allow_badge_login = allow_badge_login
+        clinic.updated_at = datetime.now(UTC)
+        return clinic
+
+
+class InMemoryClinicFieldSettingRepository(ClinicFieldSettingRepository):
+    def __init__(self, state: InMemoryDbState) -> None:
+        self._state = state
+
+    async def list_by_clinic(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        scope: FieldSettingScope | None = None,
+    ) -> list[ClinicFieldSettingModel]:
+        _ = session
+        return [
+            row
+            for row in self._state.clinic_field_settings
+            if row.clinic_id == clinic_id and (scope is None or row.scope == scope.value)
+        ]
+
+    async def ensure_defaults_for_clinic(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+    ) -> list[ClinicFieldSettingModel]:
+        existing = await self.list_by_clinic(session, clinic_id=clinic_id)
+        existing_keys = {(row.scope, row.field_key) for row in existing}
+        now = datetime.now(UTC)
+        for defn in MANAGED_FIELD_DEFINITIONS:
+            key = (defn.scope.value, defn.field_key)
+            if key not in existing_keys:
+                model = ClinicFieldSettingModel(
+                    id=uuid4(),
+                    clinic_id=clinic_id,
+                    scope=defn.scope.value,
+                    field_key=defn.field_key,
+                    is_visible=True,
+                    is_required=False,
+                    required_roles=[],
+                    created_at=now,
+                    updated_at=now,
+                )
+                self._state.clinic_field_settings.append(model)
+                existing.append(model)
+        return existing
+
+    async def upsert_many(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        rows: Sequence[FieldSettingUpsertRow],
+    ) -> list[ClinicFieldSettingModel]:
+        existing = await self.list_by_clinic(session, clinic_id=clinic_id)
+        existing_map = {(row.scope, row.field_key): row for row in existing}
+        now = datetime.now(UTC)
+        for item in rows:
+            key = (item.scope.value, item.field_key)
+            current = existing_map.get(key)
+            if current is not None:
+                current.is_visible = item.is_visible
+                current.is_required = item.is_required
+                current.required_roles = list(item.required_roles)
+                current.updated_at = now
+            else:
+                model = ClinicFieldSettingModel(
+                    id=uuid4(),
+                    clinic_id=clinic_id,
+                    scope=item.scope.value,
+                    field_key=item.field_key,
+                    is_visible=item.is_visible,
+                    is_required=item.is_required,
+                    required_roles=list(item.required_roles),
+                    created_at=now,
+                    updated_at=now,
+                )
+                self._state.clinic_field_settings.append(model)
+                existing_map[key] = model
+        return list(existing_map.values())
+
+
+class InMemoryUserRepository(UserRepository):
     def __init__(self, state: InMemoryDbState) -> None:
         self._state = state
 
     async def get_by_id(self, session: AsyncSession, user_id: UUID) -> UserModel | None:
         _ = session
         return next((u for u in self._state.users if u.id == user_id), None)
+
+    async def get_clinic_user_by_id(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        user_id: UUID,
+    ) -> UserModel | None:
+        _ = session
+        return next(
+            (
+                u
+                for u in self._state.users
+                if u.id == user_id
+                and u.account_scope == AccountScope.CLINIC.value
+                and u.clinic_id == clinic_id
+            ),
+            None,
+        )
 
     async def get_by_clinic_and_email(
         self,
@@ -301,6 +539,86 @@ class _InMemoryUserRepository(UserRepository):
             and u.id in owner_ids
         ]
 
+    async def list_active_clinic_owners(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+    ) -> list[UserModel]:
+        owners = await self.list_clinic_owners(session, clinic_id=clinic_id)
+        return [u for u in owners if u.is_active]
+
+    async def count_active_owners(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+    ) -> int:
+        return len(await self.list_active_clinic_owners(session, clinic_id=clinic_id))
+
+    async def count_active_badged_owners(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+    ) -> int:
+        active_owners = await self.list_active_clinic_owners(session, clinic_id=clinic_id)
+        badged_ids = {
+            c.user_id
+            for c in self._state.user_credentials
+            if c.credential_type == CredentialType.STAFF_BADGE.value
+        }
+        return sum(1 for owner in active_owners if owner.id in badged_ids)
+
+    async def list_clinic_staff_paginated(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        keyword: str | None = None,
+        role: ClinicRole | None = None,
+        is_active: bool | None = None,
+        has_bound_badge: bool | None = None,
+        page: int = 1,
+        page_size: int = 20,
+    ) -> tuple[list[UserModel], int]:
+        _ = session
+        filtered = [
+            u
+            for u in self._state.users
+            if u.account_scope == AccountScope.CLINIC.value and u.clinic_id == clinic_id
+        ]
+        if keyword is not None and keyword.strip():
+            needle = keyword.strip().lower()
+            filtered = [
+                u
+                for u in filtered
+                if needle in u.display_name.lower()
+                or needle in u.email.lower()
+                or (u.employee_code is not None and needle in u.employee_code.lower())
+            ]
+        if role is not None:
+            role_user_ids = {r.user_id for r in self._state.user_roles if r.role == role.value}
+            filtered = [u for u in filtered if u.id in role_user_ids]
+        if is_active is not None:
+            filtered = [u for u in filtered if u.is_active is is_active]
+        if has_bound_badge is not None:
+            badged_ids = {
+                c.user_id
+                for c in self._state.user_credentials
+                if c.credential_type == CredentialType.STAFF_BADGE.value
+            }
+            filtered = [
+                u
+                for u in filtered
+                if (u.id in badged_ids if has_bound_badge else u.id not in badged_ids)
+            ]
+
+        filtered.sort(key=lambda u: (u.created_at, str(u.id)))
+        total = len(filtered)
+        start = (page - 1) * page_size
+        return filtered[start : start + page_size], total
+
     async def create(
         self,
         session: AsyncSession,
@@ -312,6 +630,12 @@ class _InMemoryUserRepository(UserRepository):
         password_hash: str | None,
         must_change_password: bool = False,
         preferred_locale: str | None = None,
+        medical_license_number: str | None = None,
+        controlled_drug_license_number: str | None = None,
+        job_title: str | None = None,
+        employee_code: str | None = None,
+        phone: str | None = None,
+        notes: str | None = None,
         is_active: bool = True,
     ) -> UserModel:
         _ = session
@@ -326,11 +650,55 @@ class _InMemoryUserRepository(UserRepository):
             must_change_password=must_change_password,
             password_rescue_expires_at=None,
             preferred_locale=preferred_locale,
+            medical_license_number=medical_license_number,
+            controlled_drug_license_number=controlled_drug_license_number,
+            job_title=job_title,
+            employee_code=employee_code,
+            phone=phone,
+            notes=notes,
             is_active=is_active,
             created_at=now,
             updated_at=now,
         )
         self._state.users.append(user)
+        return user
+
+    async def update_staff_profile(
+        self,
+        session: AsyncSession,
+        *,
+        user: UserModel,
+        normalized_email: str,
+        display_name: str,
+        medical_license_number: str | None,
+        controlled_drug_license_number: str | None,
+        job_title: str | None,
+        employee_code: str | None,
+        phone: str | None,
+        notes: str | None,
+    ) -> UserModel:
+        _ = session
+        user.email = normalized_email
+        user.display_name = display_name
+        user.medical_license_number = medical_license_number
+        user.controlled_drug_license_number = controlled_drug_license_number
+        user.job_title = job_title
+        user.employee_code = employee_code
+        user.phone = phone
+        user.notes = notes
+        user.updated_at = datetime.now(UTC)
+        return user
+
+    async def set_active(
+        self,
+        session: AsyncSession,
+        *,
+        user: UserModel,
+        is_active: bool,
+    ) -> UserModel:
+        _ = session
+        user.is_active = is_active
+        user.updated_at = datetime.now(UTC)
         return user
 
     async def update_password(
@@ -364,7 +732,7 @@ class _InMemoryUserRepository(UserRepository):
         return user
 
 
-class _InMemoryUserRoleRepository(UserRoleRepository):
+class InMemoryUserRoleRepository(UserRoleRepository):
     def __init__(self, state: InMemoryDbState) -> None:
         self._state = state
 
@@ -375,6 +743,19 @@ class _InMemoryUserRoleRepository(UserRoleRepository):
     ) -> list[ClinicRole]:
         _ = session
         return [ClinicRole(r.role) for r in self._state.user_roles if r.user_id == user_id]
+
+    async def list_roles_by_user_ids(
+        self,
+        session: AsyncSession,
+        user_ids: Sequence[UUID],
+    ) -> dict[UUID, list[ClinicRole]]:
+        _ = session
+        id_set = set(user_ids)
+        mapping: dict[UUID, list[ClinicRole]] = {}
+        for row in self._state.user_roles:
+            if row.user_id in id_set:
+                mapping.setdefault(row.user_id, []).append(ClinicRole(row.role))
+        return mapping
 
     async def add_roles(
         self,
@@ -392,8 +773,18 @@ class _InMemoryUserRoleRepository(UserRoleRepository):
             created.append(rec)
         return created
 
+    async def replace_roles(
+        self,
+        session: AsyncSession,
+        *,
+        user_id: UUID,
+        roles: Sequence[ClinicRole],
+    ) -> list[UserRoleModel]:
+        self._state.user_roles = [r for r in self._state.user_roles if r.user_id != user_id]
+        return await self.add_roles(session, user_id=user_id, roles=roles)
 
-class _InMemoryUserCredentialRepository(UserCredentialRepository):
+
+class InMemoryUserCredentialRepository(UserCredentialRepository):
     def __init__(self, state: InMemoryDbState) -> None:
         self._state = state
 
@@ -451,8 +842,110 @@ class _InMemoryUserCredentialRepository(UserCredentialRepository):
                 result[uid] = latest
         return result
 
+    async def create(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        user_id: UUID,
+        credential_type: CredentialType,
+        credential_hash: str,
+        display_hint: str,
+    ) -> UserCredentialModel:
+        _ = session
+        model = UserCredentialModel(
+            id=uuid4(),
+            clinic_id=clinic_id,
+            user_id=user_id,
+            credential_type=credential_type.value,
+            credential_hash=credential_hash,
+            display_hint=display_hint,
+            created_at=datetime.now(UTC),
+        )
+        self._state.user_credentials.append(model)
+        return model
 
-class _InMemoryAuditRepository(AuditRepository):
+    async def delete_for_user(
+        self,
+        session: AsyncSession,
+        *,
+        user_id: UUID,
+        credential_type: CredentialType | None = None,
+    ) -> list[str]:
+        _ = session
+        removed: list[str] = []
+        kept: list[UserCredentialModel] = []
+        for cred in self._state.user_credentials:
+            matches = cred.user_id == user_id and (
+                credential_type is None or cred.credential_type == credential_type.value
+            )
+            if matches:
+                removed.append(cred.display_hint)
+            else:
+                kept.append(cred)
+        self._state.user_credentials = kept
+        return removed
+
+
+class InMemoryUserPermissionOverrideRepository(UserPermissionOverrideRepository):
+    def __init__(self, state: InMemoryDbState) -> None:
+        self._state = state
+
+    async def list_by_user_id(
+        self,
+        session: AsyncSession,
+        user_id: UUID,
+    ) -> list[tuple[Permission, PermissionOverrideEffect]]:
+        _ = session
+        rows = [o for o in self._state.user_permission_overrides if o.user_id == user_id]
+        rows.sort(key=lambda item: item.permission)
+        return [(Permission(r.permission), PermissionOverrideEffect(r.effect)) for r in rows]
+
+    async def list_by_user_ids(
+        self,
+        session: AsyncSession,
+        user_ids: Sequence[UUID],
+    ) -> dict[UUID, list[tuple[Permission, PermissionOverrideEffect]]]:
+        _ = session
+        id_set = set(user_ids)
+        mapping: dict[UUID, list[tuple[Permission, PermissionOverrideEffect]]] = {}
+        for row in self._state.user_permission_overrides:
+            if row.user_id in id_set:
+                mapping.setdefault(row.user_id, []).append(
+                    (Permission(row.permission), PermissionOverrideEffect(row.effect))
+                )
+        return mapping
+
+    async def replace_for_user(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        user_id: UUID,
+        overrides: Sequence[tuple[Permission, PermissionOverrideEffect]],
+    ) -> list[UserPermissionOverrideModel]:
+        _ = session
+        self._state.user_permission_overrides = [
+            o for o in self._state.user_permission_overrides if o.user_id != user_id
+        ]
+        now = datetime.now(UTC)
+        created: list[UserPermissionOverrideModel] = []
+        for permission, effect in overrides:
+            rec = UserPermissionOverrideModel(
+                id=uuid4(),
+                clinic_id=clinic_id,
+                user_id=user_id,
+                permission=permission.value,
+                effect=effect.value,
+                created_at=now,
+                updated_at=now,
+            )
+            self._state.user_permission_overrides.append(rec)
+            created.append(rec)
+        return created
+
+
+class InMemoryAuditRepository(AuditRepository):
     def __init__(self, state: InMemoryDbState) -> None:
         self._state = state
 
@@ -602,8 +1095,8 @@ class AuthIntegrationHarness:
         normalized = normalize_email(email)
 
         if not self.is_real_db and self._memory_state is not None:
-            user_repo = _InMemoryUserRepository(self._memory_state)
-            role_repo = _InMemoryUserRoleRepository(self._memory_state)
+            user_repo = InMemoryUserRepository(self._memory_state)
+            role_repo = InMemoryUserRoleRepository(self._memory_state)
             async with self._uow.transaction() as session:
                 user = await user_repo.create(
                     session,
@@ -722,7 +1215,9 @@ async def create_auth_integration_harness() -> AuthIntegrationHarness:
         async with engine.begin() as conn:
             await conn.execute(
                 text(
-                    "TRUNCATE TABLE audit_logs, user_credentials, user_roles, users, clinics RESTART IDENTITY CASCADE"
+                    "TRUNCATE TABLE audit_logs, user_permission_overrides, "
+                    "clinic_field_settings, user_credentials, user_roles, users, clinics "
+                    "RESTART IDENTITY CASCADE"
                 )
             )
         await redis_client.flushdb()  # pyright: ignore[reportUnknownMemberType]
@@ -762,22 +1257,27 @@ async def create_auth_integration_harness() -> AuthIntegrationHarness:
         bootstrap_platform_admin_password=platform_password,
     )
     state = InMemoryDbState()
-    uow = _InMemoryUnitOfWork()
+    uow = InMemoryUnitOfWork(state)
     redis_fake = InMemoryAsyncRedis()
 
-    clinic_repo = _InMemoryClinicRepository(state)
-    user_repo = _InMemoryUserRepository(state)
-    role_repo = _InMemoryUserRoleRepository(state)
-    cred_repo = _InMemoryUserCredentialRepository(state)
-    audit_repo = _InMemoryAuditRepository(state)
+    clinic_repo = InMemoryClinicRepository(state)
+    field_setting_repo = InMemoryClinicFieldSettingRepository(state)
+    user_repo = InMemoryUserRepository(state)
+    role_repo = InMemoryUserRoleRepository(state)
+    cred_repo = InMemoryUserCredentialRepository(state)
+    override_repo = InMemoryUserPermissionOverrideRepository(state)
+    audit_repo = InMemoryAuditRepository(state)
 
     password_hasher = PasswordHasher()
     async with uow.transaction() as session:
         clinic = await clinic_repo.create(
             session,
             name="MedHub Demo Clinic",
+            address="台北市大安區仁愛路四段 100 號",
+            phone="02-2700-1000",
             default_locale=Locale.ZH_TW.value,
         )
+        await field_setting_repo.ensure_defaults_for_clinic(session, clinic_id=clinic.id)
         platform_hash = await password_hasher.hash_password(platform_password)
         await user_repo.create(
             session,
@@ -796,9 +1296,11 @@ async def create_auth_integration_harness() -> AuthIntegrationHarness:
     app.state.redis = cast(Redis, redis_fake)
 
     app.dependency_overrides[get_clinic_repository] = lambda: clinic_repo
+    app.dependency_overrides[get_clinic_field_setting_repository] = lambda: field_setting_repo
     app.dependency_overrides[get_user_repository] = lambda: user_repo
     app.dependency_overrides[get_user_role_repository] = lambda: role_repo
     app.dependency_overrides[get_user_credential_repository] = lambda: cred_repo
+    app.dependency_overrides[get_user_permission_override_repository] = lambda: override_repo
     app.dependency_overrides[get_audit_repository] = lambda: audit_repo
 
     return AuthIntegrationHarness(

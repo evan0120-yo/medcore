@@ -8,18 +8,26 @@ from medhub_api.common.db.base import Base
 
 # 匯入所有業務 ORM Models 供 Alembic autogenerate 完整掃描
 from medhub_api.modules.audit.models.audit_log_model import AuditLogModel as _AuditLogModel
+from medhub_api.modules.clinic.models.clinic_field_setting_model import (
+    ClinicFieldSettingModel as _ClinicFieldSettingModel,
+)
 from medhub_api.modules.clinic.models.clinic_model import ClinicModel as _ClinicModel
 from medhub_api.modules.staff.models.user_credential_model import (
     UserCredentialModel as _UserCredentialModel,
 )
 from medhub_api.modules.staff.models.user_model import UserModel as _UserModel
+from medhub_api.modules.staff.models.user_permission_override_model import (
+    UserPermissionOverrideModel as _UserPermissionOverrideModel,
+)
 from medhub_api.modules.staff.models.user_role_model import UserRoleModel as _UserRoleModel
 
 _ = (
     _AuditLogModel,
+    _ClinicFieldSettingModel,
     _ClinicModel,
     _UserCredentialModel,
     _UserModel,
+    _UserPermissionOverrideModel,
     _UserRoleModel,
 )
 

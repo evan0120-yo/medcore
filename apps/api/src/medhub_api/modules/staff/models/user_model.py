@@ -19,7 +19,7 @@ from medhub_api.common.db.base import Base
 
 
 class UserModel(Base):
-    """平台層與診所層帳號主檔 ORM Entity（嚴禁硬刪除，對齊 01_02/D-07）。"""
+    """平台層與診所層帳號主檔 ORM Entity（嚴禁硬刪除，對齊 01_02/D-07、01_03/D-01）。"""
 
     __tablename__ = "users"
     __table_args__ = (
@@ -69,6 +69,12 @@ class UserModel(Base):
         DateTime(timezone=True), nullable=True
     )
     preferred_locale: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    medical_license_number: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    controlled_drug_license_number: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    job_title: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    employee_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()

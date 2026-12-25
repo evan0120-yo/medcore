@@ -16,9 +16,9 @@ export type AppEnv = 'development' | 'test' | 'production';
 export type AuditActorScope = 'PLATFORM' | 'CLINIC' | 'ANONYMOUS';
 
 /**
- * 安全稽核事件類型（01_02 範圍，預留 01_03 擴充高權限政策與員工異動事件）。
+ * 安全稽核事件類型（涵蓋 01_02 認證救援與 01_03 診所設定、政策、員工與卡片全寫入事件，對齊 01_03/D-14）。
  */
-export type AuditEventType = 'PLATFORM_OWNER_CREATED' | 'PLATFORM_OWNER_RESCUED' | 'LOGIN_SUCCEEDED' | 'LOGIN_FAILED' | 'LOGOUT' | 'LOGOUT_ALL_DEVICES' | 'PASSWORD_CHANGED' | 'LOCALE_UPDATED';
+export type AuditEventType = 'PLATFORM_OWNER_CREATED' | 'PLATFORM_OWNER_RESCUED' | 'LOGIN_SUCCEEDED' | 'LOGIN_FAILED' | 'LOGOUT' | 'LOGOUT_ALL_DEVICES' | 'PASSWORD_CHANGED' | 'LOCALE_UPDATED' | 'CLINIC_PROFILE_UPDATED' | 'CLINIC_FIELD_SETTINGS_UPDATED' | 'CLINIC_POLICY_UPDATED' | 'STAFF_CREATED' | 'STAFF_UPDATED' | 'STAFF_ROLES_UPDATED' | 'STAFF_PERMISSIONS_UPDATED' | 'STAFF_DEACTIVATED' | 'STAFF_REACTIVATED' | 'STAFF_PASSWORD_RESET' | 'STAFF_BADGE_BOUND' | 'STAFF_BADGE_REPLACED' | 'STAFF_BADGE_UNBOUND';
 
 /**
  * 單筆安全稽核紀錄回應 DTO（camelCase）。
@@ -62,11 +62,56 @@ export type BadgeLoginRequestDto = {
 };
 
 /**
+ * 綁定或換綁員工卡請求 DTO（API #15）。
+ */
+export type BindStaffBadgeRequestDto = {
+    badgeCode: string;
+};
+
+/**
  * 自行／首次強制修改密碼請求 DTO（不於 Schema 層阻擋短密碼，由 UseCase 回明確 PASSWORD_TOO_SHORT）。
  */
 export type ChangePasswordRequestDto = {
     currentPassword: string;
     newPassword: string;
+};
+
+/**
+ * 後台表單欄位規則完整回應 DTO（API #3、#4）。
+ */
+export type ClinicFieldSettingsResponseDto = {
+    clinicFields: Array<FieldSettingItemDto>;
+    lockedClinicFields: Array<string>;
+    lockedStaffFields: Array<string>;
+    staffFields: Array<FieldSettingItemDto>;
+};
+
+/**
+ * 高權限政策開關與防鎖死安全指標回應 DTO（API #5、#6）。
+ */
+export type ClinicPoliciesResponseDto = {
+    activeBadgedOwnerCount: number;
+    activeOwnerCount: number;
+    allowBadgeLogin: boolean;
+    allowPasswordLogin: boolean;
+    updatedAt: string;
+};
+
+/**
+ * 診所基本資料與診所端 4 欄規則回應 DTO（API #1、#2）。
+ */
+export type ClinicProfileResponseDto = {
+    address: string;
+    defaultLocale: Locale;
+    fieldSettings: Array<FieldSettingItemDto>;
+    id: string;
+    institutionCode: string | null;
+    name: string;
+    phone: string;
+    practiceLicenseNumber: string | null;
+    responsibleDoctorName: string | null;
+    specialty: string | null;
+    updatedAt: string;
 };
 
 /**
@@ -91,6 +136,31 @@ export type CreateClinicOwnerResponseDto = {
 };
 
 /**
+ * 建立員工帳號請求 DTO（含選配現場綁卡與 Hybrid RBAC 覆寫，對齊 API #10）。
+ */
+export type CreateStaffRequestDto = {
+    badgeCode?: string | null;
+    controlledDrugLicenseNumber?: string | null;
+    displayName: string;
+    email: string;
+    employeeCode?: string | null;
+    jobTitle?: string | null;
+    medicalLicenseNumber?: string | null;
+    notes?: string | null;
+    permissionOverrides?: Array<PermissionOverrideDto>;
+    phone?: string | null;
+    roles: Array<ClinicRole>;
+};
+
+/**
+ * 建立員工帳號回應 DTO（僅本次回傳一次性臨時密碼，對齊 API #10）。
+ */
+export type CreateStaffResponseDto = {
+    staff: StaffDetailResponseDto;
+    temporaryPassword: string | null;
+};
+
+/**
  * 目前登入者完整資訊、權限上下文與語系優先序回應 DTO（對齊 D-22）。
  */
 export type CurrentUserResponseDto = {
@@ -99,14 +169,19 @@ export type CurrentUserResponseDto = {
     clinicDefaultLocale: Locale;
     clinicId: string | null;
     clinicName: string | null;
+    controlledDrugLicenseNumber?: string | null;
     displayName: string;
     effectiveLocale: Locale;
     email: string;
+    employeeCode?: string | null;
     hasBoundBadge: boolean;
     id: string;
     isUsingRescueChannel: boolean;
+    jobTitle?: string | null;
+    medicalLicenseNumber?: string | null;
     mustChangePassword: boolean;
     permissions: Array<Permission>;
+    phone?: string | null;
     preferredLocale: Locale | null;
     roles: Array<ClinicRole>;
 };
@@ -115,6 +190,28 @@ export type CurrentUserResponseDto = {
  * 單一相依服務（PostgreSQL / Redis）健康狀態。
  */
 export type DependencyHealthStatus = 'up' | 'down';
+
+/**
+ * 預置擴充欄位之必填設定模式。
+ */
+export type FieldRequiredMode = 'BOOLEAN' | 'BY_ROLE' | 'ALWAYS_OPTIONAL';
+
+/**
+ * 單一預置擴充欄位顯示／必填規則回應 DTO。
+ */
+export type FieldSettingItemDto = {
+    fieldKey: string;
+    isRequired: boolean;
+    isVisible: boolean;
+    requiredMode: FieldRequiredMode;
+    requiredRoles?: Array<ClinicRole>;
+    scope: FieldSettingScope;
+};
+
+/**
+ * 後台表單欄位顯示／必填規則歸屬範圍（對齊 01_03/D-01）。
+ */
+export type FieldSettingScope = 'CLINIC' | 'STAFF';
 
 export type HttpValidationError = {
     detail?: Array<ValidationError>;
@@ -183,12 +280,51 @@ export type PasswordLoginRequestDto = {
 };
 
 /**
- * 第一層登入者語意化能力模型（對齊 01_02/D-06）。
+ * 全專案登入者語意化能力模型（對齊 01_02/D-06、01_03/D-07、D-08）。
  *
- * 平台層權限與診所層權限嚴格零重疊；未來 Phase 2/3 下放單位長官或資訊室自訂權限時，
- * 僅須替換 PermissionResolver 實作，所有業務 API Guard 維持不變。
+ * 平台層權限與診所層權限嚴格零重疊；診所層涵蓋大 Phase 1 五大模組共 24 項細粒度能力。
  */
-export type Permission = 'PLATFORM_OWNER_MANAGE' | 'PLATFORM_OWNER_RESCUE' | 'CLINIC_PROFILE_READ' | 'CLINIC_PROFILE_MANAGE' | 'CLINIC_POLICY_MANAGE' | 'STAFF_MANAGE_ALL' | 'STAFF_MANAGE_GENERAL' | 'AUDIT_READ_ALL' | 'AUDIT_READ_STAFF';
+export type Permission = 'PLATFORM_OWNER_MANAGE' | 'PLATFORM_OWNER_RESCUE' | 'CLINIC_PROFILE_READ' | 'CLINIC_PROFILE_MANAGE' | 'CLINIC_POLICY_MANAGE' | 'STAFF_MANAGE_ALL' | 'STAFF_MANAGE_GENERAL' | 'AUDIT_READ_ALL' | 'AUDIT_READ_STAFF' | 'PATIENT_READ' | 'PATIENT_MANAGE' | 'REGISTRATION_MANAGE' | 'QUEUE_MANAGE' | 'CLINIC_SCHEDULE_MANAGE' | 'CLINICAL_BACKGROUND_EDIT' | 'ALLERGY_EDIT' | 'ENCOUNTER_READ' | 'ENCOUNTER_WRITE' | 'ORDER_CREATE' | 'ORDER_EXECUTION_OPERATE' | 'ORDER_STATUS_READ' | 'ORDER_CATALOG_MANAGE' | 'PRESCRIPTION_CREATE' | 'PRESCRIPTION_DISPENSE' | 'PRESCRIPTION_STATUS_READ' | 'DRUG_CATALOG_MANAGE';
+
+/**
+ * 單一權限目錄回應項目（對齊 01_03/D-08）。
+ */
+export type PermissionCatalogItemDto = {
+    code: Permission;
+    defaultRoles: Array<ClinicRole>;
+    group: PermissionGroup;
+    implementedIn: string;
+    isOwnerRestricted: boolean;
+    isStatutoryClinical: boolean;
+};
+
+/**
+ * Hybrid RBAC 權限目錄與 6 角色預設映射回應 DTO（API #7）。
+ */
+export type PermissionCatalogResponseDto = {
+    permissions: Array<PermissionCatalogItemDto>;
+    roleDefaults: {
+        [key: string]: Array<Permission>;
+    };
+};
+
+/**
+ * Hybrid RBAC 權限目錄 5 大業務模組分組（對齊 01_03/D-08）。
+ */
+export type PermissionGroup = 'CLINIC_ADMIN' | 'REGISTRATION' | 'ENCOUNTER' | 'ORDER' | 'PHARMACY';
+
+/**
+ * 單筆個人權限差異覆寫項目 DTO（GRANT / DENY）。
+ */
+export type PermissionOverrideDto = {
+    effect: PermissionOverrideEffect;
+    permission: Permission;
+};
+
+/**
+ * 個人細粒度權限差異覆寫效果（DENY 永遠優先於 ALLOW，對齊 01_03/D-07）。
+ */
+export type PermissionOverrideEffect = 'GRANT' | 'DENY';
 
 /**
  * 平台專區顯示之診所負責人項目 DTO（不含原卡號、絕不含一般員工與臨床資料，對齊 D-29）。
@@ -241,6 +377,116 @@ export type RescueClinicOwnerResponseDto = {
 };
 
 /**
+ * 重設員工一次性臨時密碼回應 DTO（API #14）。
+ */
+export type ResetStaffPasswordResponseDto = {
+    revokedSessionCount: number;
+    temporaryPassword: string;
+    userId: string;
+};
+
+/**
+ * 單一員工完整詳情回應 DTO（含 6 預置擴充欄與 Hybrid RBAC 覆寫，對齊 API #9）。
+ */
+export type StaffDetailResponseDto = {
+    badgeDisplayHint: string | null;
+    canEditPermissions: boolean;
+    canManage: boolean;
+    controlledDrugLicenseNumber: string | null;
+    createdAt: string;
+    displayName: string;
+    effectivePermissions: Array<Permission>;
+    email: string;
+    employeeCode: string | null;
+    hasBoundBadge: boolean;
+    hasPasswordSet: boolean;
+    id: string;
+    isActive: boolean;
+    isClinicOwner: boolean;
+    jobTitle: string | null;
+    medicalLicenseNumber: string | null;
+    mustChangePassword: boolean;
+    notes: string | null;
+    permissionOverrides: Array<PermissionOverrideDto>;
+    phone: string | null;
+    roleDefaultPermissions: Array<Permission>;
+    roles: Array<ClinicRole>;
+    updatedAt: string;
+};
+
+/**
+ * 員工清單單筆回應 DTO（含 E2 唯讀保護旗標 canManage，對齊 API #8）。
+ */
+export type StaffListItemDto = {
+    badgeDisplayHint: string | null;
+    canManage: boolean;
+    createdAt: string;
+    displayName: string;
+    email: string;
+    employeeCode: string | null;
+    hasBoundBadge: boolean;
+    hasPasswordSet: boolean;
+    id: string;
+    isActive: boolean;
+    isClinicOwner: boolean;
+    jobTitle: string | null;
+    mustChangePassword: boolean;
+    overrideCount: number;
+    phone: string | null;
+    roles: Array<ClinicRole>;
+};
+
+/**
+ * 員工清單分頁回應 DTO（API #8）。
+ */
+export type StaffListResponseDto = {
+    items: Array<StaffListItemDto>;
+    page: number;
+    pageSize: number;
+    total: number;
+};
+
+/**
+ * 整批更新預置擴充欄位規則請求 DTO（API #4）。
+ */
+export type UpdateClinicFieldSettingsRequestDto = {
+    items: Array<UpdateFieldSettingItemDto>;
+};
+
+/**
+ * 更新高權限政策開關請求 DTO（API #6）。
+ */
+export type UpdateClinicPoliciesRequestDto = {
+    allowBadgeLogin: boolean;
+    allowPasswordLogin: boolean;
+};
+
+/**
+ * 更新診所基本資料請求 DTO（含診所預設語系單一修改出口，對齊 01_03/D-04）。
+ */
+export type UpdateClinicProfileRequestDto = {
+    address: string;
+    defaultLocale: Locale;
+    institutionCode?: string | null;
+    name: string;
+    phone: string;
+    practiceLicenseNumber?: string | null;
+    responsibleDoctorName?: string | null;
+    specialty?: string | null;
+};
+
+/**
+ * 整批更新單一預置欄位規則請求項目 DTO。
+ */
+export type UpdateFieldSettingItemDto = {
+    fieldKey: string;
+    isRequired?: boolean;
+    isVisible: boolean;
+    requiredRoles?: Array<ClinicRole>;
+    scope: FieldSettingScope;
+};
+
+/**
  * 個人介面語系偏好更新請求 DTO（對齊 D-28）。
  */
 export type UpdateLocaleRequestDto = {
@@ -253,6 +499,22 @@ export type UpdateLocaleRequestDto = {
 export type UpdateLocaleResponseDto = {
     effectiveLocale: Locale;
     preferredLocale: Locale;
+};
+
+/**
+ * 編輯員工資料、角色與個人權限覆寫請求 DTO（對齊 API #11）。
+ */
+export type UpdateStaffRequestDto = {
+    controlledDrugLicenseNumber?: string | null;
+    displayName: string;
+    email: string;
+    employeeCode?: string | null;
+    jobTitle?: string | null;
+    medicalLicenseNumber?: string | null;
+    notes?: string | null;
+    permissionOverrides?: Array<PermissionOverrideDto> | null;
+    phone?: string | null;
+    roles: Array<ClinicRole>;
 };
 
 export type ValidationError = {
@@ -410,6 +672,129 @@ export type GetMeApiV1AuthMeGetResponses = {
 };
 
 export type GetMeApiV1AuthMeGetResponse = GetMeApiV1AuthMeGetResponses[keyof GetMeApiV1AuthMeGetResponses];
+
+export type GetClinicFieldSettingsApiV1ClinicFieldSettingsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/clinic/field-settings';
+};
+
+export type GetClinicFieldSettingsApiV1ClinicFieldSettingsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: ClinicFieldSettingsResponseDto;
+};
+
+export type GetClinicFieldSettingsApiV1ClinicFieldSettingsGetResponse = GetClinicFieldSettingsApiV1ClinicFieldSettingsGetResponses[keyof GetClinicFieldSettingsApiV1ClinicFieldSettingsGetResponses];
+
+export type UpdateClinicFieldSettingsApiV1ClinicFieldSettingsPutData = {
+    body: UpdateClinicFieldSettingsRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/clinic/field-settings';
+};
+
+export type UpdateClinicFieldSettingsApiV1ClinicFieldSettingsPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateClinicFieldSettingsApiV1ClinicFieldSettingsPutError = UpdateClinicFieldSettingsApiV1ClinicFieldSettingsPutErrors[keyof UpdateClinicFieldSettingsApiV1ClinicFieldSettingsPutErrors];
+
+export type UpdateClinicFieldSettingsApiV1ClinicFieldSettingsPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: ClinicFieldSettingsResponseDto;
+};
+
+export type UpdateClinicFieldSettingsApiV1ClinicFieldSettingsPutResponse = UpdateClinicFieldSettingsApiV1ClinicFieldSettingsPutResponses[keyof UpdateClinicFieldSettingsApiV1ClinicFieldSettingsPutResponses];
+
+export type GetClinicPoliciesApiV1ClinicPoliciesGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/clinic/policies';
+};
+
+export type GetClinicPoliciesApiV1ClinicPoliciesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: ClinicPoliciesResponseDto;
+};
+
+export type GetClinicPoliciesApiV1ClinicPoliciesGetResponse = GetClinicPoliciesApiV1ClinicPoliciesGetResponses[keyof GetClinicPoliciesApiV1ClinicPoliciesGetResponses];
+
+export type UpdateClinicPoliciesApiV1ClinicPoliciesPatchData = {
+    body: UpdateClinicPoliciesRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/clinic/policies';
+};
+
+export type UpdateClinicPoliciesApiV1ClinicPoliciesPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateClinicPoliciesApiV1ClinicPoliciesPatchError = UpdateClinicPoliciesApiV1ClinicPoliciesPatchErrors[keyof UpdateClinicPoliciesApiV1ClinicPoliciesPatchErrors];
+
+export type UpdateClinicPoliciesApiV1ClinicPoliciesPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: ClinicPoliciesResponseDto;
+};
+
+export type UpdateClinicPoliciesApiV1ClinicPoliciesPatchResponse = UpdateClinicPoliciesApiV1ClinicPoliciesPatchResponses[keyof UpdateClinicPoliciesApiV1ClinicPoliciesPatchResponses];
+
+export type GetClinicProfileApiV1ClinicProfileGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/clinic/profile';
+};
+
+export type GetClinicProfileApiV1ClinicProfileGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: ClinicProfileResponseDto;
+};
+
+export type GetClinicProfileApiV1ClinicProfileGetResponse = GetClinicProfileApiV1ClinicProfileGetResponses[keyof GetClinicProfileApiV1ClinicProfileGetResponses];
+
+export type UpdateClinicProfileApiV1ClinicProfilePatchData = {
+    body: UpdateClinicProfileRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/clinic/profile';
+};
+
+export type UpdateClinicProfileApiV1ClinicProfilePatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateClinicProfileApiV1ClinicProfilePatchError = UpdateClinicProfileApiV1ClinicProfilePatchErrors[keyof UpdateClinicProfileApiV1ClinicProfilePatchErrors];
+
+export type UpdateClinicProfileApiV1ClinicProfilePatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: ClinicProfileResponseDto;
+};
+
+export type UpdateClinicProfileApiV1ClinicProfilePatchResponse = UpdateClinicProfileApiV1ClinicProfilePatchResponses[keyof UpdateClinicProfileApiV1ClinicProfilePatchResponses];
 
 export type GetHealthStatusData = {
     body?: never;
@@ -578,6 +963,268 @@ export type RescueClinicOwnerApiV1PlatformClinicOwnersUserIdRescuePostResponses 
 };
 
 export type RescueClinicOwnerApiV1PlatformClinicOwnersUserIdRescuePostResponse = RescueClinicOwnerApiV1PlatformClinicOwnersUserIdRescuePostResponses[keyof RescueClinicOwnerApiV1PlatformClinicOwnersUserIdRescuePostResponses];
+
+export type ListStaffApiV1StaffGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        keyword?: string | null;
+        role?: ClinicRole | null;
+        isActive?: boolean | null;
+        hasBoundBadge?: boolean | null;
+        page?: number;
+        pageSize?: number;
+    };
+    url: '/api/v1/staff';
+};
+
+export type ListStaffApiV1StaffGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListStaffApiV1StaffGetError = ListStaffApiV1StaffGetErrors[keyof ListStaffApiV1StaffGetErrors];
+
+export type ListStaffApiV1StaffGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: StaffListResponseDto;
+};
+
+export type ListStaffApiV1StaffGetResponse = ListStaffApiV1StaffGetResponses[keyof ListStaffApiV1StaffGetResponses];
+
+export type CreateStaffApiV1StaffPostData = {
+    body: CreateStaffRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/staff';
+};
+
+export type CreateStaffApiV1StaffPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateStaffApiV1StaffPostError = CreateStaffApiV1StaffPostErrors[keyof CreateStaffApiV1StaffPostErrors];
+
+export type CreateStaffApiV1StaffPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: CreateStaffResponseDto;
+};
+
+export type CreateStaffApiV1StaffPostResponse = CreateStaffApiV1StaffPostResponses[keyof CreateStaffApiV1StaffPostResponses];
+
+export type GetPermissionCatalogApiV1StaffPermissionCatalogGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/staff/permission-catalog';
+};
+
+export type GetPermissionCatalogApiV1StaffPermissionCatalogGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PermissionCatalogResponseDto;
+};
+
+export type GetPermissionCatalogApiV1StaffPermissionCatalogGetResponse = GetPermissionCatalogApiV1StaffPermissionCatalogGetResponses[keyof GetPermissionCatalogApiV1StaffPermissionCatalogGetResponses];
+
+export type GetStaffDetailApiV1StaffUserIdGetData = {
+    body?: never;
+    path: {
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/staff/{user_id}';
+};
+
+export type GetStaffDetailApiV1StaffUserIdGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetStaffDetailApiV1StaffUserIdGetError = GetStaffDetailApiV1StaffUserIdGetErrors[keyof GetStaffDetailApiV1StaffUserIdGetErrors];
+
+export type GetStaffDetailApiV1StaffUserIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: StaffDetailResponseDto;
+};
+
+export type GetStaffDetailApiV1StaffUserIdGetResponse = GetStaffDetailApiV1StaffUserIdGetResponses[keyof GetStaffDetailApiV1StaffUserIdGetResponses];
+
+export type UpdateStaffApiV1StaffUserIdPatchData = {
+    body: UpdateStaffRequestDto;
+    path: {
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/staff/{user_id}';
+};
+
+export type UpdateStaffApiV1StaffUserIdPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateStaffApiV1StaffUserIdPatchError = UpdateStaffApiV1StaffUserIdPatchErrors[keyof UpdateStaffApiV1StaffUserIdPatchErrors];
+
+export type UpdateStaffApiV1StaffUserIdPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: StaffDetailResponseDto;
+};
+
+export type UpdateStaffApiV1StaffUserIdPatchResponse = UpdateStaffApiV1StaffUserIdPatchResponses[keyof UpdateStaffApiV1StaffUserIdPatchResponses];
+
+export type UnbindStaffBadgeApiV1StaffUserIdBadgeDeleteData = {
+    body?: never;
+    path: {
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/staff/{user_id}/badge';
+};
+
+export type UnbindStaffBadgeApiV1StaffUserIdBadgeDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UnbindStaffBadgeApiV1StaffUserIdBadgeDeleteError = UnbindStaffBadgeApiV1StaffUserIdBadgeDeleteErrors[keyof UnbindStaffBadgeApiV1StaffUserIdBadgeDeleteErrors];
+
+export type UnbindStaffBadgeApiV1StaffUserIdBadgeDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    200: StaffDetailResponseDto;
+};
+
+export type UnbindStaffBadgeApiV1StaffUserIdBadgeDeleteResponse = UnbindStaffBadgeApiV1StaffUserIdBadgeDeleteResponses[keyof UnbindStaffBadgeApiV1StaffUserIdBadgeDeleteResponses];
+
+export type BindOrReplaceStaffBadgeApiV1StaffUserIdBadgePutData = {
+    body: BindStaffBadgeRequestDto;
+    path: {
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/staff/{user_id}/badge';
+};
+
+export type BindOrReplaceStaffBadgeApiV1StaffUserIdBadgePutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type BindOrReplaceStaffBadgeApiV1StaffUserIdBadgePutError = BindOrReplaceStaffBadgeApiV1StaffUserIdBadgePutErrors[keyof BindOrReplaceStaffBadgeApiV1StaffUserIdBadgePutErrors];
+
+export type BindOrReplaceStaffBadgeApiV1StaffUserIdBadgePutResponses = {
+    /**
+     * Successful Response
+     */
+    200: StaffDetailResponseDto;
+};
+
+export type BindOrReplaceStaffBadgeApiV1StaffUserIdBadgePutResponse = BindOrReplaceStaffBadgeApiV1StaffUserIdBadgePutResponses[keyof BindOrReplaceStaffBadgeApiV1StaffUserIdBadgePutResponses];
+
+export type DeactivateStaffApiV1StaffUserIdDeactivatePostData = {
+    body?: never;
+    path: {
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/staff/{user_id}/deactivate';
+};
+
+export type DeactivateStaffApiV1StaffUserIdDeactivatePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeactivateStaffApiV1StaffUserIdDeactivatePostError = DeactivateStaffApiV1StaffUserIdDeactivatePostErrors[keyof DeactivateStaffApiV1StaffUserIdDeactivatePostErrors];
+
+export type DeactivateStaffApiV1StaffUserIdDeactivatePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: StaffDetailResponseDto;
+};
+
+export type DeactivateStaffApiV1StaffUserIdDeactivatePostResponse = DeactivateStaffApiV1StaffUserIdDeactivatePostResponses[keyof DeactivateStaffApiV1StaffUserIdDeactivatePostResponses];
+
+export type ReactivateStaffApiV1StaffUserIdReactivatePostData = {
+    body?: never;
+    path: {
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/staff/{user_id}/reactivate';
+};
+
+export type ReactivateStaffApiV1StaffUserIdReactivatePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ReactivateStaffApiV1StaffUserIdReactivatePostError = ReactivateStaffApiV1StaffUserIdReactivatePostErrors[keyof ReactivateStaffApiV1StaffUserIdReactivatePostErrors];
+
+export type ReactivateStaffApiV1StaffUserIdReactivatePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: StaffDetailResponseDto;
+};
+
+export type ReactivateStaffApiV1StaffUserIdReactivatePostResponse = ReactivateStaffApiV1StaffUserIdReactivatePostResponses[keyof ReactivateStaffApiV1StaffUserIdReactivatePostResponses];
+
+export type ResetStaffPasswordApiV1StaffUserIdResetPasswordPostData = {
+    body?: never;
+    path: {
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/staff/{user_id}/reset-password';
+};
+
+export type ResetStaffPasswordApiV1StaffUserIdResetPasswordPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ResetStaffPasswordApiV1StaffUserIdResetPasswordPostError = ResetStaffPasswordApiV1StaffUserIdResetPasswordPostErrors[keyof ResetStaffPasswordApiV1StaffUserIdResetPasswordPostErrors];
+
+export type ResetStaffPasswordApiV1StaffUserIdResetPasswordPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: ResetStaffPasswordResponseDto;
+};
+
+export type ResetStaffPasswordApiV1StaffUserIdResetPasswordPostResponse = ResetStaffPasswordApiV1StaffUserIdResetPasswordPostResponses[keyof ResetStaffPasswordApiV1StaffUserIdResetPasswordPostResponses];
 
 export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});

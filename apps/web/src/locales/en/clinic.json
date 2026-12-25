@@ -1,0 +1,73 @@
+{
+  "page": {
+    "title": "Clinic Settings & Policies",
+    "subtitle": "Manage clinic profile, default language, form field visibility/required rules, and login policies.",
+    "tabProfile": "Clinic Profile",
+    "tabFieldSettings": "Form Field Rules",
+    "tabPolicies": "Security Policies"
+  },
+  "profile": {
+    "title": "Clinic Basic Information",
+    "description": "Four core statutory fields are always required; optional extension fields follow clinic rules.",
+    "readOnlyNotice": "Read-only view. Only a Clinic Owner can edit the clinic profile and default language.",
+    "name": "Clinic Name",
+    "address": "Clinic Address",
+    "phone": "Phone",
+    "defaultLocale": "Clinic Default Language",
+    "responsible_doctor_name": "Responsible Physician",
+    "institution_code": "Medical Institution Code (10 chars)",
+    "institutionCodeHint": "Must be exactly 10 uppercase alphanumeric characters (e.g., 3501010001).",
+    "specialty": "Medical Specialty",
+    "practice_license_number": "Practice License Number",
+    "saveSuccess": "Clinic profile updated and recorded in audit logs."
+  },
+  "fieldSettings": {
+    "title": "Form Field Visibility & Required Rules",
+    "description": "The 7 statutory core fields are permanently visible and required; 10 preset extension fields can be configured below.",
+    "lockedSectionTitle": "Core Locked Fields (Always Visible & Required)",
+    "lockedClinicLabel": "Clinic Core (4)",
+    "lockedStaffLabel": "Staff Core (3)",
+    "clinicSectionTitle": "Clinic Extension Fields (4)",
+    "staffSectionTitle": "Staff Extension Fields (6)",
+    "colField": "Field",
+    "colVisible": "Visible",
+    "colRequired": "Required Rule",
+    "hiddenAutoClearHint": "Hiding a field automatically clears its required rule. Making a field required applies only to new records and future edits.",
+    "alwaysOptionalBadge": "Always Optional (checked at controlled-drug prescribing)",
+    "byRoleLabel": "Required for selected roles:",
+    "saveSuccess": "Field settings updated and recorded in high-sensitivity audit logs.",
+    "lockedFieldNames": {
+      "name": "Clinic Name",
+      "address": "Clinic Address",
+      "phone": "Clinic Phone",
+      "defaultLocale": "Clinic Default Language",
+      "displayName": "Staff Display Name",
+      "email": "Staff Email",
+      "roles": "Staff Roles"
+    },
+    "managedFieldNames": {
+      "responsible_doctor_name": "Responsible Physician",
+      "institution_code": "Medical Institution Code",
+      "specialty": "Medical Specialty",
+      "practice_license_number": "Practice License Number",
+      "medical_license_number": "Medical Practice License No.",
+      "controlled_drug_license_number": "Controlled Substance License No.",
+      "job_title": "Job Title",
+      "employee_code": "Employee Code",
+      "phone": "Phone",
+      "notes": "Notes"
+    }
+  },
+  "policies": {
+    "title": "High-Privilege Security Policies (Clinic Owner Only)",
+    "description": "Configure clinic-wide login methods with E3/E4/E5 anti-lockout guards and transactional serialization.",
+    "metricsActiveOwners": "Active Clinic Owners",
+    "metricsBadgedOwners": "Active Owners with Bound Badge",
+    "allowPasswordLogin": "Allow Email & Password Login",
+    "allowPasswordLoginDesc": "When disabled, general staff cannot use passwords (only a Clinic Owner in a 24h platform rescue window may enter).",
+    "allowBadgeLogin": "Allow Staff Badge Tap Login",
+    "allowBadgeLoginDesc": "When enabled, staff can sign in immediately with a USB badge reader.",
+    "e4Warning": "At least one active Clinic Owner must have a bound staff badge before disabling password login (E4).",
+    "saveSuccess": "Security policies updated and recorded in audit logs."
+  }
+}

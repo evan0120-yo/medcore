@@ -1,3 +1,4 @@
+from datetime import datetime
 from uuid import UUID
 
 from medhub_api.common.dto.base_dto import BaseDto
@@ -12,3 +13,12 @@ class ClinicSummaryDto(BaseDto):
     default_locale: Locale
     allow_password_login: bool
     allow_badge_login: bool
+
+
+class ClinicPolicySnapshotDto(BaseDto):
+    """診所登入政策與最後更新時間快照 DTO（供本模組 UseCase 使用，避免暴露 ORM Model）。"""
+
+    id: UUID
+    allow_password_login: bool
+    allow_badge_login: bool
+    updated_at: datetime

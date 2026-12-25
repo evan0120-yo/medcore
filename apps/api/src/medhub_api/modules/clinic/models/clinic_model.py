@@ -9,7 +9,7 @@ from medhub_api.common.db.base import Base
 
 
 class ClinicModel(Base):
-    """單診所主檔與登入政策開關 ORM Entity（對齊 01_02 開發文件 §資料模型 #1）。"""
+    """單診所主檔與登入政策開關 ORM Entity（對齊 01_02 §資料模型 #1 與 01_03/D-01）。"""
 
     __tablename__ = "clinics"
     __table_args__ = (
@@ -26,6 +26,10 @@ class ClinicModel(Base):
     default_locale: Mapped[str] = mapped_column(
         String(10), nullable=False, server_default=text("'zh-TW'")
     )
+    responsible_doctor_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    institution_code: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    specialty: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    practice_license_number: Mapped[str | None] = mapped_column(String(100), nullable=True)
     allow_password_login: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("true")
     )

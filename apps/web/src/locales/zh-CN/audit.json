@@ -1,7 +1,7 @@
 {
   "page": {
     "title": "安全审计记录（只读）",
-    "subtitle": "不可修改删除的登录、改密、退出与平台开通救援完整轨迹，按角色权限分级显示。",
+    "subtitle": "不可修改删除的登录、改密、诊所政策、员工权限与卡片变更完整轨迹，按角色权限分级显示。",
     "filterEventType": "事件类型",
     "filterAllEvents": "全部事件类型",
     "filterFrom": "开始时间",
@@ -32,6 +32,19 @@
     "LOGOUT": "单设备退出",
     "LOGOUT_ALL_DEVICES": "退出全部设备",
     "PASSWORD_CHANGED": "密码变更",
-    "LOCALE_UPDATED": "个人语言偏好变更"
+    "LOCALE_UPDATED": "个人语言偏好变更",
+    "CLINIC_PROFILE_UPDATED": "诊所基本资料更新",
+    "CLINIC_FIELD_SETTINGS_UPDATED": "后台表单字段规则更新",
+    "CLINIC_POLICY_UPDATED": "诊所高权限政策更新",
+    "STAFF_CREATED": "创建员工账号",
+    "STAFF_UPDATED": "编辑员工资料",
+    "STAFF_ROLES_UPDATED": "调整员工角色",
+    "STAFF_PERMISSIONS_UPDATED": "调整员工个人权限覆盖",
+    "STAFF_DEACTIVATED": "停用员工账号",
+    "STAFF_REACTIVATED": "重新启用员工账号",
+    "STAFF_PASSWORD_RESET": "重置员工临时密码",
+    "STAFF_BADGE_BOUND": "绑定员工卡",
+    "STAFF_BADGE_REPLACED": "换绑员工卡",
+    "STAFF_BADGE_UNBOUND": "挂失／解除员工卡绑定"
   }
 }

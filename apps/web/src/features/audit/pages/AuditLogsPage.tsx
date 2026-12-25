@@ -22,6 +22,19 @@ const AUDIT_EVENT_TYPES: AuditEventType[] = [
   "LOGOUT_ALL_DEVICES",
   "PASSWORD_CHANGED",
   "LOCALE_UPDATED",
+  "CLINIC_PROFILE_UPDATED",
+  "CLINIC_FIELD_SETTINGS_UPDATED",
+  "CLINIC_POLICY_UPDATED",
+  "STAFF_CREATED",
+  "STAFF_UPDATED",
+  "STAFF_ROLES_UPDATED",
+  "STAFF_PERMISSIONS_UPDATED",
+  "STAFF_DEACTIVATED",
+  "STAFF_REACTIVATED",
+  "STAFF_PASSWORD_RESET",
+  "STAFF_BADGE_BOUND",
+  "STAFF_BADGE_REPLACED",
+  "STAFF_BADGE_UNBOUND",
 ];
 
 function toIsoIfPresent(localDateTime: string): string | undefined {
@@ -208,8 +221,14 @@ export function AuditLogsPage() {
                         </Badge>
                       </td>
                       <td className="max-w-xs py-2.5 pr-3 font-mono text-xs text-muted-foreground break-all">
-                        {Object.keys(item.metadata).length > 0
-                          ? JSON.stringify(item.metadata)
+                        {item.beforeData || item.afterData || Object.keys(item.metadata).length > 0
+                          ? JSON.stringify({
+                              ...(item.beforeData ? { before: item.beforeData } : {}),
+                              ...(item.afterData ? { after: item.afterData } : {}),
+                              ...(Object.keys(item.metadata).length > 0
+                                ? { meta: item.metadata }
+                                : {}),
+                            })
                           : "—"}
                       </td>
                       <td className="py-2.5 font-mono text-xs text-muted-foreground">

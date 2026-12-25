@@ -7,8 +7,10 @@ import { DashboardPage } from "@/features/auth/pages/DashboardPage";
 import { ForceChangePasswordPage } from "@/features/auth/pages/ForceChangePasswordPage";
 import { LoginPage } from "@/features/auth/pages/LoginPage";
 import { ProfileSettingsPage } from "@/features/auth/pages/ProfileSettingsPage";
+import { ClinicSettingsPage } from "@/features/clinic/pages/ClinicSettingsPage";
 import { PlatformConsolePage } from "@/features/platform/pages/PlatformConsolePage";
 import { PlatformLoginPage } from "@/features/platform/pages/PlatformLoginPage";
+import { StaffManagementPage } from "@/features/staff/pages/StaffManagementPage";
 import { SystemStatusPage } from "@/features/system/pages/SystemStatusPage";
 
 export const appRouter = createBrowserRouter([
@@ -57,6 +59,38 @@ export const appRouter = createBrowserRouter([
           {
             path: "settings/profile",
             element: <ProfileSettingsPage />,
+          },
+        ],
+      },
+      {
+        element: (
+          <RequireAuth
+            requiredScope="CLINIC"
+            requiredAnyPermissions={[
+              "CLINIC_PROFILE_READ",
+              "CLINIC_PROFILE_MANAGE",
+              "CLINIC_POLICY_MANAGE",
+            ]}
+          />
+        ),
+        children: [
+          {
+            path: "clinic/settings",
+            element: <ClinicSettingsPage />,
+          },
+        ],
+      },
+      {
+        element: (
+          <RequireAuth
+            requiredScope="CLINIC"
+            requiredAnyPermissions={["STAFF_MANAGE_GENERAL", "STAFF_MANAGE_ALL"]}
+          />
+        ),
+        children: [
+          {
+            path: "staff",
+            element: <StaffManagementPage />,
           },
         ],
       },

@@ -129,6 +129,44 @@ export function ProfileSettingsPage() {
         </CardContent>
       </Card>
 
+      {/* 個人基本擴充資料（唯讀對照，對齊 01_03 §本包範圍 #3） */}
+      {user.accountScope === "CLINIC" && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("profile.extendedSection")}</CardTitle>
+            <CardDescription>{t("profile.extendedDesc")}</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <p className="text-xs text-muted-foreground">{t("profile.jobTitle")}</p>
+              <p className="mt-1 text-sm font-medium">{user.jobTitle ?? t("profile.notSet")}</p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">{t("profile.employeeCode")}</p>
+              <p className="mt-1 text-sm font-medium">{user.employeeCode ?? t("profile.notSet")}</p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">{t("profile.phone")}</p>
+              <p className="mt-1 text-sm font-medium">{user.phone ?? t("profile.notSet")}</p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">{t("profile.medicalLicenseNumber")}</p>
+              <p className="mt-1 text-sm font-medium">
+                {user.medicalLicenseNumber ?? t("profile.notSet")}
+              </p>
+            </div>
+            <div className="sm:col-span-2">
+              <p className="text-xs text-muted-foreground">
+                {t("profile.controlledDrugLicenseNumber")}
+              </p>
+              <p className="mt-1 text-sm font-medium">
+                {user.controlledDrugLicenseNumber ?? t("profile.notSet")}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* 個人介面語系偏好 */}
       <Card>
         <CardHeader>

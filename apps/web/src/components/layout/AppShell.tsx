@@ -23,11 +23,25 @@ export function AppShell() {
     });
   };
 
-  const canReadAudit =
+  const isClinicActiveUser =
     user !== null &&
     user !== undefined &&
     !user.mustChangePassword &&
-    user.accountScope === "CLINIC" &&
+    user.accountScope === "CLINIC";
+
+  const canOpenClinicSettings =
+    isClinicActiveUser &&
+    (user.permissions.includes("CLINIC_PROFILE_READ") ||
+      user.permissions.includes("CLINIC_PROFILE_MANAGE") ||
+      user.permissions.includes("CLINIC_POLICY_MANAGE"));
+
+  const canManageStaff =
+    isClinicActiveUser &&
+    (user.permissions.includes("STAFF_MANAGE_GENERAL") ||
+      user.permissions.includes("STAFF_MANAGE_ALL"));
+
+  const canReadAudit =
+    isClinicActiveUser &&
     (user.permissions.includes("AUDIT_READ_ALL") || user.permissions.includes("AUDIT_READ_STAFF"));
 
   const isNavActive = (path: string) => location.pathname === path;
@@ -61,6 +75,30 @@ export function AppShell() {
                     >
                       {t("nav.dashboard")}
                     </Link>
+                    {canOpenClinicSettings && (
+                      <Link
+                        to="/clinic/settings"
+                        className={`rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors ${
+                          isNavActive("/clinic/settings")
+                            ? "bg-secondary text-foreground"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {t("nav.clinicSettings")}
+                      </Link>
+                    )}
+                    {canManageStaff && (
+                      <Link
+                        to="/staff"
+                        className={`rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors ${
+                          isNavActive("/staff")
+                            ? "bg-secondary text-foreground"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {t("nav.staffManagement")}
+                      </Link>
+                    )}
                     <Link
                       to="/settings/profile"
                       className={`rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors ${

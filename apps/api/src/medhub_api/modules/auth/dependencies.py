@@ -1,9 +1,7 @@
 from typing import Annotated, cast
 
 from fastapi import Depends, Request
-from redis.asyncio import Redis
 
-from medhub_api.common.config import Settings
 from medhub_api.common.db.unit_of_work import UnitOfWork
 from medhub_api.common.security.credential_hasher import CredentialHasher
 from medhub_api.common.security.password_hasher import PasswordHasher
@@ -11,13 +9,20 @@ from medhub_api.modules.audit.dependencies import get_write_audit_log_use_case
 from medhub_api.modules.audit.use_cases.commands.write_audit_log_use_case import (
     WriteAuditLogUseCase,
 )
-from medhub_api.modules.auth.repositories.redis_session_repository import RedisSessionRepository
 from medhub_api.modules.auth.services.commands.session_command_service import SessionCommandService
-from medhub_api.modules.auth.services.queries.session_query_service import SessionQueryService
+from medhub_api.modules.auth.session_dependencies import (
+    get_auth_settings,
+    get_create_session_use_case,
+    get_credential_hasher,
+    get_password_hasher,
+    get_redis_session_repository,
+    get_revoke_all_user_sessions_use_case,
+    get_session_command_service,
+    get_session_query_service,
+)
 from medhub_api.modules.auth.use_cases.commands.change_own_password_use_case import (
     ChangeOwnPasswordUseCase,
 )
-from medhub_api.modules.auth.use_cases.commands.create_session_use_case import CreateSessionUseCase
 from medhub_api.modules.auth.use_cases.commands.login_with_badge_use_case import (
     LoginWithBadgeUseCase,
 )
@@ -55,58 +60,28 @@ from medhub_api.modules.staff.use_cases.commands.update_user_password_use_case i
     UpdateUserPasswordUseCase,
 )
 
-
-def get_auth_settings(request: Request) -> Settings:
-    return cast(Settings, request.app.state.settings)
+__all__ = [
+    "get_auth_settings",
+    "get_change_own_password_use_case",
+    "get_create_session_use_case",
+    "get_credential_hasher",
+    "get_current_user_profile_query_use_case",
+    "get_login_options_query_use_case",
+    "get_login_with_badge_use_case",
+    "get_login_with_password_use_case",
+    "get_logout_all_devices_use_case",
+    "get_logout_use_case",
+    "get_password_hasher",
+    "get_redis_session_repository",
+    "get_revoke_all_user_sessions_use_case",
+    "get_session_command_service",
+    "get_session_query_service",
+    "get_update_own_locale_use_case",
+]
 
 
 def _get_uow(request: Request) -> UnitOfWork:
     return cast(UnitOfWork, request.app.state.uow)
-
-
-def _get_redis(request: Request) -> Redis:
-    return cast(Redis, request.app.state.redis)
-
-
-def get_password_hasher() -> PasswordHasher:
-    return PasswordHasher()
-
-
-def get_credential_hasher(
-    settings: Annotated[Settings, Depends(get_auth_settings)],
-) -> CredentialHasher:
-    return CredentialHasher(secret=settings.credential_hash_secret)
-
-
-def get_redis_session_repository(
-    redis_client: Annotated[Redis, Depends(_get_redis)],
-) -> RedisSessionRepository:
-    return RedisSessionRepository(redis_client=redis_client)
-
-
-def get_session_query_service(
-    session_repository: Annotated[RedisSessionRepository, Depends(get_redis_session_repository)],
-) -> SessionQueryService:
-    return SessionQueryService(session_repository=session_repository)
-
-
-def get_session_command_service(
-    settings: Annotated[Settings, Depends(get_auth_settings)],
-    session_repository: Annotated[RedisSessionRepository, Depends(get_redis_session_repository)],
-) -> SessionCommandService:
-    return SessionCommandService(settings=settings, session_repository=session_repository)
-
-
-def get_create_session_use_case(
-    session_command_service: Annotated[SessionCommandService, Depends(get_session_command_service)],
-) -> CreateSessionUseCase:
-    return CreateSessionUseCase(session_command_service=session_command_service)
-
-
-def get_revoke_all_user_sessions_use_case(
-    session_command_service: Annotated[SessionCommandService, Depends(get_session_command_service)],
-) -> RevokeAllUserSessionsUseCase:
-    return RevokeAllUserSessionsUseCase(session_command_service=session_command_service)
 
 
 def get_login_options_query_use_case(

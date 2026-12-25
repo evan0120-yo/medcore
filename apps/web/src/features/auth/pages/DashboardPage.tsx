@@ -1,4 +1,4 @@
-import { ArrowRight, ShieldCheck, UserCog } from "lucide-react";
+import { ArrowRight, Building2, ShieldCheck, UserCog, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
@@ -15,6 +15,15 @@ export function DashboardPage() {
   if (!user) {
     return null;
   }
+
+  const canOpenClinicSettings =
+    user.permissions.includes("CLINIC_PROFILE_READ") ||
+    user.permissions.includes("CLINIC_PROFILE_MANAGE") ||
+    user.permissions.includes("CLINIC_POLICY_MANAGE");
+
+  const canManageStaff =
+    user.permissions.includes("STAFF_MANAGE_GENERAL") ||
+    user.permissions.includes("STAFF_MANAGE_ALL");
 
   const canReadAudit =
     user.permissions.includes("AUDIT_READ_ALL") || user.permissions.includes("AUDIT_READ_STAFF");
@@ -67,6 +76,46 @@ export function DashboardPage() {
       <div className="space-y-3">
         <h2 className="text-base font-semibold">{t("dashboard.quickLinksTitle")}</h2>
         <div className="grid gap-4 sm:grid-cols-2">
+          {canOpenClinicSettings && (
+            <Card>
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <Building2 className="h-5 w-5 text-primary" aria-hidden="true" />
+                  <CardTitle>{t("dashboard.clinicCardTitle")}</CardTitle>
+                </div>
+                <CardDescription>{t("dashboard.clinicCardDesc")}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Link to="/clinic/settings">
+                  <Button variant="outline" size="sm">
+                    {t("dashboard.openAction")}
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+          )}
+
+          {canManageStaff && (
+            <Card>
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <Users className="h-5 w-5 text-primary" aria-hidden="true" />
+                  <CardTitle>{t("dashboard.staffCardTitle")}</CardTitle>
+                </div>
+                <CardDescription>{t("dashboard.staffCardDesc")}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Link to="/staff">
+                  <Button variant="outline" size="sm">
+                    {t("dashboard.openAction")}
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+          )}
+
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">

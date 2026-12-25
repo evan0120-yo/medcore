@@ -1,7 +1,7 @@
 {
   "page": {
     "title": "Security Audit Logs",
-    "subtitle": "Read-only, tamper-evident trail of authentication, password changes, and platform actions.",
+    "subtitle": "Read-only, tamper-evident trail of authentication, clinic policies, staff permissions, and badge events.",
     "filterEventType": "Event Type",
     "filterAllEvents": "All Event Types",
     "filterFrom": "From",
@@ -12,7 +12,7 @@
     "tableEvent": "Event",
     "tableActor": "Actor",
     "tableScope": "Scope",
-    "tableDetails": "Metadata",
+    "tableDetails": "Details",
     "tableTraceId": "Trace ID",
     "empty": "No audit logs match the current filters.",
     "totalCount": "Total {{total}} records (Page {{page}} / {{totalPages}})",
@@ -32,6 +32,19 @@
     "LOGOUT": "Sign Out",
     "LOGOUT_ALL_DEVICES": "Sign Out All Devices",
     "PASSWORD_CHANGED": "Password Changed",
-    "LOCALE_UPDATED": "Language Preference Updated"
+    "LOCALE_UPDATED": "Language Preference Updated",
+    "CLINIC_PROFILE_UPDATED": "Clinic Profile Updated",
+    "CLINIC_FIELD_SETTINGS_UPDATED": "Field Settings Updated",
+    "CLINIC_POLICY_UPDATED": "Clinic Security Policy Updated",
+    "STAFF_CREATED": "Staff Account Created",
+    "STAFF_UPDATED": "Staff Profile Updated",
+    "STAFF_ROLES_UPDATED": "Staff Roles Updated",
+    "STAFF_PERMISSIONS_UPDATED": "Staff Permission Overrides Updated",
+    "STAFF_DEACTIVATED": "Staff Account Deactivated",
+    "STAFF_REACTIVATED": "Staff Account Reactivated",
+    "STAFF_PASSWORD_RESET": "Staff Temporary Password Reset",
+    "STAFF_BADGE_BOUND": "Staff Badge Bound",
+    "STAFF_BADGE_REPLACED": "Staff Badge Replaced",
+    "STAFF_BADGE_UNBOUND": "Staff Badge Unbound"
   }
 }

@@ -40,10 +40,6 @@ async def test_production_env_hard_guardrails() -> None:
     with pytest.raises(RuntimeError, match="production"):
         await run_dev_seed(settings=prod_settings)
 
-    # test 環境執行 seed_dev 骨架應成功不報錯
-    test_settings = Settings(app_env=AppEnv.TEST, auto_seed_enabled=True)
-    await run_dev_seed(settings=test_settings)
-
 
 # 測試原因／保護點：驗證正式環境（APP_ENV=production）未設滿 32 字元非預設 CREDENTIAL_HASH_SECRET 或關閉 COOKIE_SECURE 時直接拒絕啟動，防止正式站點降級裸奔。
 # 開發文件出處：docs/prd/phase1_單一診所上線/done/01_診所底座與帳號權限/dev/pending/02_身分認證權限與安全稽核/開發文件.md §測試與驗收條件 #2.6

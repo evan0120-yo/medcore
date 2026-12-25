@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -21,6 +22,14 @@ class ClinicRepository:
         result = await session.execute(stmt)
         return result.scalar_one_or_none()
 
+    async def get_by_id_for_update(
+        self, session: AsyncSession, clinic_id: UUID
+    ) -> ClinicModel | None:
+        """以 PostgreSQL SELECT ... FOR UPDATE 取得診所主檔排他行鎖（對齊 01_03/D-06）。"""
+        stmt = select(ClinicModel).where(ClinicModel.id == clinic_id).with_for_update()
+        result = await session.execute(stmt)
+        return result.scalar_one_or_none()
+
     async def create(
         self,
         session: AsyncSession,
@@ -29,6 +38,10 @@ class ClinicRepository:
         default_locale: str,
         address: str = "",
         phone: str = "",
+        responsible_doctor_name: str | None = None,
+        institution_code: str | None = None,
+        specialty: str | None = None,
+        practice_license_number: str | None = None,
         allow_password_login: bool = True,
         allow_badge_login: bool = True,
     ) -> ClinicModel:
@@ -38,9 +51,55 @@ class ClinicRepository:
             address=address,
             phone=phone,
             default_locale=default_locale,
+            responsible_doctor_name=responsible_doctor_name,
+            institution_code=institution_code,
+            specialty=specialty,
+            practice_license_number=practice_license_number,
             allow_password_login=allow_password_login,
             allow_badge_login=allow_badge_login,
         )
         session.add(clinic)
+        await session.flush()
+        return clinic
+
+    async def update_profile(
+        self,
+        session: AsyncSession,
+        *,
+        clinic: ClinicModel,
+        name: str,
+        address: str,
+        phone: str,
+        default_locale: str,
+        responsible_doctor_name: str | None,
+        institution_code: str | None,
+        specialty: str | None,
+        practice_license_number: str | None,
+    ) -> ClinicModel:
+        """更新診所基本資料與預置擴充欄位（含診所預設語系）。"""
+        clinic.name = name
+        clinic.address = address
+        clinic.phone = phone
+        clinic.default_locale = default_locale
+        clinic.responsible_doctor_name = responsible_doctor_name
+        clinic.institution_code = institution_code
+        clinic.specialty = specialty
+        clinic.practice_license_number = practice_license_number
+        clinic.updated_at = datetime.now(UTC)
+        await session.flush()
+        return clinic
+
+    async def update_policies(
+        self,
+        session: AsyncSession,
+        *,
+        clinic: ClinicModel,
+        allow_password_login: bool,
+        allow_badge_login: bool,
+    ) -> ClinicModel:
+        """更新診所登入政策開關。"""
+        clinic.allow_password_login = allow_password_login
+        clinic.allow_badge_login = allow_badge_login
+        clinic.updated_at = datetime.now(UTC)
         await session.flush()
         return clinic

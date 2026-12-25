@@ -16,13 +16,13 @@ function collectLeafKeys(obj: Record<string, unknown>, prefix = ""): string[] {
 }
 
 describe("三語系鍵值完整對齊驗證", () => {
-  // 測試原因／保護點：防止 en / zh-TW / zh-CN 各模組 namespace（common/auth/platform/audit）語系檔發生漏翻或鍵值結構漂移，確保三語系切換零缺字。
-  // 開發文件出處：docs/prd/phase1_單一診所上線/done/01_診所底座與帳號權限/dev/pending/02_身分認證權限與安全稽核/開發文件.md §測試與驗收條件 #3.1
-  it("所有支援語系之各 namespace（common/auth/platform/audit）鍵值集合必須 100% 一致", () => {
+  // 測試原因／保護點：防止 en / zh-TW / zh-CN 各模組 namespace（common/auth/platform/audit/clinic/staff）語系檔發生漏翻或鍵值結構漂移，確保三語系切換零缺字。
+  // 開發文件出處：docs/prd/phase1_單一診所上線/done/01_診所底座與帳號權限/dev/pending/03_診所設定權限微調與員工管理/開發文件.md §測試與驗收條件 #3
+  it("所有支援語系之各 namespace（common/auth/platform/audit/clinic/staff）鍵值集合必須 100% 一致", () => {
     const baseLocale = SUPPORTED_LOCALES[0];
     const baseNamespaces = Object.keys(i18nResources[baseLocale]).sort();
 
-    expect(baseNamespaces).toEqual(["audit", "auth", "common", "platform"]);
+    expect(baseNamespaces).toEqual(["audit", "auth", "clinic", "common", "platform", "staff"]);
 
     for (const locale of SUPPORTED_LOCALES) {
       const currentNamespaces = Object.keys(i18nResources[locale]).sort();
