@@ -26,7 +26,7 @@ description: 當使用者要求檢視、討論、修正 dev/failed/ 裡的失敗
    - 該包的 `失敗報告.md`
    - 該包的 `開發文件.md` 與 `決策紀錄.md`
    - 所屬的定案 PRD（`docs/prd/<大Phase目錄>/done/<PRD目錄>/<PRD檔>.md`）
-   - 若失敗分支 `feat/<任務鍵>` 仍存在，用 `git diff main...feat/<任務鍵>`（或檢視該 worktree）了解實作卡關的實際現場。
+   - 若失敗分支 `feat/<任務鍵>` 仍存在，用 `git diff main...feat/<任務鍵>`（或檢視該分支保留之未提交現場）了解實作卡關的實際現場。
 2. 主動整理根因分析，並依 `AGENTS.md` 規則：**提出你的修正建議與建議原因**，跟使用者一起決定要怎麼改：
    - 是「開發文件細節不清／有矛盾」？
    - 是「需要回頭調整 PRD 需求或業務規則」？
@@ -42,7 +42,7 @@ description: 當使用者要求檢視、討論、修正 dev/failed/ 裡的失敗
 ### 4. 重新放回 `pending` 池（僅在使用者明確確認「好了 / 重新丟入 pending 池」後執行）
 1. 先執行 `git pull origin main`。
 2. 移除該包內舊的 `失敗報告.md`（避免下次開發誤讀為最新失敗；歷史原因已保存於 `決策紀錄.md` 與 Git 紀錄）。
-3. 若舊的失敗 worktree（`../medhub-wt-<任務鍵>`）與失敗分支（`feat/<任務鍵>`）仍存在，先詢問或依使用者確認後清理（`git worktree remove` + `git branch -D feat/<任務鍵>`），避免下次 `coding-loop` 開同名分支撞車。
+3. 若舊的失敗分支（`feat/<任務鍵>`）仍存在，先詢問或依使用者確認後清理（`git branch -D feat/<任務鍵>`），避免下次 `coding-loop` 開同名分支撞車。
 4. 將任務包移回 `pending` 池：
    - `git mv <dev/failed/任務資料夾> <dev/pending/任務資料夾>`
 5. **主動檢查下游連帶失敗包**：

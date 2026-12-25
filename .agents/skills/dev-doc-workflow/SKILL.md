@@ -29,7 +29,7 @@ docs/prd/<大Phase目錄>/done/<PRD編號>_<PRD名>/dev/
 ```
 
 - 開發編號在該 PRD 底下從 `01`、`02`... 遞增；取號前掃描該 PRD 的 `dev/{draft,pending,done,failed}/` 找最大號 `+1`。
-- 任務全域唯一鍵為 `<PRD編號>_<開發編號>`（例如 `01_01`、`01_02`），用於前置依賴參照與 `docs/locks/` 搶鎖。
+- 任務全域唯一鍵為 `<PRD編號>_<開發編號>`（例如 `01_01`、`01_02`），用於前置依賴參照與功能分支命名（`feat/<任務鍵>`）。
 
 ## 核心雙文件原則
 
@@ -55,7 +55,7 @@ docs/prd/<大Phase目錄>/done/<PRD編號>_<PRD名>/dev/
 ### A. 進入討論或查詢狀態（每次必先列清單）
 1. 執行 `git pull origin main`（若有 remote）。
 2. 定位目標 PRD（於 `docs/prd/phase*/done/`）。
-3. 掃描該 PRD 的 `dev/{draft,pending,done,failed}/` 與 `docs/locks/`，**主動完整列出目前所有狀態的開發文件**（含是否正被鎖檔佔用中），讓使用者一眼掌握進度。
+3. 掃描該 PRD 的 `dev/{draft,pending,done,failed}/`，**主動完整列出目前所有狀態的開發文件**，讓使用者一眼掌握進度。
 
 ### B. 討論與撰寫草稿
 1. 完整閱讀對應的定案 PRD、`docs/references/技術棧與環境規範.md`、`docs/references/CodingStyle規範.md`、`docs/references/決策審查與品質監控理念.md` 與既有的相關程式碼／開發文件；準備寫入 `決策紀錄.md` 時**先強制讀取 `.agents/skills/decision-record/SKILL.md`**。
