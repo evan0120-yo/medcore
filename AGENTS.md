@@ -9,7 +9,7 @@
 ## 語言與溝通原則
 - 除專有名詞、程式碼識別字、檔名、路徑、API 名稱與技術關鍵字外，對話與產出文件一律使用**繁體中文**。
 - 除非使用者明確觸發開發流水線，否則在日常討論 PRD、開發文件或檢討失敗任務時，**絕對不要主動寫程式碼或執行 `run-pipeline` / `coding-loop`**。
-- 專案藍圖位於 [PROJECT_PLAN.md](./PROJECT_PLAN.md)；技術棧與全 Docker 環境規範位於 [docs/references/技術棧與環境規範.md](./docs/references/技術棧與環境規範.md)；程式碼風格與分層架構規範位於 [docs/references/CodingStyle規範.md](./docs/references/CodingStyle規範.md)；決策紀錄與 AI 品質監控（高速記憶 Note、掌握 AI 技術決策、防幻覺／降智照妖鏡）理念位於 [docs/references/決策審查與品質監控理念.md](./docs/references/決策審查與品質監控理念.md)；互動探索 HTML 審查規格位於 [docs/references/互動探索HTML製作規格.md](./docs/references/互動探索HTML製作規格.md)（嚴禁將任何**外部參考** `.html` 檔放入本專案或推送至 Git；僅允許本專案透過 `review-html` Skill 正式產出的 `Review.html` 與 `專案API現況.html` 納入 Git，並由 `.gitattributes` 自動摺疊 diff）。
+- 專案藍圖位於 [PROJECT_PLAN.md](./PROJECT_PLAN.md)；臨床設計哲學與責任邊界（真實醫療現場現況與院方高權限後台控制權設計初衷）位於 [docs/references/臨床設計哲學與責任邊界.md](./docs/references/臨床設計哲學與責任邊界.md)；技術棧與全 Docker 環境規範位於 [docs/references/技術棧與環境規範.md](./docs/references/技術棧與環境規範.md)；程式碼風格與分層架構規範位於 [docs/references/CodingStyle規範.md](./docs/references/CodingStyle規範.md)；決策紀錄與 AI 品質監控（高速記憶 Note、掌握 AI 技術決策、防幻覺／降智照妖鏡）理念位於 [docs/references/決策審查與品質監控理念.md](./docs/references/決策審查與品質監控理念.md)；互動探索 HTML 審查規格位於 [docs/references/互動探索HTML製作規格.md](./docs/references/互動探索HTML製作規格.md)（嚴禁將任何**外部參考** `.html` 檔放入本專案或推送至 Git；僅允許本專案透過 `review-html` Skill 正式產出的 `Review.html` 與 `專案API現況.html` 納入 Git，並由 `.gitattributes` 自動摺疊 diff）。
 
 ## 目錄與狀態泳道結構（不可刪除各泳道內 `.gitkeep`）
 
