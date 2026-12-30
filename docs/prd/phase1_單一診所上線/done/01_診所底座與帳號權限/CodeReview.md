@@ -18,7 +18,7 @@
   - **相對設計基準樹有無改動**：`微幅結構入口對齊（1 處，業務行為零變更）`
     - **API `10｜POST /api/v1/platform/auth/login`**：建立平台 Session 步驟原設計基準樹標示 `[共用: SessionCommandService]` → 實作對齊 `開發文件.md` 跨 Boundary 寫入鐵律（§架構與模組設計 #2）與 `import-linter` 硬契約（禁止 `platform` 直接匯入 `auth.services.commands`），改經薄封裝 `[共用: CreateSessionUseCase]` 轉呼 `SessionCommandService`，業務邏輯、Redis Key 與回傳契約 100% 一致。其餘 12 支 API 與 Migration `0002` Schema 變更樹皆 100% 依設計基準樹原樣實作。
   - **開發文件.md / 決策紀錄.md 是否於實作期異動**：否（零異動）
-  - **未審核決策**：無（`01_02/D-01` ～ `01_02/D-31` 共 **31/31 條皆為 `✅ 已審核`**）
+  - **未審核決策**：無（`01_02/D-01` ～ `01_02/D-32` 共 **32/32 條皆為 `✅ 已審核`**）
 - **`01_03`（✅ 已實作核實並合併歸檔）**：
   - **相對設計基準樹有無改動**：`微幅併發上鎖時機加嚴對齊（1 處，業務行為與 API 契約零變更）`
     - **API `25｜PATCH /api/v1/staff/{userId}`、`26｜POST /api/v1/staff/{userId}/deactivate`、`30｜DELETE /api/v1/staff/{userId}/badge`**：
@@ -28,12 +28,14 @@
     - 其餘全部項目（API `03`/`04`/`05`/`08` Hybrid RBAC 連動與個人擴充欄位、新增 API `15`～`24`、`27`～`29`、以及 Migration `0003` Schema 變更樹）皆 **100% 依原定設計基準樹實作**；另為維持 `import-linter` 24/24 零循環依賴，於 `modules/auth/` 抽出零跨模組依賴之 `session_dependencies.py` 與 `ClinicPolicySnapshotDto` 作為模組內部 DI／DTO 邊界（不影響任何邏輯樹步驟與 API 契約）。
   - **開發文件.md 是否於實作期異動**：否（零異動）
   - **決策紀錄.md 是否於實作期異動**：否（零異動）
-  - **未審核決策**：無（`01_03/D-01` ～ `01_03/D-15` 共 **15/15 條皆為 `✅ 已審核`**；整份 PRD `01` 累計 70/70 條決策全數已審核）
-- **⚠️ 實作核實「缺少依據」透明體檢（2026-12-30 全量逐行覆蓋盤點，共 4 大類 32 處／涵蓋 16 支 API，待後續補討論寫入決策紀錄；`[Controller]` 層全面免掛技術決策依據與缺口標記、僅保留對應 PRD 依據，40 行 `[Controller]` 均不計入缺依據）**：
-  1. **改密輪換 Session 時 `auth_method` 解析失敗靜默降級為 `PASSWORD`**（API `08`，共 1 處）：未討論解析異常處置與 E6 救援改密後是否清除 `used_rescue_channel`。
-  2. **UseCase 層重複防衛性檢查 `auth_context.clinic_id is None → 403`**（API `15`～`20`、`22`～`30`，共 15 處）：未討論應於 Guard 層輸出收窄型別 `ClinicAuthContext` 或各 UseCase 重複攔截。
-  3. **查無本診所／跨診所／PLATFORM 目標 ID 時統一回 `404 RESOURCE_NOT_FOUND`**（API `15`、`16`、`20`、`23`～`30`，共 11 處）：未明文決定隱藏存在性統一回 `404`（而非 `403`）。
-  4. **員工狀態機嚴格 `400` 阻擋（`STAFF_ALREADY_INACTIVE`、`STAFF_ALREADY_ACTIVE`、`STAFF_INACTIVE`、`BADGE_NOT_BOUND`）**（API `26`～`30`，共 5 處）：僅列於 `01_03/開發文件.md`，未於 PRD 01 或決策紀錄討論嚴格 `400` 與冪等／允許預操作取捨。
+  - **未審核決策**：無（`01_03/D-01` ～ `01_03/D-18` 共 **18/18 條皆為 `✅ 已審核`**；整份 PRD `01` 累計 **74/74 條決策全數已審核**）
+- **✅ 實作核實「缺少依據」透明體檢（2026-12-30 全數補審清零：0 處 `⚠️ 缺少依據`）**：
+  - `[Controller]` 層依規範免掛技術決策依據與缺口標記（40 行 `[Controller]` 均保留對應之 27 處 PRD 依據，不計入缺依據）。
+  - 其餘 4 大類共 32 處非 `[Controller]` 節點已全數完成逐批補審並正式納入已審核決策：
+    1. **`01_02/D-32`**（API `08`，1 處）：改密輪換 Session 延續 E6 救援通道旗標，並於跨層轉型異常時以帳密登入保底 `auth_method`。
+    2. **`01_03/D-16`**（API `15`～`20`、`22`～`30`，15 處）：診所 UseCase 入口統一執行 `clinic_id` 非空防衛性檢查（缺漏拋 `403`）。
+    3. **`01_03/D-17`**（API `15`、`16`、`20`、`23`～`30`，11 處）：租戶範圍內查無本診所、跨診所或平台目標 ID 一律回 `404` 隱藏存在性。
+    4. **`01_03/D-18`**（API `26`～`30`，5 處）：員工帳號與員工卡生命週期操作採嚴格狀態機 `400` 前置阻擋。
 
 ---
 
@@ -111,7 +113,7 @@
 
 ## 3. 各 API／主流程完整階層邏輯樹
 
-> 嚴格遵守 `code-review` Skill 呼叫堆疊連續性（`1 Middleware/Guard/Controller → 2 單一主 UseCase → 3 緊貼呼叫點之 Domain Service`，不展開 Repository）與無跳行區塊覆蓋，全 30 支 API 合計 **313 個執行節點**（其中 `40` 個 `[Controller]` 節點依規範免掛技術決策依據與缺口標記並保留 PRD 依據，非 `[Controller]` 節點中 **32 處**誠實標示 `⚠️ 缺少依據`），與 `Review.html` 100% 同步。
+> 嚴格遵守 `code-review` Skill 呼叫堆疊連續性（`1 Middleware/Guard/Controller → 2 單一主 UseCase → 3 緊貼呼叫點之 Domain Service`，不展開 Repository）與無跳行區塊覆蓋，全 30 支 API 合計 **313 個執行節點**（其中 `40` 個 `[Controller]` 節點依規範免掛技術決策依據與缺口標記並保留 PRD 依據，非 `[Controller]` 節點全數 **273/273 具已審核依據、0 處 `⚠️ 缺少依據`**），與 `Review.html` 100% 同步。
 
 ### 01｜GET /api/v1/health — 系統健康檢查（🟢 新增｜✅ `01_01` 實作核實）
 - **操作位置**：首頁 `/`（`01_02` 起移至 `/system-status`）系統就緒頁（`apps/web/src/features/system/pages/SystemStatusPage.tsx`）或 Docker Healthcheck／外部探測
@@ -250,7 +252,7 @@
 - **真實入口**：`POST /api/v1/me/change-password`（`modules/auth/controllers/profile_controller.py` → `change_own_password_use_case.py` → `UpdateUserPasswordUseCase` / `WriteAuditLogUseCase` / `RevokeAllUserSessionsUseCase` / `SessionCommandService`）
 - **輸入／回傳摘要**：`{ currentPassword, newPassword }`；成功回 `200` + `CurrentUserResponseDto` 並以 `Set-Cookie` 寫入輪換後全新 Session；規則不符回 `400`（`PASSWORD_TOO_SHORT` / `PASSWORD_NOT_SET` / `CURRENT_PASSWORD_INCORRECT` / `PASSWORD_SAME_AS_TEMPORARY`）。
 - **快取／外部副作用**：單一 PostgreSQL Transaction 更新密碼雜湊、清除 `must_change_password` 並寫入 `PASSWORD_CHANGED` 稽核；提交後撤銷所有舊裝置 Redis Session 並立即為目前裝置頒發全新 Session。
-- **統計與依據**：執行節點 `16` 個｜⚠️ 缺少依據 1 處
+- **統計與依據**：執行節點 `16` 個｜✅ 全數有依據且已審核
 
 ```text
 操作位置：/force-change-password 或 /settings/profile「修改密碼」送出
@@ -266,7 +268,7 @@
 │  ├─ 🟢 新增｜[UseCase] 開啟單一 UnitOfWork 交易：更新 password_hash 與 must_change_password=False（UpdateUserPasswordUseCase） (change_own_password_use_case.py:L113–126) [01_02/D-27][01_01/D-12] [PRD 01 §4.3]
 │  ├─ 🟣 複用｜[UseCase] 同交易寫入 PASSWORD_CHANGED 稽核（標註 wasForcedFirstLogin） (change_own_password_use_case.py:L127–141) [共用: WriteAuditLogUseCase] [01_02/D-27] [PRD 01 §4.6]
 │  ├─ 🟣 複用｜[UseCase] 交易提交後執行 Session 輪換：撤銷所有舊裝置 Redis Session（防 Session Fixation） (change_own_password_use_case.py:L144) [共用: RevokeAllUserSessionsUseCase] [01_02/D-13][01_02/D-24]
-│  ├─ 🟢 新增｜[UseCase] 取值：解析原 Session 之 auth_method（若 ValueError 靜默降級為 AuthMethod.PASSWORD，並延續原 used_rescue_channel） (change_own_password_use_case.py:L145–148) ⚠️ 缺少依據
+│  ├─ 🟢 新增｜[UseCase] 取值：解析原 Session 之 auth_method（若 ValueError 靜默降級為 AuthMethod.PASSWORD，並延續原 used_rescue_channel） (change_own_password_use_case.py:L145–148) [01_02/D-32]
 │  ├─ 🟣 複用｜[UseCase] 立即為目前裝置建立全新 session_id 並註冊 user_sessions 集合 (change_own_password_use_case.py:L149–155) [共用: SessionCommandService] [01_02/D-13][01_02/D-03]
 │  └─ 🟢 新增｜[UseCase] 重算 Hybrid RBAC 權限並組裝更新後之 CurrentUserResponseDto 與新 session_id 回傳 Controller (change_own_password_use_case.py:L158–177) [01_03/D-07][01_03/D-01]
 └─ 🟢 新增｜[Controller] 以 Set-Cookie 寫入輪換後全新 HttpOnly Session 並回傳 200 CurrentUserResponseDto（camelCase） (profile_controller.py:L54–55)
@@ -395,17 +397,17 @@
 - **真實入口**：`GET /api/v1/clinic/profile`（`modules/clinic/controllers/clinic_controller.py` → `get_clinic_profile_query_use_case.py` → `ClinicQueryService`）
 - **輸入／回傳摘要**：無請求參數；回傳 `200 ClinicProfileResponseDto`（核心 4 欄＋4 預置擴充欄＋診所端 4 欄顯示／必填規則）。
 - **快取／外部副作用**：唯讀查詢 PostgreSQL，無寫入副作用。
-- **統計與依據**：執行節點 `9` 個｜⚠️ 缺少依據 2 處
+- **統計與依據**：執行節點 `9` 個｜✅ 全數有依據且已審核
 
 ```text
 操作位置：診所負責人或管理員開啟 /clinic/settings（Tab 1 診所基本資料）
 ├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id (trace_id.py:L48–66) [共用: TraceIdMiddleware] [01_01/D-03]
 ├─ 🟣 複用｜[Guard] 取值驗證：認證與權限守門（CLINIC_PROFILE_READ，含 E12 強制改密擋門） (guards.py:L101–120) [共用: require_permissions] [01_02/D-06][01_02/D-14] [PRD 01 §2]
 └─ 🟢 新增｜[Controller] GET /api/v1/clinic/profile [clinic]（轉交 GetClinicProfileQueryUseCase） (clinic_controller.py:L52–64) [PRD 01 §4.1 B]
-   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (get_clinic_profile_query_use_case.py:L16–21) ⚠️ 缺少依據
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (get_clinic_profile_query_use_case.py:L16–21) [01_03/D-16]
    └─ 🟢 新增｜[UseCase] 取值：呼叫 ClinicQueryService.get_clinic_profile 取得診所主檔與診所端 4 欄規則 (get_clinic_profile_query_use_case.py:L22) [01_03/D-01] [PRD 01 §4.1 B]
       ├─ 🟢 新增｜[Service] 取值：依 clinic_id 讀取本診所主檔（含預設語系與 4 項預置擴充欄位） (clinic_query_service.py:L218) [01_03/D-01] [PRD 01 §4.1 B]
-      ├─ 🟢 新增｜[Service] 驗證：若查無本診所主檔拋 404 RESOURCE_NOT_FOUND (clinic_query_service.py:L219–224) ⚠️ 缺少依據
+      ├─ 🟢 新增｜[Service] 驗證：若查無本診所主檔拋 404 RESOURCE_NOT_FOUND (clinic_query_service.py:L219–224) [01_03/D-17]
       ├─ 🟣 複用｜[Service] 取值：查詢診所端欄位規則（scope=CLINIC，缺漏補預設全顯示選填） (clinic_query_service.py:L225–228) [共用: ClinicQueryService.get_field_settings] [01_03/D-01]
       └─ 🟢 新增｜[Service] 組裝回傳 200 ClinicProfileResponseDto（camelCase，含欄位值與診所端 4 欄規則） (clinic_query_service.py:L229) [01_03/D-01][01_01/D-06]
 ```
@@ -415,7 +417,7 @@
 - **真實入口**：`PATCH /api/v1/clinic/profile`（`modules/clinic/controllers/clinic_controller.py` → `update_clinic_profile_use_case.py` → `ClinicQueryService` / `ClinicCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`UpdateClinicProfileRequestDto`（核心 4 欄含預設語系＋4 預置擴充欄）→ `200 ClinicProfileResponseDto`。
 - **快取／外部副作用**：更新 `clinics` 主檔，並於同交易寫入 `CLINIC_PROFILE_UPDATED` 安全稽核前後值。
-- **統計與依據**：執行節點 `12` 個｜⚠️ 缺少依據 2 處
+- **統計與依據**：執行節點 `12` 個｜✅ 全數有依據且已審核
 
 ```text
 操作位置：診所負責人於 /clinic/settings Tab 1 送出修改診所基本資料
@@ -423,10 +425,10 @@
 ├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403） (csrf_header.py:L37–55) [共用: CsrfHeaderMiddleware] [01_02/D-04]
 ├─ 🟣 複用｜[Guard] 取值驗證：認證與權限守門（CLINIC_PROFILE_MANAGE，僅負責人可改） (guards.py:L101–120) [共用: require_permissions] [01_02/D-06] [PRD 01 §2]
 └─ 🟢 新增｜[Controller] PATCH /api/v1/clinic/profile [clinic]（轉交 UpdateClinicProfileUseCase） (clinic_controller.py:L72–85) [PRD 01 §4.1 B]
-   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (update_clinic_profile_use_case.py:L35–40) ⚠️ 缺少依據
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (update_clinic_profile_use_case.py:L35–40) [01_03/D-16]
    ├─ 🟢 新增｜[UseCase] 驗證：呼叫 ClinicCommandService 檢核核心 4 欄非空、擴充欄 trim 與長度上限；醫事機構代碼轉大寫驗 ^[A-Z0-9]{10}$ (update_clinic_profile_use_case.py:L43) [01_03/D-02] [PRD 01 §4.1 B]
    ├─ 🟢 新增｜[UseCase] 開啟單一 UnitOfWork 交易，呼叫 ClinicCommandService.update_clinic_profile (update_clinic_profile_use_case.py:L47–55) [01_03/D-04][01_03/D-01][01_01/D-12]
-   │  ├─ 🟢 新增｜[Service] 取值驗證：依 clinic_id 讀取診所主檔（查無拋 404 RESOURCE_NOT_FOUND） (clinic_command_service.py:L278–284) ⚠️ 缺少依據
+   │  ├─ 🟢 新增｜[Service] 取值驗證：依 clinic_id 讀取診所主檔（查無拋 404 RESOURCE_NOT_FOUND） (clinic_command_service.py:L278–284) [01_03/D-17]
    │  ├─ 🟣 複用｜[Service] 取值驗證：讀取現行診所端欄位規則，檢核可見且必填擴充欄不可為空（缺漏拋 400 REQUIRED_FIELD_MISSING） (clinic_command_service.py:L286–300) [共用: ClinicQueryService.get_field_settings] [01_03/D-01][01_03/D-05]
    │  └─ 🟢 新增｜[Service] 留存 before_data，更新 clinics 主檔（含 default_locale 單一修改出口）、產出 after_data 並組裝 DTO (clinic_command_service.py:L302–320) [01_03/D-04][01_03/D-01][01_03/D-14]
    ├─ 🟣 複用｜[UseCase] 同交易寫入 CLINIC_PROFILE_UPDATED 安全稽核（含 before_data / after_data） (update_clinic_profile_use_case.py:L58–72) [共用: WriteAuditLogUseCase] [01_03/D-14][01_02/D-16]
@@ -438,14 +440,14 @@
 - **真實入口**：`GET /api/v1/clinic/field-settings`（`modules/clinic/controllers/clinic_controller.py` → `get_clinic_field_settings_query_use_case.py` → `ClinicQueryService`）
 - **輸入／回傳摘要**：無請求參數；回傳 `200 ClinicFieldSettingsResponseDto`（核心鎖定 7 欄唯讀清單＋10 個預置擴充欄規則與 `requiredMode`）。
 - **快取／外部副作用**：唯讀查詢 PostgreSQL，無寫入副作用。
-- **統計與依據**：執行節點 `5` 個｜⚠️ 缺少依據 1 處
+- **統計與依據**：執行節點 `5` 個｜✅ 全數有依據且已審核
 
 ```text
 操作位置：負責人開表單欄位規則 Tab，或負責人／管理員開員工表單載入動態規則
 ├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id (trace_id.py:L48–66) [共用: TraceIdMiddleware] [01_01/D-03]
 ├─ 🟣 複用｜[Guard] 取值驗證：權限守門（CLINIC_PROFILE_READ / STAFF_MANAGE_GENERAL / STAFF_MANAGE_ALL 任一即可） (guards.py:L101–120) [共用: require_permissions] [01_02/D-06][01_03/D-05]
 └─ 🟢 新增｜[Controller] GET /api/v1/clinic/field-settings [clinic]（轉交 GetClinicFieldSettingsQueryUseCase） (clinic_controller.py:L93–111) [PRD 01 §4.1]
-   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (get_clinic_field_settings_query_use_case.py:L16–21) ⚠️ 缺少依據
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (get_clinic_field_settings_query_use_case.py:L16–21) [01_03/D-16]
    └─ 🟣 複用｜[UseCase] 取值：查詢全部 10 項預置擴充欄位規則（缺漏補預設，附核心 7 欄唯讀與 requiredMode 元資料）並回傳 200 (get_clinic_field_settings_query_use_case.py:L22) [共用: ClinicQueryService.get_field_settings] [01_03/D-01][01_03/D-05][01_01/D-06]
 ```
 
@@ -454,7 +456,7 @@
 - **真實入口**：`PUT /api/v1/clinic/field-settings`（`modules/clinic/controllers/clinic_controller.py` → `update_clinic_field_settings_use_case.py` → `ClinicCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`UpdateClinicFieldSettingsRequestDto`（10 欄白名單設定陣列）→ `200 ClinicFieldSettingsResponseDto`。
 - **快取／外部副作用**：整批 Upsert `clinic_field_settings`，同交易寫入 `CLINIC_FIELD_SETTINGS_UPDATED` 安全稽核（僅負責人可查）。
-- **統計與依據**：執行節點 `15` 個｜⚠️ 缺少依據 1 處
+- **統計與依據**：執行節點 `15` 個｜✅ 全數有依據且已審核
 
 ```text
 操作位置：診所負責人於 /clinic/settings Tab 2 送出儲存欄位顯示／必填規則
@@ -462,7 +464,7 @@
 ├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403） (csrf_header.py:L37–55) [共用: CsrfHeaderMiddleware] [01_02/D-04]
 ├─ 🟣 複用｜[Guard] 取值驗證：認證與權限守門（CLINIC_PROFILE_MANAGE，僅負責人可改） (guards.py:L101–120) [共用: require_permissions] [01_02/D-06] [PRD 01 §2]
 └─ 🟢 新增｜[Controller] PUT /api/v1/clinic/field-settings [clinic]（轉交 UpdateClinicFieldSettingsUseCase） (clinic_controller.py:L119–135) [PRD 01 §4.1]
-   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (update_clinic_field_settings_use_case.py:L38–43) ⚠️ 缺少依據
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (update_clinic_field_settings_use_case.py:L38–43) [01_03/D-16]
    ├─ 🟢 新增｜[UseCase] 驗證：呼叫 normalize_and_validate_field_settings_items 檢核白名單、管藥規則與隱藏自動清必填 (update_clinic_field_settings_use_case.py:L46) [01_03/D-01][01_03/D-05] [PRD 01 §4.1 C]
    │  ├─ 🟢 新增｜[Service] 驗證：逐筆檢核 (scope, field_key) 屬 10 欄預置白名單且無重複（核心 7 欄不可改，違規拋 400 FIELD_SETTING_RULE_VIOLATION） (clinic_command_service.py:L101–114) [01_03/D-01][01_03/D-05] [PRD 01 §4.1]
    │  ├─ 🟢 新增｜[Service] 驗證：檢核管藥執照（ALWAYS_OPTIONAL）禁設必填或必填角色，且一般 BOOLEAN 欄禁傳非空 required_roles（400 FIELD_SETTING_RULE_VIOLATION） (clinic_command_service.py:L117–134) [01_03/D-01][01_03/D-05] [PRD 01 §4.1 C]
@@ -480,14 +482,14 @@
 - **真實入口**：`GET /api/v1/clinic/policies`（`modules/clinic/controllers/clinic_controller.py` → `get_clinic_policies_query_use_case.py` → `ClinicQueryService` / `StaffQueryService`）
 - **輸入／回傳摘要**：無請求參數；回傳 `200 ClinicPoliciesResponseDto`（`allowPasswordLogin`、`allowBadgeLogin`、`activeOwnerCount`、`activeBadgedOwnerCount`、`updatedAt`）。
 - **快取／外部副作用**：唯讀查詢 PostgreSQL，無寫入副作用。
-- **統計與依據**：執行節點 `8` 個｜⚠️ 缺少依據 1 處
+- **統計與依據**：執行節點 `8` 個｜✅ 全數有依據且已審核
 
 ```text
 操作位置：診所負責人開啟 /clinic/settings（Tab 3 高權限政策開關）
 ├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id (trace_id.py:L48–66) [共用: TraceIdMiddleware] [01_01/D-03]
 ├─ 🟣 複用｜[Guard] 取值驗證：認證與權限守門（CLINIC_POLICY_MANAGE，管理員直回 403） (guards.py:L101–120) [共用: require_permissions] [01_02/D-06] [PRD 01 §4.2]
 └─ 🟢 新增｜[Controller] GET /api/v1/clinic/policies [clinic]（轉交 GetClinicPoliciesQueryUseCase） (clinic_controller.py:L143–155) [PRD 01 §4.2]
-   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (get_clinic_policies_query_use_case.py:L24–29) ⚠️ 缺少依據
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (get_clinic_policies_query_use_case.py:L24–29) [01_03/D-16]
    ├─ 🟢 新增｜[UseCase] 取值：讀取本診所登入政策開關快照（ClinicQueryService.get_policy_snapshot） (get_clinic_policies_query_use_case.py:L33–36) [01_03/D-03] [PRD 01 §4.2]
    ├─ 🟢 新增｜[UseCase] 取值：跨 Boundary 統計本診所有效 CLINIC_OWNER 總數（activeOwnerCount） (get_clinic_policies_query_use_case.py:L39–42) [01_03/D-03] [PRD 01 §4.2]
    ├─ 🟣 複用｜[UseCase] 取值：跨 Boundary 統計已綁員工卡之有效負責人人數（E4 安全指標） (get_clinic_policies_query_use_case.py:L43–46) [共用: StaffQueryService.count_active_badged_owners] [01_03/D-03] [PRD 01 §4.2][PRD 01 E4]
@@ -499,7 +501,7 @@
 - **真實入口**：`PATCH /api/v1/clinic/policies`（`modules/clinic/controllers/clinic_controller.py` → `update_clinic_policies_use_case.py` → `LockClinicUseCase` / `StaffQueryService` / `ClinicCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`{ allowPasswordLogin, allowBadgeLogin }` → `200 ClinicPoliciesResponseDto`。
 - **快取／外部副作用**：於 `FOR UPDATE` 行鎖交易內更新 `clinics` 登入政策，並寫入 `CLINIC_POLICY_UPDATED` 安全稽核（僅負責人可查）。
-- **統計與依據**：執行節點 `16` 個｜⚠️ 缺少依據 2 處
+- **統計與依據**：執行節點 `16` 個｜✅ 全數有依據且已審核
 
 ```text
 操作位置：診所負責人於 /clinic/settings Tab 3 變更登入方式開關並儲存
@@ -507,7 +509,7 @@
 ├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403） (csrf_header.py:L37–55) [共用: CsrfHeaderMiddleware] [01_02/D-04]
 ├─ 🟣 複用｜[Guard] 取值驗證：認證與權限守門（CLINIC_POLICY_MANAGE，僅負責人可改） (guards.py:L101–120) [共用: require_permissions] [01_02/D-06] [PRD 01 §4.2]
 └─ 🟢 新增｜[Controller] PATCH /api/v1/clinic/policies [clinic]（轉交 UpdateClinicPoliciesUseCase） (clinic_controller.py:L163–176) [PRD 01 §4.2][PRD 01 E3][PRD 01 E4]
-   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (update_clinic_policies_use_case.py:L41–46) ⚠️ 缺少依據
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (update_clinic_policies_use_case.py:L41–46) [01_03/D-16]
    ├─ 🟣 複用｜[UseCase] 開啟交易首句執行 LockClinicUseCase（SELECT clinics FOR UPDATE）取得診所排他行鎖 (update_clinic_policies_use_case.py:L50–53) [共用: LockClinicUseCase] [01_03/D-03][01_03/D-06]
    ├─ 🟢 新增｜[UseCase] 驗證：驗證 E3：allowPasswordLogin 與 allowBadgeLogin 不可同時關閉（否則 400 AT_LEAST_ONE_LOGIN_METHOD_REQUIRED） (update_clinic_policies_use_case.py:L56–61) [PRD 01 E3]
    ├─ 🟢 新增｜[UseCase] 取值：同交易內跨 Boundary 統計本診所有效 CLINIC_OWNER 總數（activeOwnerCount） (update_clinic_policies_use_case.py:L64–67) [01_03/D-06] [PRD 01 §4.2]
@@ -515,7 +517,7 @@
    ├─ 🟢 新增｜[UseCase] 呼叫 ClinicCommandService.validate_and_update_policies 執行 E3/E4 檢核並更新政策 (update_clinic_policies_use_case.py:L74–84) [01_03/D-06] [PRD 01 §4.2][PRD 01 E4]
    │  ├─ 🟢 新增｜[Service] 驗證：Service 層二次檢核 E3（帳密與員工卡不可同時關閉 → 400 AT_LEAST_ONE_LOGIN_METHOD_REQUIRED） (clinic_command_service.py:L354–359) [PRD 01 E3]
    │  ├─ 🟢 新增｜[Service] 驗證：驗證 E4：若關閉帳密登入且已綁卡有效負責人 < 1 → 400 OWNER_BADGE_REQUIRED_BEFORE_DISABLE_PASSWORD (clinic_command_service.py:L362–367) [01_03/D-06] [PRD 01 E4]
-   │  ├─ 🟢 新增｜[Service] 取值驗證：依 clinic_id 讀取診所主檔（查無拋 404 RESOURCE_NOT_FOUND） (clinic_command_service.py:L369–375) ⚠️ 缺少依據
+   │  ├─ 🟢 新增｜[Service] 取值驗證：依 clinic_id 讀取診所主檔（查無拋 404 RESOURCE_NOT_FOUND） (clinic_command_service.py:L369–375) [01_03/D-17]
    │  └─ 🟢 新增｜[Service] 留存 before_data，更新 clinics 登入政策欄位、產出 after_data 並組裝政策快照回傳 (clinic_command_service.py:L377–397) [01_03/D-14] [PRD 01 §4.2]
    ├─ 🟣 複用｜[UseCase] 同交易寫入高敏感 CLINIC_POLICY_UPDATED 安全稽核（僅負責人可查） (update_clinic_policies_use_case.py:L87–101) [共用: WriteAuditLogUseCase] [01_03/D-14][01_02/D-16]
    └─ 🟢 新增｜[UseCase] 提交交易（原子釋放行鎖）並回傳 200 最新 ClinicPoliciesResponseDto（camelCase） (update_clinic_policies_use_case.py:L104–110) [01_03/D-06][01_01/D-06]
@@ -541,14 +543,14 @@
 - **真實入口**：`GET /api/v1/staff`（`modules/staff/controllers/staff_controller.py` → `list_staff_query_use_case.py` → `StaffQueryService`）
 - **輸入／回傳摘要**：Query `{ keyword?, role?, isActive?, hasBoundBadge?, page=1, pageSize=20 }` → `200 StaffListResponseDto`。
 - **快取／外部副作用**：唯讀查詢 PostgreSQL（批次載入防 N+1），無寫入副作用。
-- **統計與依據**：執行節點 `7` 個｜⚠️ 缺少依據 1 處
+- **統計與依據**：執行節點 `7` 個｜✅ 全數有依據且已審核
 
 ```text
 操作位置：負責人或管理員開啟 /staff 檢視與篩選員工清單
 ├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id (trace_id.py:L48–66) [共用: TraceIdMiddleware] [01_01/D-03]
 ├─ 🟣 複用｜[Guard] 取值驗證：權限守門（STAFF_MANAGE_GENERAL 或 STAFF_MANAGE_ALL 任一即可） (guards.py:L101–120) [共用: require_permissions] [01_02/D-06] [PRD 01 §2]
 └─ 🟢 新增｜[Controller] 驗證：GET /api/v1/staff（驗證 keyword、role、isActive、hasBoundBadge 與 page/pageSize 分頁參數，轉交 UseCase） (staff_controller.py:L90–108) [PRD 01 §2][PRD 01 §4.4]
-   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (list_staff_query_use_case.py:L26–31) ⚠️ 缺少依據
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (list_staff_query_use_case.py:L26–31) [01_03/D-16]
    └─ 🟢 新增｜[UseCase] 取值：依診所隔離與篩選分頁條件呼叫 StaffQueryService.list_staff (list_staff_query_use_case.py:L34–43) [01_03/D-10]
       ├─ 🟢 新增｜[Service] 取值：唯讀分頁查詢本診所 CLINIC 帳號，並批次載入角色、綁卡末 4 碼與個人覆寫計數（防 N+1） (staff_query_service.py:L461–476) [01_03/D-07][01_02/D-05]
       └─ 🟢 新增｜[Service] 逐筆判定 isClinicOwner 與 canManage（E2 唯讀保護），回傳 200 StaffListResponseDto (staff_query_service.py:L478–505) [01_03/D-10][01_01/D-06] [PRD 01 E2]
@@ -559,16 +561,16 @@
 - **真實入口**：`GET /api/v1/staff/{userId}`（`modules/staff/controllers/staff_controller.py` → `get_staff_detail_query_use_case.py` → `StaffQueryService`）
 - **輸入／回傳摘要**：Path `userId` → `200 StaffDetailResponseDto`（基本＋6 擴充欄、角色、覆寫、生效權限、綁卡末 4 碼、`hasPasswordSet`、`canManage`、`canEditPermissions`）。
 - **快取／外部副作用**：唯讀查詢 PostgreSQL，無寫入副作用。
-- **統計與依據**：執行節點 `8` 個｜⚠️ 缺少依據 2 處
+- **統計與依據**：執行節點 `8` 個｜✅ 全數有依據且已審核
 
 ```text
 操作位置：負責人或管理員於 /staff 點開指定員工詳情／編輯表單
 ├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id (trace_id.py:L48–66) [共用: TraceIdMiddleware] [01_01/D-03]
 ├─ 🟣 複用｜[Guard] 取值驗證：權限守門（STAFF_MANAGE_GENERAL 或 STAFF_MANAGE_ALL 任一即可） (guards.py:L101–120) [共用: require_permissions] [01_02/D-06]
 └─ 🟢 新增｜[Controller] GET /api/v1/staff/{userId} [staff]（轉交 GetStaffDetailQueryUseCase） (staff_controller.py:L116–121) [PRD 01 §4.1 C][PRD 01 §4.4]
-   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (get_staff_detail_query_use_case.py:L22–27) ⚠️ 缺少依據
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (get_staff_detail_query_use_case.py:L22–27) [01_03/D-16]
    └─ 🟢 新增｜[UseCase] 取值：依 clinic_id ＋ user_id 呼叫 StaffQueryService.get_staff_detail (get_staff_detail_query_use_case.py:L30–34) [01_03/D-07][01_03/D-10]
-      ├─ 🟢 新增｜[Service] 取值驗證：依 clinic_id ＋ user_id 嚴格查詢本診所 CLINIC 帳號（跨診所、PLATFORM 或查無回 404 RESOURCE_NOT_FOUND） (staff_query_service.py:L539–547) ⚠️ 缺少依據
+      ├─ 🟢 新增｜[Service] 取值驗證：依 clinic_id ＋ user_id 嚴格查詢本診所 CLINIC 帳號（跨診所、PLATFORM 或查無回 404 RESOURCE_NOT_FOUND） (staff_query_service.py:L539–547) [01_03/D-17]
       ├─ 🟢 新增｜[Service] 取值：載入角色、個人權限覆寫與最新綁卡末 4 碼提示 (staff_query_service.py:L548–552) [01_03/D-07][01_02/D-05]
       └─ 🟢 新增｜[Service] 解析 roleDefaultPermissions／effectivePermissions，判定 canManage（E2）與 canEditPermissions，回傳 200 StaffDetailResponseDto (staff_query_service.py:L553–559) [01_03/D-10][01_03/D-01][01_03/D-07][01_01/D-06]
 ```
@@ -578,7 +580,7 @@
 - **真實入口**：`POST /api/v1/staff`（`modules/staff/controllers/staff_controller.py` → `create_staff_use_case.py` → `ClinicQueryService` / `StaffCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`CreateStaffRequestDto` → `201 CreateStaffResponseDto`（含 `staff` 詳情與帳密模式僅顯示一次之 `temporaryPassword`）。
 - **快取／外部副作用**：單一 PostgreSQL 交易寫入 `users`、`user_roles`、選配 `user_permission_overrides` 與 `user_credentials`，並同交易寫入 `STAFF_CREATED`（及對應綁卡／權限稽核）。
-- **統計與依據**：執行節點 `20` 個｜⚠️ 缺少依據 2 處
+- **統計與依據**：執行節點 `20` 個｜✅ 全數有依據且已審核
 
 ```text
 操作位置：負責人或管理員於 /staff 送出建立新員工表單
@@ -586,10 +588,10 @@
 ├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403） (csrf_header.py:L37–55) [共用: CsrfHeaderMiddleware] [01_02/D-04]
 ├─ 🟣 複用｜[Guard] 取值驗證：權限守門（STAFF_MANAGE_GENERAL 或 STAFF_MANAGE_ALL 任一即可） (guards.py:L101–120) [共用: require_permissions] [01_02/D-06]
 └─ 🟢 新增｜[Controller] POST /api/v1/staff [staff]（轉交 CreateStaffUseCase） (staff_controller.py:L130–135) [PRD 01 §4.1 C][PRD 01 §4.3]
-   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (create_staff_use_case.py:L49–54) ⚠️ 缺少依據
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (create_staff_use_case.py:L49–54) [01_03/D-16]
    ├─ 🟢 新增｜[UseCase] 驗證：驗證 E2 ＆ 防提權：無 STAFF_MANAGE_ALL 禁指派 CLINIC_OWNER、禁傳非空 permissionOverrides（403）；有權者驗合法診所權限 (create_staff_use_case.py:L57–63) [01_03/D-09] [PRD 01 §2][PRD 01 E2]
    ├─ 🟢 新增｜[UseCase] 標準化員工 6 項預置擴充欄位（trim 與長度上限，執照字號不卡過嚴正則） (create_staff_use_case.py:L66–73) [01_03/D-01][01_03/D-02] [PRD 01 §4.1 C]
-   ├─ 🟢 新增｜[UseCase] 取值驗證：跨 Boundary 讀取本診所主檔以取得 allow_password_login（查無拋 404 RESOURCE_NOT_FOUND） (create_staff_use_case.py:L74–80) ⚠️ 缺少依據
+   ├─ 🟢 新增｜[UseCase] 取值驗證：跨 Boundary 讀取本診所主檔以取得 allow_password_login（查無拋 404 RESOURCE_NOT_FOUND） (create_staff_use_case.py:L74–80) [01_03/D-17]
    ├─ 🟣 複用｜[UseCase] 取值驗證：依員工端 6 欄規則檢核可見且必填欄（含 medical_license_number 依 roles ∩ required_roles；管藥永選填） (create_staff_use_case.py:L81–86) [共用: ClinicQueryService.get_field_settings] [01_03/D-05][01_03/D-02] [PRD 01 §4.1 C]
    ├─ 🟣 複用｜[UseCase] 密碼分支：帳密開啟 → 產 12 碼臨時密碼＋Argon2id 雜湊（must_change_password=True）；僅卡模式 → password_hash=None (create_staff_use_case.py:L89–95) [共用: PasswordHasher] [01_02/D-02][01_02/D-17] [PRD 01 §4.3]
    ├─ 🟣 複用｜[UseCase] 若帶選配 badgeCode：trim 驗 >=4 碼，計算 HMAC-SHA256 與 display_hint（****末4碼） (create_staff_use_case.py:L98–103) [共用: CredentialHasher] [01_03/D-11][01_02/D-05]
@@ -609,7 +611,7 @@
 - **真實入口**：`PATCH /api/v1/staff/{userId}`（`modules/staff/controllers/staff_controller.py` → `update_staff_use_case.py` → `LockClinicUseCase` / `StaffCommandService` / `ClinicQueryService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`UpdateStaffRequestDto` → `200 StaffDetailResponseDto`（新角色與個人權限覆寫下次請求 0 秒生效）。
 - **快取／外部副作用**：交易首句即以 `FOR UPDATE` 序列化行鎖更新 `users` / `user_roles` / `user_permission_overrides`，並依實際差異同交易寫入對應稽核事件。
-- **統計與依據**：執行節點 `19` 個｜⚠️ 缺少依據 2 處
+- **統計與依據**：執行節點 `19` 個｜✅ 全數有依據且已審核
 
 ```text
 操作位置：負責人或管理員於 /staff 送出編輯員工資料／角色／權限覆寫
@@ -617,11 +619,11 @@
 ├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403） (csrf_header.py:L37–55) [共用: CsrfHeaderMiddleware] [01_02/D-04]
 ├─ 🟣 複用｜[Guard] 取值驗證：權限守門（STAFF_MANAGE_GENERAL 或 STAFF_MANAGE_ALL 任一即可） (guards.py:L101–120) [共用: require_permissions] [01_02/D-06]
 └─ 🟢 新增｜[Controller] PATCH /api/v1/staff/{userId} [staff]（轉交 UpdateStaffUseCase） (staff_controller.py:L143–149) [PRD 01 §2][PRD 01 E1][PRD 01 E2][PRD 01 E5][PRD 01 E10]
-   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (update_staff_use_case.py:L49–54) ⚠️ 缺少依據
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (update_staff_use_case.py:L49–54) [01_03/D-16]
    ├─ 🟢 新增｜[UseCase] 標準化員工 6 項預置擴充欄位（trim 與長度上限，執照字號不卡過嚴正則） (update_staff_use_case.py:L56–63) [01_03/D-01][01_03/D-02] [PRD 01 §4.1 C]
    ├─ 🟣 複用｜[UseCase] 開啟交易首句無條件呼叫 LockClinicUseCase（SELECT clinics FOR UPDATE）鎖定診所並讀取最新登入政策 (update_staff_use_case.py:L67–70) [共用: LockClinicUseCase] [01_03/D-06][01_03/D-03]
    ├─ 🟢 新增｜[UseCase] 呼叫 StaffCommandService.update_staff 執行權限防線、防鎖死驗證與資料更新 (update_staff_use_case.py:L73–82) [01_03/D-09][01_03/D-06]
-   │  ├─ 🟢 新增｜[Service] 取值驗證：依 clinic_id ＋ user_id 讀取目標員工（跨診所、PLATFORM 或查無拋 404 RESOURCE_NOT_FOUND） (staff_command_service.py:L614–622) ⚠️ 缺少依據
+   │  ├─ 🟢 新增｜[Service] 取值驗證：依 clinic_id ＋ user_id 讀取目標員工（跨診所、PLATFORM 或查無拋 404 RESOURCE_NOT_FOUND） (staff_command_service.py:L614–622) [01_03/D-17]
    │  ├─ 🟢 新增｜[Service] 取值：載入目標既有角色、個人覆寫與綁卡狀態，計算 was_owner／will_be_owner 與操作者權限旗標 (staff_command_service.py:L624–639) [01_03/D-07][01_03/D-10]
    │  ├─ 🟢 新增｜[Service] 驗證：驗證 E2 ＆ 防提權（無 STAFF_MANAGE_ALL 禁編輯負責人、禁賦予 CLINIC_OWNER、禁動 permissionOverrides → 403）並檢核正規化覆寫項目 (staff_command_service.py:L642–655) [01_03/D-09][01_03/D-10] [PRD 01 E2]
    │  ├─ 🟢 新增｜[Service] 驗證：驗證防手滑自鎖：禁拔自己原有 CLINIC_OWNER/ADMIN 角色（400）及對自己 DENY 4 項核心鎖定權（400） (staff_command_service.py:L658–673) [01_03/D-09][01_03/D-12]
@@ -639,7 +641,7 @@
 - **真實入口**：`POST /api/v1/staff/{userId}/deactivate`（`modules/staff/controllers/staff_controller.py` → `deactivate_staff_use_case.py` → `LockClinicUseCase` / `StaffCommandService` / `WriteAuditLogUseCase` / `RevokeAllUserSessionsUseCase`）
 - **輸入／回傳摘要**：Path `userId` → `200 StaffDetailResponseDto`。
 - **快取／外部副作用**：於 `FOR UPDATE` 序列化交易內設 `is_active=False`（禁硬刪）、物理清空 `user_credentials`（實體卡可立即回收）、寫入稽核；提交後 0 秒撤銷該帳號全部裝置 Redis Session。
-- **統計與依據**：執行節點 `14` 個｜⚠️ 缺少依據 3 處
+- **統計與依據**：執行節點 `14` 個｜✅ 全數有依據且已審核
 
 ```text
 操作位置：負責人或管理員於 /staff 點擊停用指定員工帳號
@@ -647,12 +649,12 @@
 ├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403） (csrf_header.py:L37–55) [共用: CsrfHeaderMiddleware] [01_02/D-04]
 ├─ 🟣 複用｜[Guard] 取值驗證：權限守門（STAFF_MANAGE_GENERAL 或 STAFF_MANAGE_ALL 任一即可） (guards.py:L101–120) [共用: require_permissions] [01_02/D-06]
 └─ 🟢 新增｜[Controller] POST /api/v1/staff/{userId}/deactivate [staff]（轉交 DeactivateStaffUseCase） (staff_controller.py:L157–162) [PRD 01 §4.4][PRD 01 E1][PRD 01 E2][PRD 01 E5]
-   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (deactivate_staff_use_case.py:L43–48) ⚠️ 缺少依據
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (deactivate_staff_use_case.py:L43–48) [01_03/D-16]
    ├─ 🟣 複用｜[UseCase] 開啟交易首句無條件呼叫 LockClinicUseCase（SELECT clinics FOR UPDATE）鎖定診所並讀取最新登入政策 (deactivate_staff_use_case.py:L52–55) [共用: LockClinicUseCase] [01_03/D-06][01_03/D-03]
    ├─ 🟢 新增｜[UseCase] 呼叫 StaffCommandService.deactivate_staff 驗證防線、停用帳號並物理清空綁卡 (deactivate_staff_use_case.py:L58–65) [01_03/D-12][01_03/D-13]
-   │  ├─ 🟢 新增｜[Service] 取值驗證：依 clinic_id ＋ user_id 讀取目標員工（跨診所、PLATFORM 或查無拋 404 RESOURCE_NOT_FOUND） (staff_command_service.py:L800–808) ⚠️ 缺少依據
+   │  ├─ 🟢 新增｜[Service] 取值驗證：依 clinic_id ＋ user_id 讀取目標員工（跨診所、PLATFORM 或查無拋 404 RESOURCE_NOT_FOUND） (staff_command_service.py:L800–808) [01_03/D-17]
    │  ├─ 🟢 新增｜[Service] 驗證：驗證防自鎖（禁停用自己 → 400 CANNOT_DEACTIVATE_SELF）與 E2（管理員禁動負責人 → 403） (staff_command_service.py:L810–824) [01_03/D-12][01_03/D-10] [PRD 01 E2]
-   │  ├─ 🟢 新增｜[Service] 驗證：確認目標尚未停用（重複停用拋 400 STAFF_ALREADY_INACTIVE） (staff_command_service.py:L826–831) ⚠️ 缺少依據
+   │  ├─ 🟢 新增｜[Service] 驗證：確認目標尚未停用（重複停用拋 400 STAFF_ALREADY_INACTIVE） (staff_command_service.py:L826–831) [01_03/D-18]
    │  ├─ 🟢 新增｜[Service] 驗證：查既有綁卡；若目標具 CLINIC_OWNER，驗證 E1（有效負責人底線 → 400）與 E5 擴大防護（僅卡模式最後已綁卡負責人 → 400） (staff_command_service.py:L833–862) [01_03/D-06] [PRD 01 E1][PRD 01 E5]
    │  └─ 🟢 新增｜[Service] 寫入 is_active=False（嚴禁硬刪除）、物理刪除該帳號所有 user_credentials（實體卡立即可回收）並組裝回傳結果 (staff_command_service.py:L864–880) [01_03/D-13] [PRD 01 §4.3][PRD 01 §4.4]
    ├─ 🟣 複用｜[UseCase] 同交易寫入 STAFF_DEACTIVATED 稽核；若原已綁卡同步補記 STAFF_BADGE_UNBOUND (deactivate_staff_use_case.py:L68–100) [共用: WriteAuditLogUseCase] [01_03/D-14][01_02/D-16]
@@ -664,7 +666,7 @@
 - **真實入口**：`POST /api/v1/staff/{userId}/reactivate`（`modules/staff/controllers/staff_controller.py` → `reactivate_staff_use_case.py` → `StaffCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：Path `userId` → `200 StaffDetailResponseDto`。
 - **快取／外部副作用**：設 `is_active=True`（維持未綁卡須重綁）並同交易寫入 `STAFF_REACTIVATED` 稽核。
-- **統計與依據**：執行節點 `12` 個｜⚠️ 缺少依據 3 處
+- **統計與依據**：執行節點 `12` 個｜✅ 全數有依據且已審核
 
 ```text
 操作位置：負責人或管理員於 /staff 點擊重新啟用已停用員工
@@ -672,11 +674,11 @@
 ├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403） (csrf_header.py:L37–55) [共用: CsrfHeaderMiddleware] [01_02/D-04]
 ├─ 🟣 複用｜[Guard] 取值驗證：權限守門（STAFF_MANAGE_GENERAL 或 STAFF_MANAGE_ALL） (guards.py:L101–120) [共用: require_permissions] [01_02/D-06]
 └─ 🟢 新增｜[Controller] POST /api/v1/staff/{userId}/reactivate [staff]（轉交 ReactivateStaffUseCase） (staff_controller.py:L170–175) [PRD 01 §4.3][PRD 01 §4.4][PRD 01 E2]
-   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (reactivate_staff_use_case.py:L35–40) ⚠️ 缺少依據
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (reactivate_staff_use_case.py:L35–40) [01_03/D-16]
    ├─ 🟢 新增｜[UseCase] 開啟交易，呼叫 StaffCommandService.reactivate_staff (reactivate_staff_use_case.py:L44–49) [01_03/D-10][01_03/D-13][01_01/D-12]
-   │  ├─ 🟢 新增｜[Service] 取值驗證：依 clinic_id ＋ user_id 讀取目標員工（跨診所、PLATFORM 或查無拋 404 RESOURCE_NOT_FOUND） (staff_command_service.py:L891–899) ⚠️ 缺少依據
+   │  ├─ 🟢 新增｜[Service] 取值驗證：依 clinic_id ＋ user_id 讀取目標員工（跨診所、PLATFORM 或查無拋 404 RESOURCE_NOT_FOUND） (staff_command_service.py:L891–899) [01_03/D-17]
    │  ├─ 🟢 新增｜[Service] 驗證：驗證 E2 權限防線（管理員不可復用 CLINIC_OWNER → 403） (staff_command_service.py:L901–908) [01_03/D-10] [PRD 01 E2]
-   │  ├─ 🟢 新增｜[Service] 驗證：確認目標目前確為停用狀態（已啟用重複復用拋 400 STAFF_ALREADY_ACTIVE） (staff_command_service.py:L910–915) ⚠️ 缺少依據
+   │  ├─ 🟢 新增｜[Service] 驗證：確認目標目前確為停用狀態（已啟用重複復用拋 400 STAFF_ALREADY_ACTIVE） (staff_command_service.py:L910–915) [01_03/D-18]
    │  └─ 🟢 新增｜[Service] 更新 is_active=True（原停用已清空之員工卡維持未綁定，須重新現場綁卡）並組裝回傳詳情 (staff_command_service.py:L917–929) [01_03/D-13] [PRD 01 §4.3]
    ├─ 🟣 複用｜[UseCase] 同交易寫入 STAFF_REACTIVATED 安全稽核 (reactivate_staff_use_case.py:L52–66) [共用: WriteAuditLogUseCase] [01_03/D-14][01_02/D-16]
    └─ 🟢 新增｜[UseCase] 提交交易並回傳 200 StaffDetailResponseDto（camelCase） (reactivate_staff_use_case.py:L69) [01_01/D-06]
@@ -687,7 +689,7 @@
 - **真實入口**：`POST /api/v1/staff/{userId}/reset-password`（`modules/staff/controllers/staff_controller.py` → `reset_staff_password_use_case.py` → `StaffCommandService` / `WriteAuditLogUseCase` / `RevokeAllUserSessionsUseCase`）
 - **輸入／回傳摘要**：Path `userId` → `200 ResetStaffPasswordResponseDto`（`userId`、僅此一次顯示之 `temporaryPassword`、`revokedSessionCount`）。
 - **快取／外部副作用**：更新 `password_hash` 與 `must_change_password=True` 並寫入 `STAFF_PASSWORD_RESET`；交易提交後 0 秒撤銷該帳號全部舊裝置 Redis Session。
-- **統計與依據**：執行節點 `13` 個｜⚠️ 缺少依據 3 處
+- **統計與依據**：執行節點 `13` 個｜✅ 全數有依據且已審核
 
 ```text
 操作位置：負責人或管理員於 /staff 點擊重設員工臨時密碼
@@ -695,12 +697,12 @@
 ├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403） (csrf_header.py:L37–55) [共用: CsrfHeaderMiddleware] [01_02/D-04]
 ├─ 🟣 複用｜[Guard] 取值驗證：權限守門（STAFF_MANAGE_GENERAL 或 STAFF_MANAGE_ALL） (guards.py:L101–120) [共用: require_permissions] [01_02/D-06]
 └─ 🟢 新增｜[Controller] POST /api/v1/staff/{userId}/reset-password [staff]（轉交 ResetStaffPasswordUseCase） (staff_controller.py:L183–188) [PRD 01 §4.3][PRD 01 E2][PRD 01 E9]
-   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (reset_staff_password_use_case.py:L43–48) ⚠️ 缺少依據
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (reset_staff_password_use_case.py:L43–48) [01_03/D-16]
    ├─ 🟣 複用｜[UseCase] 不限制診所登入模式（僅卡模式亦開放預發）：生成 12 碼臨時密碼並以 Argon2id 非阻塞雜湊 (reset_staff_password_use_case.py:L51–52) [共用: PasswordHasher] [01_03/D-11][01_02/D-02][01_02/D-17]
    ├─ 🟢 新增｜[UseCase] 開啟單一 UnitOfWork 交易，呼叫 StaffCommandService.validate_and_reset_staff_password (reset_staff_password_use_case.py:L56–63) [01_03/D-11][01_03/D-12][01_01/D-12]
-   │  ├─ 🟢 新增｜[Service] 取值驗證：依 clinic_id ＋ user_id 讀取目標員工（跨診所、PLATFORM 或查無拋 404 RESOURCE_NOT_FOUND） (staff_command_service.py:L942–950) ⚠️ 缺少依據
+   │  ├─ 🟢 新增｜[Service] 取值驗證：依 clinic_id ＋ user_id 讀取目標員工（跨診所、PLATFORM 或查無拋 404 RESOURCE_NOT_FOUND） (staff_command_service.py:L942–950) [01_03/D-17]
    │  ├─ 🟢 新增｜[Service] 驗證：驗證防自踢（400 CANNOT_RESET_OWN_PASSWORD_HERE）與 E2（管理員禁動負責人 → 403） (staff_command_service.py:L952–966) [01_03/D-12][01_03/D-10] [PRD 01 E2]
-   │  ├─ 🟢 新增｜[Service] 驗證：確認目標為有效帳號（停用帳號禁重設密碼 → 400 STAFF_INACTIVE） (staff_command_service.py:L968–973) ⚠️ 缺少依據
+   │  ├─ 🟢 新增｜[Service] 驗證：確認目標為有效帳號（停用帳號禁重設密碼 → 400 STAFF_INACTIVE） (staff_command_service.py:L968–973) [01_03/D-18]
    │  └─ 🟢 新增｜[Service] 更新 password_hash 與 must_change_password=True 並回傳 is_owner (staff_command_service.py:L975–981) [01_03/D-11] [PRD 01 §4.3][PRD 01 E9]
    ├─ 🟣 複用｜[UseCase] 同交易寫入 STAFF_PASSWORD_RESET 安全稽核（絕不記明文密碼） (reset_staff_password_use_case.py:L66–79) [共用: WriteAuditLogUseCase] [01_03/D-14][01_02/D-16]
    └─ 🟣 複用｜[UseCase] 交易提交後 0 秒撤銷全部舊裝置 Session，回傳 200 ResetStaffPasswordResponseDto（僅顯示一次之 temporaryPassword） (reset_staff_password_use_case.py:L82–87) [共用: RevokeAllUserSessionsUseCase] [01_03/D-11][01_02/D-24][01_01/D-06]
@@ -711,7 +713,7 @@
 - **真實入口**：`PUT /api/v1/staff/{userId}/badge`（`modules/staff/controllers/staff_controller.py` → `bind_or_replace_staff_badge_use_case.py` → `StaffCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`{ badgeCode }` → `200 StaffDetailResponseDto`。
 - **快取／外部副作用**：單一交易內驗 E8 重複卡號並原子覆蓋 `user_credentials`（滿足 E5 換綁不斷鏈），同交易寫入 `STAFF_BADGE_BOUND` 或 `STAFF_BADGE_REPLACED`。
-- **統計與依據**：執行節點 `14` 個｜⚠️ 缺少依據 3 處
+- **統計與依據**：執行節點 `14` 個｜✅ 全數有依據且已審核
 
 ```text
 操作位置：負責人或管理員於 /staff 員工卡管理彈窗刷入卡號綁定或換綁
@@ -719,12 +721,12 @@
 ├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403） (csrf_header.py:L37–55) [共用: CsrfHeaderMiddleware] [01_02/D-04]
 ├─ 🟣 複用｜[Guard] 取值驗證：權限守門（STAFF_MANAGE_GENERAL 或 STAFF_MANAGE_ALL） (guards.py:L101–120) [共用: require_permissions] [01_02/D-06]
 └─ 🟢 新增｜[Controller] PUT /api/v1/staff/{userId}/badge [staff]（轉交 BindOrReplaceStaffBadgeUseCase） (staff_controller.py:L196–204) [PRD 01 §4.3][PRD 01 E2][PRD 01 E5][PRD 01 E7][PRD 01 E8]
-   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (bind_or_replace_staff_badge_use_case.py:L45–50) ⚠️ 缺少依據
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (bind_or_replace_staff_badge_use_case.py:L45–50) [01_03/D-16]
    ├─ 🟣 複用｜[UseCase] 標準化卡號（trim、>=4 碼）計算 HMAC-SHA256 與 display_hint（****末4碼） (bind_or_replace_staff_badge_use_case.py:L53–55) [共用: CredentialHasher] [01_02/D-05][01_03/D-13]
    ├─ 🟢 新增｜[UseCase] 開啟單一 UnitOfWork 交易，呼叫 StaffCommandService.bind_or_replace_badge (bind_or_replace_staff_badge_use_case.py:L59–66) [01_03/D-13][01_01/D-12]
-   │  ├─ 🟢 新增｜[Service] 取值驗證：依 clinic_id ＋ user_id 讀取目標員工（跨診所、PLATFORM 或查無拋 404 RESOURCE_NOT_FOUND） (staff_command_service.py:L994–1002) ⚠️ 缺少依據
+   │  ├─ 🟢 新增｜[Service] 取值驗證：依 clinic_id ＋ user_id 讀取目標員工（跨診所、PLATFORM 或查無拋 404 RESOURCE_NOT_FOUND） (staff_command_service.py:L994–1002) [01_03/D-17]
    │  ├─ 🟢 新增｜[Service] 驗證：驗證 E2 權限防線（管理員禁替 CLINIC_OWNER 綁／換卡 → 403） (staff_command_service.py:L1004–1011) [01_03/D-10] [PRD 01 E2]
-   │  ├─ 🟢 新增｜[Service] 驗證：確認目標為有效帳號（停用帳號禁綁卡 → 400 STAFF_INACTIVE） (staff_command_service.py:L1013–1018) ⚠️ 缺少依據
+   │  ├─ 🟢 新增｜[Service] 驗證：確認目標為有效帳號（停用帳號禁綁卡 → 400 STAFF_INACTIVE） (staff_command_service.py:L1013–1018) [01_03/D-18]
    │  ├─ 🟢 新增｜[Service] 驗證：驗證 E8 重複卡號：已綁他人 → 409 BADGE_ALREADY_BOUND；已綁自己 → 409 BADGE_ALREADY_BOUND_TO_SAME_USER (staff_command_service.py:L1021–1038) [01_03/D-13][01_02/D-05] [PRD 01 E8]
    │  └─ 🟢 新增｜[Service] 單一交易原子覆蓋（刪舊插新不斷鏈，滿足 E5/E7）並組裝回傳 BindBadgeResult (staff_command_service.py:L1040–1075) [01_03/D-13] [PRD 01 E5][PRD 01 E7]
    ├─ 🟣 複用｜[UseCase] 同交易寫入 STAFF_BADGE_BOUND（新綁）或 STAFF_BADGE_REPLACED（換綁，僅記 displayHint、禁記明文） (bind_or_replace_staff_badge_use_case.py:L69–92) [共用: WriteAuditLogUseCase] [01_03/D-13][01_03/D-14]
@@ -736,7 +738,7 @@
 - **真實入口**：`DELETE /api/v1/staff/{userId}/badge`（`modules/staff/controllers/staff_controller.py` → `unbind_staff_badge_use_case.py` → `LockClinicUseCase` / `StaffCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：Path `userId` → `200 StaffDetailResponseDto`。
 - **快取／外部副作用**：交易首句即以 `FOR UPDATE` 上鎖驗 E5；物理刪除 `user_credentials`（原卡即刻失效、實體卡可立即回收重綁）並同交易寫入 `STAFF_BADGE_UNBOUND`。
-- **統計與依據**：執行節點 `14` 個｜⚠️ 缺少依據 3 處
+- **統計與依據**：執行節點 `14` 個｜✅ 全數有依據且已審核
 
 ```text
 操作位置：負責人或管理員於 /staff 員工卡管理彈窗點擊掛失解除綁定
@@ -744,12 +746,12 @@
 ├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403） (csrf_header.py:L37–55) [共用: CsrfHeaderMiddleware] [01_02/D-04]
 ├─ 🟣 複用｜[Guard] 取值驗證：權限守門（STAFF_MANAGE_GENERAL 或 STAFF_MANAGE_ALL） (guards.py:L101–120) [共用: require_permissions] [01_02/D-06]
 └─ 🟢 新增｜[Controller] DELETE /api/v1/staff/{userId}/badge [staff]（轉交 UnbindStaffBadgeUseCase） (staff_controller.py:L212–217) [PRD 01 §4.3][PRD 01 E2][PRD 01 E5]
-   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (unbind_staff_badge_use_case.py:L38–43) ⚠️ 缺少依據
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN） (unbind_staff_badge_use_case.py:L38–43) [01_03/D-16]
    ├─ 🟣 複用｜[UseCase] 開啟交易首句無條件呼叫 LockClinicUseCase（SELECT clinics FOR UPDATE）鎖定診所並讀取最新登入政策 (unbind_staff_badge_use_case.py:L47–50) [共用: LockClinicUseCase] [01_03/D-06][01_03/D-03]
    ├─ 🟢 新增｜[UseCase] 呼叫 StaffCommandService.unbind_badge 驗證防線並物理刪除綁卡 (unbind_staff_badge_use_case.py:L53–59) [01_03/D-06][01_03/D-13]
-   │  ├─ 🟢 新增｜[Service] 取值驗證：依 clinic_id ＋ user_id 讀取目標員工（跨診所、PLATFORM 或查無拋 404 RESOURCE_NOT_FOUND） (staff_command_service.py:L1087–1095) ⚠️ 缺少依據
+   │  ├─ 🟢 新增｜[Service] 取值驗證：依 clinic_id ＋ user_id 讀取目標員工（跨診所、PLATFORM 或查無拋 404 RESOURCE_NOT_FOUND） (staff_command_service.py:L1087–1095) [01_03/D-17]
    │  ├─ 🟢 新增｜[Service] 驗證：驗證 E2 權限防線（管理員禁解綁 CLINIC_OWNER 卡片 → 403） (staff_command_service.py:L1097–1104) [01_03/D-10] [PRD 01 E2]
-   │  ├─ 🟢 新增｜[Service] 取值驗證：確認目標目前確有綁定員工卡（未綁卡拋 400 BADGE_NOT_BOUND） (staff_command_service.py:L1106–1114) ⚠️ 缺少依據
+   │  ├─ 🟢 新增｜[Service] 取值驗證：確認目標目前確有綁定員工卡（未綁卡拋 400 BADGE_NOT_BOUND） (staff_command_service.py:L1106–1114) [01_03/D-18]
    │  ├─ 🟢 新增｜[Service] 驗證：驗證 E5 防鎖死：僅員工卡模式下，有效 CLINIC_OWNER 解綁後剩餘已綁卡負責人 < 1 → 400 LAST_BADGED_OWNER_PROTECTED (staff_command_service.py:L1117–1126) [01_03/D-06] [PRD 01 E5]
    │  └─ 🟢 新增｜[Service] 物理刪除 user_credentials 該列（原卡即刻失效可回收）並組裝回傳 UnbindBadgeResult (staff_command_service.py:L1128–1145) [01_03/D-13] [PRD 01 §4.3]
    ├─ 🟣 複用｜[UseCase] 同交易寫入 STAFF_BADGE_UNBOUND 安全稽核（僅記原 displayHint） (unbind_staff_badge_use_case.py:L62–76) [共用: WriteAuditLogUseCase] [01_03/D-13][01_03/D-14]
