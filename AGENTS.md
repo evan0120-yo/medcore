@@ -9,7 +9,7 @@
 ## 語言與溝通原則
 - 除專有名詞、程式碼識別字、檔名、路徑、API 名稱與技術關鍵字外，對話與產出文件一律使用**繁體中文**。
 - 除非使用者明確觸發開發流水線，否則在日常討論 PRD、開發文件或檢討失敗任務時，**絕對不要主動寫程式碼或執行 `run-pipeline` / `coding-loop`**。
-- 專案藍圖位於 [PROJECT_PLAN.md](./PROJECT_PLAN.md)；臨床設計哲學與責任邊界（真實醫療現場現況與院方高權限後台控制權設計初衷）位於 [docs/references/臨床設計哲學與責任邊界.md](./docs/references/臨床設計哲學與責任邊界.md)；技術棧與全 Docker 環境規範位於 [docs/references/技術棧與環境規範.md](./docs/references/技術棧與環境規範.md)；程式碼風格與分層架構規範位於 [docs/references/CodingStyle規範.md](./docs/references/CodingStyle規範.md)；決策紀錄與 AI 品質監控（高速記憶 Note、掌握 AI 技術決策、防幻覺／降智照妖鏡）理念位於 [docs/references/決策審查與品質監控理念.md](./docs/references/決策審查與品質監控理念.md)；互動探索 HTML 審查規格位於 [docs/references/互動探索HTML製作規格.md](./docs/references/互動探索HTML製作規格.md)（嚴禁將任何**外部參考** `.html` 檔放入本專案或推送至 Git；僅允許本專案透過 `review-html` Skill 正式產出的 `Review.html` 與 `專案API現況.html` 納入 Git，並由 `.gitattributes` 自動摺疊 diff）。
+- 專案藍圖位於 [PROJECT_PLAN.md](./PROJECT_PLAN.md)；臨床設計哲學與責任邊界（真實醫療現場現況與院方高權限後台控制權設計初衷）位於 [docs/references/臨床設計哲學與責任邊界.md](./docs/references/臨床設計哲學與責任邊界.md)；技術棧與全 Docker 環境規範位於 [docs/references/技術棧與環境規範.md](./docs/references/技術棧與環境規範.md)；程式碼風格與分層架構規範位於 [docs/references/CodingStyle規範.md](./docs/references/CodingStyle規範.md)；決策紀錄與 AI 品質監控（高速記憶 Note、掌握 AI 技術決策、防幻覺／降智照妖鏡）理念位於 [docs/references/決策審查與品質監控理念.md](./docs/references/決策審查與品質監控理念.md)；互動探索 HTML 規範分為概念文件 [docs/references/互動探索HTML概念與原則.md](./docs/references/互動探索HTML概念與原則.md) 與詳細設計文件 [docs/references/互動探索HTML詳細設計.md](./docs/references/互動探索HTML詳細設計.md)（嚴禁將任何**外部參考** `.html` 檔放入本專案或推送至 Git；僅允許本專案透過 `review-html` Skill 正式產出的 `Review.html` 與 `專案API現況.html` 納入 Git，並由 `.gitattributes` 自動摺疊 diff）。
 
 ## 目錄與狀態泳道結構（不可刪除各泳道內 `.gitkeep`）
 
@@ -49,7 +49,7 @@ docs/
 | 手動觸發單包開發調度 | `run-pipeline` | **僅在使用者明確點名或說「去 pending 池看有沒有要開發的吧」才觸發**；於 `staging` 運作，單 AI 一次只挑 **1 包**（停用多視窗並行與鎖檔），處理前置依賴檢查後呼叫 `coding-loop`，完成即停下等使用者掃碼驗收 |
 | 單包閉環實作與驗證 | `coding-loop` | **直接在主工作區從 `staging` 建立正常功能分支 `feat/<任務鍵>` 開發（不使用 `git worktree`、不使用鎖檔）** → **同時對照 `開發文件.md`、`決策紀錄.md` 與 `CodeReview.md` 設計基準樹開發**（必要微調須先讀 `decision-record` 標記未審核）→ 最多 8 次閉環（**必含真實啟動服務／Docker 容器與實際請求／瀏覽器實測，不可只靠 mock**）→ 成功將 PRD 級 `CodeReview.md` 升級為實作核實版並於視窗再次完整顯示（強制回報相對設計基準樹有無改動、改哪裡、原因；絕不自動改 `專案API現況.md`），**無論成功或失敗一律停在 `feat/<任務鍵>` 分支保留未提交變更（uncommitted diff）等使用者透過 Review 掃碼檢查，嚴禁未經確認執行 `git commit`、`git merge` 或 `git push`**；待確認後才提交、合併 `staging`、歸檔 `done/`、推送 `origin staging` 並刪除本地功能分支 |
 | 檢討與救回失敗任務 | `failed-triage` | 於 `staging` 盤點 `dev/failed/` 與失敗報告／保留分支，討論修訂開發文件、決策紀錄（必先讀 `decision-record`）或 PRD，確認後放回 `dev/pending/` 並推送 `staging`，同時檢查是否一併救回連帶失敗的下游包 |
-| 生成互動探索審查 HTML | `review-html` | **純手動觸發**；支援「RD 變更審查版（單一 PRD → `Review.html`）」與「Leader 專案現況版（全專案 → `專案API現況.html`）」；零重工直接沿用上游邏輯樹、補齊單檔離線互動與真實瀏覽器自測，產出後停在 uncommitted 等使用者檢視確認才獨立 commit 推送（同時附對話 Artifact 預覽） |
+| 生成互動探索審查 HTML | `review-html` | **純手動觸發**（必先讀 `互動探索HTML概念與原則.md` ＋ `互動探索HTML詳細設計.md`）；支援「單一 PRD 變更審查版（2 層清單＋紅綠燈＋單份合併 3-Block 彈窗 → `Review.html`）」與「全專案現況版（3 層業務功能大類＋無紅綠燈保留紫色＋一句話摘要與右側決策演進分頁 → `專案API現況.html`）」；零重工直接沿用上游邏輯樹、單檔離線與真實瀏覽器驗收，產出後停在 uncommitted 等使用者確認才獨立 commit 推送 |
 | 正式發布 `staging → main` | `release-main` | **純手動觸發**（僅在使用者確認 `staging` 與審查 HTML 皆 OK 並明確說「推到 `main`」時執行）；先做工作區、泳道、`CodeReview.md`、`Review.html` 與未審核決策健檢，通過後 `--no-ff` 合併 `staging` 進 `main`、推送並對齊 `staging`，完成後提醒是否接著手動跑 `sync文件` |
 | 提測發布後同步 API 現況 | `sync-docs` | **「`sync文件`」純手動觸發**；於 `main` 健檢目標 PRD 的 `CodeReview.md` 是否已為實作核實版與決策審核狀態（遇未實作、缺漏、未審核或衝突必先停下發問），確認 OK 後零重工沿用邏輯樹並拔掉紅綠燈合併至 `docs/api-state/專案API現況.md`，推 `origin main` 後同步回 `staging` 保持一致 |
 

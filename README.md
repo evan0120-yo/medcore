@@ -136,4 +136,5 @@ MedHub 是一套針對**高頻 AI 輔助開發**所設計的工程協作體系�
 | [docs/references/技術棧與環境規範.md](./docs/references/技術棧與環境規範.md) | 語言、框架、Monorepo 結構、全 Docker 啟動與提測環境規格 |
 | [docs/references/CodingStyle規範.md](./docs/references/CodingStyle規範.md) | 程式碼風格、Boundary 四層架構、讀寫分離、UseCase 活流程圖與測試慣例 |
 | [docs/references/決策審查與品質監控理念.md](./docs/references/決策審查與品質監控理念.md) | 決策紀錄、3 Block 記憶筆記、強制未審核與防 AI 幻覺／降智監控理念 |
-| [docs/references/互動探索HTML製作規格.md](./docs/references/互動探索HTML製作規格.md) | 未來人工審查用互動探索 HTML（RD 變更審查版／Leader 專案現況版）產出規格 |
+| [docs/references/互動探索HTML概念與原則.md](./docs/references/互動探索HTML概念與原則.md) | 互動探索 HTML（單一 PRD 變更審查版／全專案現況版）設計哲學、雙版本分工與驗收原則 |
+| [docs/references/互動探索HTML詳細設計.md](./docs/references/互動探索HTML詳細設計.md) | 互動探索 HTML 整頁區塊骨架、導覽層級、右側多分頁抽屜、IDE 區塊高亮與視覺元件詳細設計 |
