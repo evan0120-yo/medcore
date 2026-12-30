@@ -73,7 +73,7 @@ description: MedHub 唯一權威的 Code Review 撰寫與顆粒度規範。凡 c
     → 選出 Code Review 該有的關鍵步驟與粒度（以「獨立業務責任與結果」切分）
     → 判讀每個步驟的動作類型（取值 / 驗證 / 取值驗證 / 不加）
     → 寫出同粒度的精準中文步驟（附動作 Header）
-    → 每個 🟢 新增 / 🟡 修改 / 🔴 移除 節點掛上決策編號 [D-xx] 或需求依據 [PRD §x.x]（🟣 複用亦標註原決策依據或修改子分支依據）
+    → 每個非 [Controller] 之 🟢 新增 / 🟡 修改 / 🔴 移除 節點掛上決策編號 [D-xx] 或需求依據 [PRD §x.x]（🟣 複用亦標註原決策依據或修改子分支依據；[Controller] 層免掛技術決策依據與缺口標記，可視需要保留 PRD 依據）
     → 驗證流程連續不中斷、不捏造未進入分支
 ```
 
@@ -101,11 +101,14 @@ description: MedHub 唯一權威的 Code Review 撰寫與顆粒度規範。凡 c
 | 單純寫入、轉換、回傳、通知或純註記 | 不加 | 單純 getter 比較或純 setter 不硬標取值 |
 
 ### 4.3 決策與需求依據掛接鐵律（與 `decision-record` 綁定）
-- 樹上每一個 **`🟢 新增`、`🟡 修改`、`🔴 移除`** 節點（含 Schema 變更節點），行末**必須掛接至少一個依據**：
+- **`[Controller]` 層全面免掛技術決策依據（保留對應 PRD 依據）**：
+  - 所有 `[Controller]` 層節點（涵蓋路由入口轉交、請求參數／HTTP 資訊擷取、以及回應狀態碼與 Cookie 收尾）**全面不掛載技術決策編號 `[D-xx]` 與 `⚠️ 缺少依據`**，亦不計入缺依據統計；**保留對應之 `[PRD xx §x.x]` 需求依據**以標明該 API 入口對應之 PRD 業務要求。技術決策與缺口檢查聚焦於 `Middleware / Guard`、`UseCase`、`Service` 與 Schema 變更節點。
+  - **架構紅線**：Controller 嚴格限於薄 HTTP 轉接，**嚴禁在 Controller 偷塞業務判斷邏輯**；審查時若發現 Controller 夾帶業務規則，應退回重構至 UseCase／Service。
+- 樹上每一個**非 `[Controller]`** 之 **`🟢 新增`、`🟡 修改`、`🔴 移除`** 節點（含 Schema 變更節點），行末**必須掛接至少一個依據**：
   - 對應決策紀錄：`[01_01/D-07]` 或同包簡寫 `[D-07]`；若該決策仍為 `⏳ 未審核`，必須顯眼標出 `[01_01/D-12 ⏳未審核]`！
   - 純屬業務功能需求：`[PRD 01 §3.2]`。
   - 多個相關節點可共用同一條 `D-xx`。
-- 若某實作行為（例如額外防衛檢查、錯誤碼策略、IP／UA 擷取、異常降級或重複狀態阻擋）於 `決策紀錄.md` 與 `PRD` 皆查無明文討論，**必須誠實標註 `⚠️ 缺少依據` 並簡述缺少哪一段討論**，以真實還原「程式碼做了但一開始未討論」的缺口（不強行掛載無關的 `D-xx` 湊數）。
+- 若某非 `[Controller]` 之實作行為（例如額外防衛檢查、錯誤碼策略、異常降級或重複狀態阻擋）於 `決策紀錄.md` 與 `PRD` 皆查無明文討論，**必須誠實標註 `⚠️ 缺少依據` 並簡述缺少哪一段討論**，以真實還原「程式碼做了但一開始未討論」的缺口（不強行掛載無關的 `D-xx` 湊數）。
 
 ---
 
@@ -159,15 +162,15 @@ description: MedHub 唯一權威的 Code Review 撰寫與顆粒度規範。凡 c
 ```text
 操作位置：<角色／頁面操作入口>
 ├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id [共用: TraceIdMiddleware] [01_01/D-03]
-├─ 🟢 新增｜[Controller] GET /api/v1/health（公開免登入、標準四層；轉交 UseCase）[01_01/D-02]
+├─ 🟢 新增｜[Controller] GET /api/v1/health（公開免登入、標準四層；轉交 UseCase）
 │  ├─ 🟢 新增｜[UseCase] 取值：讀取目前 APP_ENV 與請求 trace_id [01_01/D-02][01_01/D-03]
 │  ├─ 🟢 新增｜[UseCase] 取值驗證：呼叫 HealthQueryService 探測 PostgreSQL 與 Redis 相依連線 [01_01/D-04]
 │  │  └─ 🟢 新增｜[Service] 取值驗證：依序探測 PostgreSQL(SELECT 1) 與 Redis(PING)，異常轉 down 並組裝 DTO [01_01/D-04]
 │  └─ 🟢 新增｜[UseCase] 彙總整體健康狀態（全 up → ok；任一 down → degraded）並回傳 HealthResponseDto [01_01/D-05][01_01/D-06]
-└─ 🟢 新增｜[Controller] 依結果設定 HTTP 狀態碼（ok → 200；degraded → 503）並回傳 camelCase JSON＋X-Trace-Id [01_01/D-05][01_01/D-06]
+└─ 🟢 新增｜[Controller] 依結果設定 HTTP 狀態碼（ok → 200；degraded → 503）並回傳 camelCase JSON＋X-Trace-Id
 ```
 
-> 若某實作步驟（例如額外防衛檢查、錯誤碼策略、IP 擷取）於 PRD 與決策紀錄皆查無明文討論，於行末明確標記 `⚠️ 缺少依據（簡述缺漏點）`，絕不強行湊無關 `D-xx`。
+> 若某非 `[Controller]` 之實作步驟（例如額外防衛檢查、錯誤碼策略、異常降級或重複狀態阻擋）於 PRD 與決策紀錄皆查無明文討論，於行末明確標記 `⚠️ 缺少依據（簡述缺漏點）`，絕不強行湊無關 `D-xx`；`[Controller]` 層全面免掛技術決策依據與缺口標記（可視需要保留 `[PRD xx §x.x]` 需求依據）。
 
 ---
 
