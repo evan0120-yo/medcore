@@ -1,6 +1,8 @@
 # MedHub
 
-MedHub 是以真實上線標準打造的雲端醫療平台，從台灣單一診所的最小核心臨床閉環（**櫃檯掛號 → 護理初評 → 醫師看診／開單 → 護理執行 → 藥局審方／發藥**）出發，逐步演進至多診所 SaaS 與小醫院場域。
+MedHub 是以真實上線標準打造的雲端醫療平台，目標涵蓋**台灣一般診所（含未來健保與自費情境）至多診所 SaaS 與小醫院場域**；專案從最小核心臨床閉環（**櫃檯掛號 → 護理初評 → 醫師看診／開單 → 護理執行 → 藥局審方／發藥**）起步，逐步擴展完整醫療生態。
+
+> ⚠️ **重要產品前提（避免誤解）**：MedHub **不是**專為「純自費診所／醫院」打造的系統。大 Phase 1 之所以先以不含健保點數與收費批價的流程起步，純粹是開發分期策略（先聚焦跑通核心臨床閉環，降低前期健保申報規則門檻）；**健保申報、健保卡整合與收費批價皆為未來必定以獨立模組串接的核心功能**，所有前期模組與標準交換層（如 TW Core FHIR）皆須以此為前提保留擴充邊界。
 
 > 📌 **目前專案階段**：專案藍圖、協作流程與技術環境規範建置中（尚未進入應用程式碼實作）。待小 Phase 1.1 底座任務完成後，即可依下方 Docker 指令一鍵啟動整套服務。
 
@@ -128,9 +130,11 @@ MedHub 是一套針對**高頻 AI 輔助開發**所設計的工程協作體系�
 | 文件 | 用途 |
 |---|---|
 | [PROJECT_PLAN.md](./PROJECT_PLAN.md) | 產品定位、四大 Phase 藍圖、大 Phase 1 小 Phase 切分與預留邊界清單 |
-| [AGENTS.md](./AGENTS.md) | 協作原則、文件泳道結構與 8 大開發生命週期 Skills 分工 |
+| [docs/references/臨床設計哲學與責任邊界.md](./docs/references/臨床設計哲學與責任邊界.md) | 真實醫療現場現況、院方高權限後台控制權設計初衷與權責界線說明 |
+| [AGENTS.md](./AGENTS.md) | 協作原則、文件泳道結構與開發生命週期 Skills 分工 |
 | [docs/api-state/專案API現況.md](./docs/api-state/專案API現況.md) | 全專案唯一持續迭代的已驗收最新 API 與業務邏輯現況（供 PM AI 與 Leader 現況 HTML，由 `sync-docs` 手動同步） |
 | [docs/references/技術棧與環境規範.md](./docs/references/技術棧與環境規範.md) | 語言、框架、Monorepo 結構、全 Docker 啟動與提測環境規格 |
 | [docs/references/CodingStyle規範.md](./docs/references/CodingStyle規範.md) | 程式碼風格、Boundary 四層架構、讀寫分離、UseCase 活流程圖與測試慣例 |
 | [docs/references/決策審查與品質監控理念.md](./docs/references/決策審查與品質監控理念.md) | 決策紀錄、3 Block 記憶筆記、強制未審核與防 AI 幻覺／降智監控理念 |
-| [docs/references/互動探索HTML製作規格.md](./docs/references/互動探索HTML製作規格.md) | 未來人工審查用互動探索 HTML（RD 變更審查版／Leader 專案現況版）產出規格 |
+| [docs/references/互動探索HTML概念與原則.md](./docs/references/互動探索HTML概念與原則.md) | 互動探索 HTML（單一 PRD 變更審查版／全專案現況版）設計哲學、雙版本分工與驗收原則 |
+| [docs/references/互動探索HTML詳細設計.md](./docs/references/互動探索HTML詳細設計.md) | 互動探索 HTML 整頁區塊骨架、導覽層級、右側多分頁抽屜、IDE 區塊高亮與視覺元件詳細設計 |
