@@ -6,6 +6,31 @@
 export type AccountScope = 'PLATFORM' | 'CLINIC';
 
 /**
+ * 過敏原類別（對齊衛福部 TW Core AllergyIntolerance.category）。
+ */
+export type AllergyCategory = 'MEDICATION' | 'FOOD' | 'ENVIRONMENT' | 'BIOLOGIC' | 'OTHER';
+
+/**
+ * 單筆過敏項目狀態（解除採軟解除 REMOVED 留痕，嚴禁物理 DELETE，對齊 02_01/D-06）。
+ */
+export type AllergyItemStatus = 'ACTIVE' | 'REMOVED';
+
+/**
+ * 過敏史與重大臨床註記專屬留痕動作類型。
+ */
+export type AllergyLogActionType = 'ALLERGY_UPDATED' | 'ALLERGY_ITEM_REMOVED' | 'ALLERGY_STATUS_CHANGED';
+
+/**
+ * 過敏反應嚴重程度。
+ */
+export type AllergySeverity = 'MILD' | 'MODERATE' | 'SEVERE' | 'UNKNOWN';
+
+/**
+ * 過敏史三態（跨就診跟隨，不以留空假冒無過敏，對齊 02_01/D-06）。
+ */
+export type AllergyStatus = 'NOT_ASSESSED' | 'NKDA' | 'HAS_ALLERGY';
+
+/**
  * 系統執行環境列舉。
  */
 export type AppEnv = 'development' | 'test' | 'production';
@@ -18,7 +43,7 @@ export type AuditActorScope = 'PLATFORM' | 'CLINIC' | 'ANONYMOUS';
 /**
  * 安全稽核事件類型（涵蓋 01_02 認證救援與 01_03 診所設定、政策、員工與卡片全寫入事件，對齊 01_03/D-14）。
  */
-export type AuditEventType = 'PLATFORM_OWNER_CREATED' | 'PLATFORM_OWNER_RESCUED' | 'LOGIN_SUCCEEDED' | 'LOGIN_FAILED' | 'LOGOUT' | 'LOGOUT_ALL_DEVICES' | 'PASSWORD_CHANGED' | 'LOCALE_UPDATED' | 'CLINIC_PROFILE_UPDATED' | 'CLINIC_FIELD_SETTINGS_UPDATED' | 'CLINIC_POLICY_UPDATED' | 'STAFF_CREATED' | 'STAFF_UPDATED' | 'STAFF_ROLES_UPDATED' | 'STAFF_PERMISSIONS_UPDATED' | 'STAFF_DEACTIVATED' | 'STAFF_REACTIVATED' | 'STAFF_PASSWORD_RESET' | 'STAFF_BADGE_BOUND' | 'STAFF_BADGE_REPLACED' | 'STAFF_BADGE_UNBOUND';
+export type AuditEventType = 'PLATFORM_OWNER_CREATED' | 'PLATFORM_OWNER_RESCUED' | 'LOGIN_SUCCEEDED' | 'LOGIN_FAILED' | 'LOGOUT' | 'LOGOUT_ALL_DEVICES' | 'PASSWORD_CHANGED' | 'LOCALE_UPDATED' | 'CLINIC_PROFILE_UPDATED' | 'CLINIC_FIELD_SETTINGS_UPDATED' | 'CLINIC_POLICY_UPDATED' | 'STAFF_CREATED' | 'STAFF_UPDATED' | 'STAFF_ROLES_UPDATED' | 'STAFF_PERMISSIONS_UPDATED' | 'STAFF_DEACTIVATED' | 'STAFF_REACTIVATED' | 'STAFF_PASSWORD_RESET' | 'STAFF_BADGE_BOUND' | 'STAFF_BADGE_REPLACED' | 'STAFF_BADGE_UNBOUND' | 'PATIENT_CREATED' | 'PATIENT_UPDATED' | 'PATIENT_CLINICAL_BACKGROUND_UPDATED' | 'PATIENT_ALLERGY_UPDATED';
 
 /**
  * 單筆安全稽核紀錄回應 DTO（camelCase）。
@@ -77,23 +102,27 @@ export type ChangePasswordRequestDto = {
 };
 
 /**
- * 後台表單欄位規則完整回應 DTO（API #3、#4）。
+ * 後台表單欄位規則完整回應 DTO（API #3、#4；擴充 PATIENT 10 欄與鎖定 3 欄）。
  */
 export type ClinicFieldSettingsResponseDto = {
     clinicFields: Array<FieldSettingItemDto>;
     lockedClinicFields: Array<string>;
+    lockedPatientFields: Array<string>;
     lockedStaffFields: Array<string>;
+    patientFields: Array<FieldSettingItemDto>;
     staffFields: Array<FieldSettingItemDto>;
 };
 
 /**
- * 高權限政策開關與防鎖死安全指標回應 DTO（API #5、#6）。
+ * 高權限政策開關與防鎖死安全指標回應 DTO（API #5、#6；擴充門診與 Vital Signs 政策）。
  */
 export type ClinicPoliciesResponseDto = {
     activeBadgedOwnerCount: number;
     activeOwnerCount: number;
     allowBadgeLogin: boolean;
+    allowDoctorEditVitalSigns: boolean;
     allowPasswordLogin: boolean;
+    outpatientWorkflowMode: OutpatientWorkflowMode;
     updatedAt: string;
 };
 
@@ -133,6 +162,24 @@ export type CreateClinicOwnerRequestDto = {
 export type CreateClinicOwnerResponseDto = {
     owner: PlatformClinicOwnerItemDto;
     temporaryPassword: string;
+};
+
+/**
+ * 初診病人建檔請求 DTO（API #7；支援無健保／外籍／新生兒與 E2 二次確認）。
+ */
+export type CreatePatientRequestDto = {
+    address?: string | null;
+    birthDate: string;
+    confirmDuplicate?: boolean;
+    emergencyContactName?: string | null;
+    emergencyContactPhone?: string | null;
+    emergencyContactRelation?: string | null;
+    gender: PatientGender;
+    idNumber?: string | null;
+    idType?: PatientIdType;
+    name: string;
+    notes?: string | null;
+    phone?: string | null;
 };
 
 /**
@@ -192,6 +239,25 @@ export type CurrentUserResponseDto = {
 export type DependencyHealthStatus = 'up' | 'down';
 
 /**
+ * 單筆他院用藥回應 DTO（支援多家他院分列與軟停用留痕，對齊 02_01/D-02）。
+ */
+export type ExternalMedicationItemDto = {
+    dosageNote: string | null;
+    id: string;
+    isActive: boolean;
+    medicationText: string;
+    sourceInstitutionName: string | null;
+    sourceType: ExternalMedicationSourceType;
+    updatedAt: string;
+    updatedByName: string | null;
+};
+
+/**
+ * 他院用藥資料來源標記（Phase 1 均為病人自述；預留未來經病人授權收編快照，對齊 02_01/D-02）。
+ */
+export type ExternalMedicationSourceType = 'PATIENT_REPORTED' | 'CONSENTED_PLATFORM_IMPORT' | 'FHIR_IMPORT';
+
+/**
  * 預置擴充欄位之必填設定模式。
  */
 export type FieldRequiredMode = 'BOOLEAN' | 'BY_ROLE' | 'ALWAYS_OPTIONAL';
@@ -209,9 +275,9 @@ export type FieldSettingItemDto = {
 };
 
 /**
- * 後台表單欄位顯示／必填規則歸屬範圍（對齊 01_03/D-01）。
+ * 後台表單欄位顯示／必填規則歸屬範圍（對齊 01_03/D-01、02_01/D-08）。
  */
-export type FieldSettingScope = 'CLINIC' | 'STAFF';
+export type FieldSettingScope = 'CLINIC' | 'STAFF' | 'PATIENT';
 
 export type HttpValidationError = {
     detail?: Array<ValidationError>;
@@ -267,6 +333,11 @@ export type MessageResponseDto = {
 };
 
 /**
+ * 診所門診狀態機高權限政策模式（對齊 02_01/D-09，未來大 Phase 3 可直接擴充多站模式）。
+ */
+export type OutpatientWorkflowMode = 'STRICT_SEPARATED' | 'ALLOW_SKIP_CHECKIN';
+
+/**
  * 系統整體健康狀態（全正常 ok / 任一相依異常 degraded）。
  */
 export type OverallHealthStatus = 'ok' | 'degraded';
@@ -280,11 +351,143 @@ export type PasswordLoginRequestDto = {
 };
 
 /**
- * 全專案登入者語意化能力模型（對齊 01_02/D-06、01_03/D-07、D-08）。
- *
- * 平台層權限與診所層權限嚴格零重疊；診所層涵蓋大 Phase 1 五大模組共 24 項細粒度能力。
+ * 點擊防窺 ⚠️ 展開之過敏史、重大註記與異動留痕回應 DTO（API #11、#12）。
  */
-export type Permission = 'PLATFORM_OWNER_MANAGE' | 'PLATFORM_OWNER_RESCUE' | 'CLINIC_PROFILE_READ' | 'CLINIC_PROFILE_MANAGE' | 'CLINIC_POLICY_MANAGE' | 'STAFF_MANAGE_ALL' | 'STAFF_MANAGE_GENERAL' | 'AUDIT_READ_ALL' | 'AUDIT_READ_STAFF' | 'PATIENT_READ' | 'PATIENT_MANAGE' | 'REGISTRATION_MANAGE' | 'QUEUE_MANAGE' | 'CLINIC_SCHEDULE_MANAGE' | 'CLINICAL_BACKGROUND_EDIT' | 'ALLERGY_EDIT' | 'ENCOUNTER_READ' | 'ENCOUNTER_WRITE' | 'ORDER_CREATE' | 'ORDER_EXECUTION_OPERATE' | 'ORDER_STATUS_READ' | 'ORDER_CATALOG_MANAGE' | 'PRESCRIPTION_CREATE' | 'PRESCRIPTION_DISPENSE' | 'PRESCRIPTION_STATUS_READ' | 'DRUG_CATALOG_MANAGE';
+export type PatientAllergyDetailResponseDto = {
+    activeItems: Array<PatientAllergyItemDto>;
+    allergyStatus: AllergyStatus;
+    canEdit: boolean;
+    hasClinicalAlert: boolean;
+    logs: Array<PatientAllergyLogDto>;
+    majorClinicalNotes: string | null;
+    patientId: string;
+    removedItems: Array<PatientAllergyItemDto>;
+    updatedAt: string | null;
+    updatedByName: string | null;
+};
+
+/**
+ * 單筆過敏項目明細回應 DTO（涵蓋現行有效 ACTIVE 與軟解除歷史 REMOVED，對齊 02_01/D-06）。
+ */
+export type PatientAllergyItemDto = {
+    category: AllergyCategory;
+    createdAt: string;
+    createdByName: string;
+    id: string;
+    note: string | null;
+    reaction: string | null;
+    removalReason: string | null;
+    removedAt: string | null;
+    removedByName: string | null;
+    severity: AllergySeverity;
+    status: AllergyItemStatus;
+    substance: string;
+    updatedAt: string;
+};
+
+/**
+ * 過敏史與重大臨床註記專屬異動留痕紀錄 DTO（僅臨床權限可查）。
+ */
+export type PatientAllergyLogDto = {
+    actionType: AllergyLogActionType;
+    actorDisplayName: string;
+    actorUserId: string;
+    afterSnapshot: {
+        [key: string]: unknown;
+    };
+    beforeSnapshot: {
+        [key: string]: unknown;
+    };
+    createdAt: string;
+    id: string;
+};
+
+/**
+ * 病人初診健康背景與多筆他院用藥回應 DTO（API #9、#10）。
+ */
+export type PatientClinicalBackgroundResponseDto = {
+    externalMedications: Array<ExternalMedicationItemDto>;
+    familySocialHistory: string | null;
+    fieldSettings: Array<FieldSettingItemDto>;
+    pastMedicalHistory: string | null;
+    patientId: string;
+    specialNotes: string | null;
+    surgicalHistory: string | null;
+    updatedAt: string | null;
+    updatedByName: string | null;
+};
+
+/**
+ * 單一病人行政詳情與防窺摘要回應 DTO（API #6、#7、#8；嚴禁曝光過敏與重大註記明文）。
+ */
+export type PatientDetailResponseDto = {
+    address: string | null;
+    allergyStatus: AllergyStatus;
+    birthDate: string;
+    canEditAllergies: boolean;
+    canEditClinicalBackground: boolean;
+    canViewAllergies: boolean;
+    canViewClinicalBackground: boolean;
+    chartNo: string;
+    createdAt: string;
+    emergencyContactName: string | null;
+    emergencyContactPhone: string | null;
+    emergencyContactRelation: string | null;
+    fieldSettings: Array<FieldSettingItemDto>;
+    gender: PatientGender;
+    hasClinicalAlert: boolean;
+    id: string;
+    idNumber: string | null;
+    idType: PatientIdType;
+    name: string;
+    notes: string | null;
+    phone: string | null;
+    updatedAt: string;
+};
+
+/**
+ * 病人性別（1:1 對齊衛福部 TW Core IG Patient.gender 四值，對齊 02_01/D-04）。
+ */
+export type PatientGender = 'MALE' | 'FEMALE' | 'OTHER' | 'UNKNOWN';
+
+/**
+ * 病人身分證件類型（完整支援無健保、外籍旅客、港澳陸客入台證與未報戶口新生兒，對齊 02_01/D-04）。
+ */
+export type PatientIdType = 'NATIONAL_ID' | 'RESIDENT_CERT' | 'PASSPORT' | 'ENTRY_PERMIT' | 'OTHER' | 'NONE';
+
+/**
+ * 病人五條件模糊快查與分頁列表回應 DTO（API #5）。
+ */
+export type PatientListResponseDto = {
+    items: Array<PatientSummaryDto>;
+    page: number;
+    pageSize: number;
+    total: number;
+};
+
+/**
+ * 病人清單與五條件快查單筆摘要 DTO（嚴守防窺：僅回傳 hasClinicalAlert，絕不含過敏或重大註記明文）。
+ */
+export type PatientSummaryDto = {
+    allergyStatus: AllergyStatus;
+    birthDate: string;
+    chartNo: string;
+    gender: PatientGender;
+    hasClinicalAlert: boolean;
+    id: string;
+    idNumber: string | null;
+    idType: PatientIdType;
+    name: string;
+    phone: string | null;
+    updatedAt: string;
+};
+
+/**
+ * 全專案登入者語意化能力模型（對齊 01_02/D-06、01_03/D-07、D-08、02_01/D-07）。
+ *
+ * 平台層權限與診所層權限嚴格零重疊；診所層涵蓋大 Phase 1 五大模組共 25 項細粒度能力。
+ */
+export type Permission = 'PLATFORM_OWNER_MANAGE' | 'PLATFORM_OWNER_RESCUE' | 'CLINIC_PROFILE_READ' | 'CLINIC_PROFILE_MANAGE' | 'CLINIC_POLICY_MANAGE' | 'STAFF_MANAGE_ALL' | 'STAFF_MANAGE_GENERAL' | 'AUDIT_READ_ALL' | 'AUDIT_READ_STAFF' | 'PATIENT_READ' | 'PATIENT_MANAGE' | 'REGISTRATION_MANAGE' | 'QUEUE_MANAGE' | 'CLINIC_SCHEDULE_MANAGE' | 'CLINICAL_BACKGROUND_EDIT' | 'ALLERGY_READ' | 'ALLERGY_EDIT' | 'ENCOUNTER_READ' | 'ENCOUNTER_WRITE' | 'ORDER_CREATE' | 'ORDER_EXECUTION_OPERATE' | 'ORDER_STATUS_READ' | 'ORDER_CATALOG_MANAGE' | 'PRESCRIPTION_CREATE' | 'PRESCRIPTION_DISPENSE' | 'PRESCRIPTION_STATUS_READ' | 'DRUG_CATALOG_MANAGE';
 
 /**
  * 單一權限目錄回應項目（對齊 01_03/D-08）。
@@ -358,6 +561,14 @@ export type PlatformClinicOwnerListResponseDto = {
 export type PlatformLoginRequestDto = {
     email: string;
     password: string;
+};
+
+/**
+ * 軟解除既有效過敏項目之原因明細 DTO（對齊 02_01/D-06）。
+ */
+export type RemovePatientAllergyItemDto = {
+    itemId: string;
+    reason?: string | null;
 };
 
 /**
@@ -454,11 +665,13 @@ export type UpdateClinicFieldSettingsRequestDto = {
 };
 
 /**
- * 更新高權限政策開關請求 DTO（API #6）。
+ * 更新高權限政策開關請求 DTO（API #6；新政策選填以維持向後相容）。
  */
 export type UpdateClinicPoliciesRequestDto = {
     allowBadgeLogin: boolean;
+    allowDoctorEditVitalSigns?: boolean | null;
     allowPasswordLogin: boolean;
+    outpatientWorkflowMode?: OutpatientWorkflowMode | null;
 };
 
 /**
@@ -502,6 +715,44 @@ export type UpdateLocaleResponseDto = {
 };
 
 /**
+ * 直接維護過敏史三態、過敏項（含軟解除）與重大臨床註記請求 DTO（API #12）。
+ */
+export type UpdatePatientAllergiesRequestDto = {
+    allergyStatus: AllergyStatus;
+    items?: Array<UpsertPatientAllergyItemDto>;
+    majorClinicalNotes?: string | null;
+    removals?: Array<RemovePatientAllergyItemDto>;
+};
+
+/**
+ * 更新初診健康背景與維護多筆他院用藥請求 DTO（API #10）。
+ */
+export type UpdatePatientClinicalBackgroundRequestDto = {
+    externalMedications?: Array<UpsertExternalMedicationItemDto>;
+    familySocialHistory?: string | null;
+    pastMedicalHistory?: string | null;
+    specialNotes?: string | null;
+    surgicalHistory?: string | null;
+};
+
+/**
+ * 編輯既有病人行政基本資料請求 DTO（API #8；嚴格不含 chartNo 確保病歷號終身唯讀）。
+ */
+export type UpdatePatientRequestDto = {
+    address?: string | null;
+    birthDate: string;
+    emergencyContactName?: string | null;
+    emergencyContactPhone?: string | null;
+    emergencyContactRelation?: string | null;
+    gender: PatientGender;
+    idNumber?: string | null;
+    idType?: PatientIdType;
+    name: string;
+    notes?: string | null;
+    phone?: string | null;
+};
+
+/**
  * 編輯員工資料、角色與個人權限覆寫請求 DTO（對齊 API #11）。
  */
 export type UpdateStaffRequestDto = {
@@ -515,6 +766,29 @@ export type UpdateStaffRequestDto = {
     permissionOverrides?: Array<PermissionOverrideDto> | null;
     phone?: string | null;
     roles: Array<ClinicRole>;
+};
+
+/**
+ * 維護單筆他院用藥請求項目 DTO（他院名稱選填、藥名描述必填）。
+ */
+export type UpsertExternalMedicationItemDto = {
+    dosageNote?: string | null;
+    id?: string | null;
+    isActive?: boolean;
+    medicationText: string;
+    sourceInstitutionName?: string | null;
+};
+
+/**
+ * 維護單筆有效過敏項目請求 DTO。
+ */
+export type UpsertPatientAllergyItemDto = {
+    category?: AllergyCategory;
+    id?: string | null;
+    note?: string | null;
+    reaction?: string | null;
+    severity?: AllergySeverity;
+    substance: string;
 };
 
 export type ValidationError = {
@@ -870,6 +1144,222 @@ export type UpdateOwnLocaleApiV1MeLocalePatchResponses = {
 };
 
 export type UpdateOwnLocaleApiV1MeLocalePatchResponse = UpdateOwnLocaleApiV1MeLocalePatchResponses[keyof UpdateOwnLocaleApiV1MeLocalePatchResponses];
+
+export type ListPatientsApiV1PatientsGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        q?: string | null;
+        page?: number;
+        pageSize?: number;
+    };
+    url: '/api/v1/patients';
+};
+
+export type ListPatientsApiV1PatientsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListPatientsApiV1PatientsGetError = ListPatientsApiV1PatientsGetErrors[keyof ListPatientsApiV1PatientsGetErrors];
+
+export type ListPatientsApiV1PatientsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PatientListResponseDto;
+};
+
+export type ListPatientsApiV1PatientsGetResponse = ListPatientsApiV1PatientsGetResponses[keyof ListPatientsApiV1PatientsGetResponses];
+
+export type CreatePatientApiV1PatientsPostData = {
+    body: CreatePatientRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/patients';
+};
+
+export type CreatePatientApiV1PatientsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreatePatientApiV1PatientsPostError = CreatePatientApiV1PatientsPostErrors[keyof CreatePatientApiV1PatientsPostErrors];
+
+export type CreatePatientApiV1PatientsPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: PatientDetailResponseDto;
+};
+
+export type CreatePatientApiV1PatientsPostResponse = CreatePatientApiV1PatientsPostResponses[keyof CreatePatientApiV1PatientsPostResponses];
+
+export type GetPatientDetailApiV1PatientsPatientIdGetData = {
+    body?: never;
+    path: {
+        patient_id: string;
+    };
+    query?: never;
+    url: '/api/v1/patients/{patient_id}';
+};
+
+export type GetPatientDetailApiV1PatientsPatientIdGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetPatientDetailApiV1PatientsPatientIdGetError = GetPatientDetailApiV1PatientsPatientIdGetErrors[keyof GetPatientDetailApiV1PatientsPatientIdGetErrors];
+
+export type GetPatientDetailApiV1PatientsPatientIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PatientDetailResponseDto;
+};
+
+export type GetPatientDetailApiV1PatientsPatientIdGetResponse = GetPatientDetailApiV1PatientsPatientIdGetResponses[keyof GetPatientDetailApiV1PatientsPatientIdGetResponses];
+
+export type UpdatePatientApiV1PatientsPatientIdPatchData = {
+    body: UpdatePatientRequestDto;
+    path: {
+        patient_id: string;
+    };
+    query?: never;
+    url: '/api/v1/patients/{patient_id}';
+};
+
+export type UpdatePatientApiV1PatientsPatientIdPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdatePatientApiV1PatientsPatientIdPatchError = UpdatePatientApiV1PatientsPatientIdPatchErrors[keyof UpdatePatientApiV1PatientsPatientIdPatchErrors];
+
+export type UpdatePatientApiV1PatientsPatientIdPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: PatientDetailResponseDto;
+};
+
+export type UpdatePatientApiV1PatientsPatientIdPatchResponse = UpdatePatientApiV1PatientsPatientIdPatchResponses[keyof UpdatePatientApiV1PatientsPatientIdPatchResponses];
+
+export type GetPatientAllergiesApiV1PatientsPatientIdAllergiesGetData = {
+    body?: never;
+    path: {
+        patient_id: string;
+    };
+    query?: never;
+    url: '/api/v1/patients/{patient_id}/allergies';
+};
+
+export type GetPatientAllergiesApiV1PatientsPatientIdAllergiesGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetPatientAllergiesApiV1PatientsPatientIdAllergiesGetError = GetPatientAllergiesApiV1PatientsPatientIdAllergiesGetErrors[keyof GetPatientAllergiesApiV1PatientsPatientIdAllergiesGetErrors];
+
+export type GetPatientAllergiesApiV1PatientsPatientIdAllergiesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PatientAllergyDetailResponseDto;
+};
+
+export type GetPatientAllergiesApiV1PatientsPatientIdAllergiesGetResponse = GetPatientAllergiesApiV1PatientsPatientIdAllergiesGetResponses[keyof GetPatientAllergiesApiV1PatientsPatientIdAllergiesGetResponses];
+
+export type UpdatePatientAllergiesApiV1PatientsPatientIdAllergiesPutData = {
+    body: UpdatePatientAllergiesRequestDto;
+    path: {
+        patient_id: string;
+    };
+    query?: never;
+    url: '/api/v1/patients/{patient_id}/allergies';
+};
+
+export type UpdatePatientAllergiesApiV1PatientsPatientIdAllergiesPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdatePatientAllergiesApiV1PatientsPatientIdAllergiesPutError = UpdatePatientAllergiesApiV1PatientsPatientIdAllergiesPutErrors[keyof UpdatePatientAllergiesApiV1PatientsPatientIdAllergiesPutErrors];
+
+export type UpdatePatientAllergiesApiV1PatientsPatientIdAllergiesPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: PatientAllergyDetailResponseDto;
+};
+
+export type UpdatePatientAllergiesApiV1PatientsPatientIdAllergiesPutResponse = UpdatePatientAllergiesApiV1PatientsPatientIdAllergiesPutResponses[keyof UpdatePatientAllergiesApiV1PatientsPatientIdAllergiesPutResponses];
+
+export type GetPatientClinicalBackgroundApiV1PatientsPatientIdClinicalBackgroundGetData = {
+    body?: never;
+    path: {
+        patient_id: string;
+    };
+    query?: never;
+    url: '/api/v1/patients/{patient_id}/clinical-background';
+};
+
+export type GetPatientClinicalBackgroundApiV1PatientsPatientIdClinicalBackgroundGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetPatientClinicalBackgroundApiV1PatientsPatientIdClinicalBackgroundGetError = GetPatientClinicalBackgroundApiV1PatientsPatientIdClinicalBackgroundGetErrors[keyof GetPatientClinicalBackgroundApiV1PatientsPatientIdClinicalBackgroundGetErrors];
+
+export type GetPatientClinicalBackgroundApiV1PatientsPatientIdClinicalBackgroundGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PatientClinicalBackgroundResponseDto;
+};
+
+export type GetPatientClinicalBackgroundApiV1PatientsPatientIdClinicalBackgroundGetResponse = GetPatientClinicalBackgroundApiV1PatientsPatientIdClinicalBackgroundGetResponses[keyof GetPatientClinicalBackgroundApiV1PatientsPatientIdClinicalBackgroundGetResponses];
+
+export type UpdatePatientClinicalBackgroundApiV1PatientsPatientIdClinicalBackgroundPutData = {
+    body: UpdatePatientClinicalBackgroundRequestDto;
+    path: {
+        patient_id: string;
+    };
+    query?: never;
+    url: '/api/v1/patients/{patient_id}/clinical-background';
+};
+
+export type UpdatePatientClinicalBackgroundApiV1PatientsPatientIdClinicalBackgroundPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdatePatientClinicalBackgroundApiV1PatientsPatientIdClinicalBackgroundPutError = UpdatePatientClinicalBackgroundApiV1PatientsPatientIdClinicalBackgroundPutErrors[keyof UpdatePatientClinicalBackgroundApiV1PatientsPatientIdClinicalBackgroundPutErrors];
+
+export type UpdatePatientClinicalBackgroundApiV1PatientsPatientIdClinicalBackgroundPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: PatientClinicalBackgroundResponseDto;
+};
+
+export type UpdatePatientClinicalBackgroundApiV1PatientsPatientIdClinicalBackgroundPutResponse = UpdatePatientClinicalBackgroundApiV1PatientsPatientIdClinicalBackgroundPutResponses[keyof UpdatePatientClinicalBackgroundApiV1PatientsPatientIdClinicalBackgroundPutResponses];
 
 export type PlatformLoginApiV1PlatformAuthLoginPostData = {
     body: PlatformLoginRequestDto;

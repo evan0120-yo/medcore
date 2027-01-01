@@ -19,11 +19,13 @@ from medhub_api.modules.clinic.dto.clinic_summary_dto import (
 )
 from medhub_api.modules.clinic.enums.clinic_field_enums import (
     LOCKED_CLINIC_FIELDS,
+    LOCKED_PATIENT_FIELDS,
     LOCKED_STAFF_FIELDS,
     MANAGED_FIELD_DEFINITIONS,
     FieldRequiredMode,
     FieldSettingScope,
 )
+from medhub_api.modules.clinic.enums.outpatient_workflow_mode import OutpatientWorkflowMode
 from medhub_api.modules.clinic.models.clinic_field_setting_model import ClinicFieldSettingModel
 from medhub_api.modules.clinic.models.clinic_model import ClinicModel
 from medhub_api.modules.clinic.repositories.clinic_field_setting_repository import (
@@ -39,18 +41,21 @@ def _to_summary_dto(model: ClinicModel) -> ClinicSummaryDto:
         default_locale=Locale(model.default_locale),
         allow_password_login=model.allow_password_login,
         allow_badge_login=model.allow_badge_login,
+        outpatient_workflow_mode=OutpatientWorkflowMode(model.outpatient_workflow_mode),
+        allow_doctor_edit_vital_signs=model.allow_doctor_edit_vital_signs,
     )
 
 
 def build_field_settings_dto(
     rows: Iterable[ClinicFieldSettingModel],
 ) -> ClinicFieldSettingsResponseDto:
-    """依固定 10 欄白名單組裝欄位規則回應（資料庫缺列時自動補齊預設全顯示、選填，對齊 01_03/D-01）。"""
+    """依固定 20 欄白名單組裝欄位規則回應（資料庫缺列時自動依定義補齊預設值，對齊 01_03/D-01、02_01/D-08）。"""
     row_map: dict[tuple[str, str], ClinicFieldSettingModel] = {
         (row.scope, row.field_key): row for row in rows
     }
     clinic_fields: list[FieldSettingItemDto] = []
     staff_fields: list[FieldSettingItemDto] = []
+    patient_fields: list[FieldSettingItemDto] = []
 
     for defn in MANAGED_FIELD_DEFINITIONS:
         stored = row_map.get((defn.scope.value, defn.field_key))
@@ -62,7 +67,7 @@ def build_field_settings_dto(
             )
         else:
             is_visible = True
-            is_required = False
+            is_required = defn.default_is_required
             parsed_roles = []
 
         # 防呆收斂：永遠選填與依角色必填模式維持明確語意
@@ -84,14 +89,18 @@ def build_field_settings_dto(
         )
         if defn.scope == FieldSettingScope.CLINIC:
             clinic_fields.append(item)
-        else:
+        elif defn.scope == FieldSettingScope.STAFF:
             staff_fields.append(item)
+        else:
+            patient_fields.append(item)
 
     return ClinicFieldSettingsResponseDto(
         locked_clinic_fields=list(LOCKED_CLINIC_FIELDS),
         locked_staff_fields=list(LOCKED_STAFF_FIELDS),
+        locked_patient_fields=list(LOCKED_PATIENT_FIELDS),
         clinic_fields=clinic_fields,
         staff_fields=staff_fields,
+        patient_fields=patient_fields,
     )
 
 
@@ -266,6 +275,8 @@ class ClinicQueryService:
             id=clinic.id,
             allow_password_login=clinic.allow_password_login,
             allow_badge_login=clinic.allow_badge_login,
+            outpatient_workflow_mode=OutpatientWorkflowMode(clinic.outpatient_workflow_mode),
+            allow_doctor_edit_vital_signs=clinic.allow_doctor_edit_vital_signs,
             updated_at=clinic.updated_at,
         )
 
@@ -280,11 +291,12 @@ class ClinicQueryService:
     ) -> None:
         """跨 Boundary 共用驗證：依現行欄位規則檢核擴充欄位值，缺漏必填時拋 400 REQUIRED_FIELD_MISSING。"""
         settings_dto = await self.get_field_settings(clinic_id, session=session)
-        rules = (
-            settings_dto.clinic_fields
-            if scope == FieldSettingScope.CLINIC
-            else settings_dto.staff_fields
-        )
+        if scope == FieldSettingScope.CLINIC:
+            rules = settings_dto.clinic_fields
+        elif scope == FieldSettingScope.STAFF:
+            rules = settings_dto.staff_fields
+        else:
+            rules = settings_dto.patient_fields
         missing = evaluate_missing_required_fields(rules, values, roles=roles)
         if missing:
             raise BusinessException(

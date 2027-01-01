@@ -98,6 +98,9 @@ async def get_clinic_field_settings(
                 Permission.CLINIC_PROFILE_READ,
                 Permission.STAFF_MANAGE_GENERAL,
                 Permission.STAFF_MANAGE_ALL,
+                Permission.PATIENT_READ,
+                Permission.PATIENT_MANAGE,
+                Permission.CLINICAL_BACKGROUND_EDIT,
                 expected_scope=AccountScope.CLINIC,
                 require_all=False,
             )

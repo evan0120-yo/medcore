@@ -23,16 +23,18 @@
   },
   "fieldSettings": {
     "title": "後台表單欄位顯示／必填規則",
-    "description": "核心法定 7 欄永遠鎖定顯示且必填；10 項預置擴充欄位可依診所實務開關顯示或必填。",
+    "description": "核心法定 10 欄永遠鎖定顯示且必填；20 項預置擴充欄位（含診所、員工與病人）可依診所實務開關顯示或必填。",
     "lockedSectionTitle": "系統核心鎖定欄位（永遠顯示且必填）",
     "lockedClinicLabel": "診所核心 4 欄",
     "lockedStaffLabel": "員工核心 3 欄",
+    "lockedPatientLabel": "病人法定核心 3 欄",
     "clinicSectionTitle": "診所預置擴充欄位（4 欄）",
     "staffSectionTitle": "員工預置擴充欄位（6 欄）",
+    "patientSectionTitle": "病人基本資料與初診健康背景（10 欄）",
     "colField": "欄位名稱",
     "colVisible": "表單顯示",
     "colRequired": "必填規則",
-    "hiddenAutoClearHint": "關閉「表單顯示」時會自動清除必填設定，避免畫面看不到欄位卻卡存檔；將欄位改為必填僅影響新建與下次編輯儲存。",
+    "hiddenAutoClearHint": "關閉「表單顯示」時會自動連動取消必填設定，避免畫面看不到欄位卻卡存檔；將欄位改為必填僅影響新建與下次編輯儲存。",
     "alwaysOptionalBadge": "永遠選填（管制藥品開立時再提醒防呆）",
     "byRoleLabel": "依角色勾選必填：",
     "saveSuccess": "表單欄位規則已更新並記錄高敏感安全稽核。",
@@ -45,6 +47,11 @@
       "email": "員工 Email",
       "roles": "員工角色"
     },
+    "lockedPatientFieldNames": {
+      "name": "病人姓名",
+      "gender": "病人性別",
+      "birthDate": "出生年月日"
+    },
     "managedFieldNames": {
       "responsible_doctor_name": "負責醫師姓名",
       "institution_code": "醫事機構代碼",
@@ -56,18 +63,37 @@
       "employee_code": "員工編號",
       "phone": "聯絡電話",
       "notes": "備註"
+    },
+    "patientManagedFieldNames": {
+      "phone": "聯絡電話",
+      "address": "住址",
+      "identity_document": "證件類型與號碼",
+      "emergency_contact": "緊急聯絡人",
+      "notes": "病人備註",
+      "past_medical_history": "過去慢性病史",
+      "surgical_history": "手術史",
+      "current_medications": "目前他院用藥",
+      "family_social_history": "家族史／生活史",
+      "special_notes": "特殊註記（TOCC）"
     }
   },
   "policies": {
     "title": "高權限政策開關區（僅診所負責人可見與異動）",
-    "description": "調整全診所登入方式與安全防線。系統具備 E3／E4／E5 防全院鎖死保護與併發交易序列化。",
+    "description": "調整全診所登入安全、門診報到流程與臨床 Vital Signs 覆寫政策。所有異動皆寫入僅負責人可見之高敏感稽核紀錄。",
     "metricsActiveOwners": "啟用中診所負責人",
     "metricsBadgedOwners": "已綁員工卡之有效負責人",
     "allowPasswordLogin": "允許帳號密碼登入",
     "allowPasswordLoginDesc": "關閉後一般員工無法使用帳密登入（僅處於平台 24h 緊急救援窗之負責人可救援進場）。",
     "allowBadgeLogin": "允許員工卡純刷卡登入",
     "allowBadgeLoginDesc": "開啟後員工可使用 USB 刷卡機於診所登入頁快速刷卡進場。",
+    "outpatientSectionTitle": "門診流程與臨床協作政策（Phase 1.2）",
+    "outpatientWorkflowMode": "門診狀態機模式",
+    "outpatientWorkflowModeDesc": "預設為報到與看診嚴格分離；一人診所或極簡流程可切換為允許忽略報到直接看診，避免單人開診鎖死。",
+    "workflowStrictSeparated": "報到與看診嚴格分離（預設：已預約 → 已報到／候診中 → 看診中）",
+    "workflowAllowSkipCheckin": "允許忽略報到直接看診（預約病人可直接進看診中）",
+    "allowDoctorEditVitalSigns": "允許醫師不點「+」直接修改既有 Vital Signs 數值",
+    "allowDoctorEditVitalSignsDesc": "預設關閉（所有角色皆以 + 號累加複測紀錄不覆蓋原始值）；開啟後僅允許醫師直接修正既有數值並自動留痕最後修改者與時間。",
     "e4Warning": "目前尚未有任何啟用中之診所負責人綁定員工卡，因此無法關閉「帳號密碼登入」（E4 防鎖死）。",
-    "saveSuccess": "高權限登入政策已更新並寫入高敏感稽核紀錄。"
+    "saveSuccess": "高權限政策已更新並寫入高敏感稽核紀錄。"
   }
 }

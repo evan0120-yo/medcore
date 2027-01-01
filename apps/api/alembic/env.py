@@ -12,6 +12,22 @@ from medhub_api.modules.clinic.models.clinic_field_setting_model import (
     ClinicFieldSettingModel as _ClinicFieldSettingModel,
 )
 from medhub_api.modules.clinic.models.clinic_model import ClinicModel as _ClinicModel
+from medhub_api.modules.patient.models.clinic_chart_sequence_model import (
+    ClinicChartSequenceModel as _ClinicChartSequenceModel,
+)
+from medhub_api.modules.patient.models.patient_allergy_log_model import (
+    PatientAllergyLogModel as _PatientAllergyLogModel,
+)
+from medhub_api.modules.patient.models.patient_allergy_model import (
+    PatientAllergyModel as _PatientAllergyModel,
+)
+from medhub_api.modules.patient.models.patient_clinical_background_model import (
+    PatientClinicalBackgroundModel as _PatientClinicalBackgroundModel,
+)
+from medhub_api.modules.patient.models.patient_external_medication_model import (
+    PatientExternalMedicationModel as _PatientExternalMedicationModel,
+)
+from medhub_api.modules.patient.models.patient_model import PatientModel as _PatientModel
 from medhub_api.modules.staff.models.user_credential_model import (
     UserCredentialModel as _UserCredentialModel,
 )
@@ -23,8 +39,14 @@ from medhub_api.modules.staff.models.user_role_model import UserRoleModel as _Us
 
 _ = (
     _AuditLogModel,
+    _ClinicChartSequenceModel,
     _ClinicFieldSettingModel,
     _ClinicModel,
+    _PatientAllergyLogModel,
+    _PatientAllergyModel,
+    _PatientClinicalBackgroundModel,
+    _PatientExternalMedicationModel,
+    _PatientModel,
     _UserCredentialModel,
     _UserModel,
     _UserPermissionOverrideModel,

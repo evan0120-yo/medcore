@@ -5,6 +5,7 @@
   },
   "nav": {
     "dashboard": "Dashboard",
+    "patients": "Patients",
     "clinicSettings": "Clinic Settings",
     "staffManagement": "Staff",
     "profile": "My Profile",
@@ -104,6 +105,7 @@
       "requiredFieldMissing": "One or more required fields configured by the clinic are missing.",
       "invalidInstitutionCode": "Medical institution code must be exactly 10 uppercase alphanumeric characters.",
       "fieldSettingRuleViolation": "Invalid field visibility or required-rule configuration.",
+      "hiddenFieldCannotBeRequired": "A hidden field cannot be marked as required.",
       "controlledDrugAlwaysOptional": "Controlled substance license number is always optional and cannot be required.",
       "atLeastOneLoginMethodRequired": "At least one login method (password or staff badge) must remain enabled (E3).",
       "ownerBadgeRequiredBeforeDisablePassword": "At least one active Clinic Owner must have a bound staff badge before disabling password login (E4)."
@@ -124,6 +126,17 @@
       "badgeAlreadyBound": "This staff badge is already bound to another user in this clinic (E8).",
       "badgeAlreadyBoundToSameUser": "This staff badge is already bound to this staff member.",
       "badgeNotBound": "This staff member does not currently have a bound badge."
+    },
+    "patient": {
+      "invalidDocument": "Invalid identification document number format.",
+      "invalidNationalId": "Invalid Taiwan National ID format or checksum (must be 10 characters).",
+      "invalidResidentCert": "Invalid Taiwan Resident Certificate format (supports new and legacy 10-character IDs).",
+      "invalidPhone": "Invalid phone number format (supports local and international numbers).",
+      "invalidBirthDate": "Date of birth cannot be in the future.",
+      "duplicateDocument": "A patient with this document type and number already exists in this clinic (E1).",
+      "potentialDuplicate": "Existing patient(s) with the same name and birth date or phone were found (E2).",
+      "allergyItemsRequired": "At least one active allergy entry is required when status is Has Allergy.",
+      "allergyStatusConflict": "Active allergy entries cannot be submitted when status is NKDA or Not Assessed."
     },
     "platform": {
       "targetNotActiveOwner": "Target account must be an active Clinic Owner of this clinic."

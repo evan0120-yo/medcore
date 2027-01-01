@@ -10,6 +10,7 @@ import {
   useUpdateClinicPolicies,
 } from "@/features/clinic/hooks/use-clinic-settings";
 import { resolveApiErrorMessage } from "@/lib/api/error-message";
+import type { OutpatientWorkflowMode } from "@/lib/api/generated/types.gen";
 
 export function SecurityPoliciesPanel() {
   const { t } = useTranslation("clinic");
@@ -20,6 +21,9 @@ export function SecurityPoliciesPanel() {
 
   const [allowPasswordLogin, setAllowPasswordLogin] = useState(true);
   const [allowBadgeLogin, setAllowBadgeLogin] = useState(true);
+  const [outpatientWorkflowMode, setOutpatientWorkflowMode] =
+    useState<OutpatientWorkflowMode>("STRICT_SEPARATED");
+  const [allowDoctorEditVitalSigns, setAllowDoctorEditVitalSigns] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
 
   useEffect(() => {
@@ -28,6 +32,8 @@ export function SecurityPoliciesPanel() {
     }
     setAllowPasswordLogin(data.allowPasswordLogin);
     setAllowBadgeLogin(data.allowBadgeLogin);
+    setOutpatientWorkflowMode(data.outpatientWorkflowMode);
+    setAllowDoctorEditVitalSigns(data.allowDoctorEditVitalSigns);
   }, [data]);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -37,6 +43,8 @@ export function SecurityPoliciesPanel() {
       {
         allowPasswordLogin,
         allowBadgeLogin,
+        outpatientWorkflowMode,
+        allowDoctorEditVitalSigns,
       },
       {
         onSuccess: () => {
@@ -138,6 +146,71 @@ export function SecurityPoliciesPanel() {
               <p className="text-xs text-muted-foreground">{t("policies.allowBadgeLoginDesc")}</p>
             </div>
           </label>
+
+          <div className="space-y-3 pt-2">
+            <h3 className="text-sm font-semibold">{t("policies.outpatientSectionTitle")}</h3>
+
+            <fieldset className="space-y-2.5 rounded-lg border border-border p-4">
+              <legend className="px-1 text-sm font-medium">
+                {t("policies.outpatientWorkflowMode")}
+              </legend>
+              <p className="text-xs text-muted-foreground">
+                {t("policies.outpatientWorkflowModeDesc")}
+              </p>
+              <div className="space-y-2 pt-1">
+                <label className="flex items-start gap-2.5 text-sm">
+                  <input
+                    type="radio"
+                    name="outpatientWorkflowMode"
+                    value="STRICT_SEPARATED"
+                    checked={outpatientWorkflowMode === "STRICT_SEPARATED"}
+                    onChange={() => {
+                      setSavedNotice(false);
+                      setOutpatientWorkflowMode("STRICT_SEPARATED");
+                    }}
+                    disabled={updatePolicies.isPending}
+                    className="mt-1"
+                  />
+                  <span>{t("policies.workflowStrictSeparated")}</span>
+                </label>
+                <label className="flex items-start gap-2.5 text-sm">
+                  <input
+                    type="radio"
+                    name="outpatientWorkflowMode"
+                    value="ALLOW_SKIP_CHECKIN"
+                    checked={outpatientWorkflowMode === "ALLOW_SKIP_CHECKIN"}
+                    onChange={() => {
+                      setSavedNotice(false);
+                      setOutpatientWorkflowMode("ALLOW_SKIP_CHECKIN");
+                    }}
+                    disabled={updatePolicies.isPending}
+                    className="mt-1"
+                  />
+                  <span>{t("policies.workflowAllowSkipCheckin")}</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <label className="flex items-start gap-3 rounded-lg border border-border p-4">
+              <input
+                type="checkbox"
+                aria-label={t("policies.allowDoctorEditVitalSigns")}
+                checked={allowDoctorEditVitalSigns}
+                onChange={(e) => {
+                  setSavedNotice(false);
+                  setAllowDoctorEditVitalSigns(e.target.checked);
+                }}
+                disabled={updatePolicies.isPending}
+                className="mt-1"
+              />
+              <div>
+                <p className="text-sm font-medium">{t("policies.allowDoctorEditVitalSigns")}</p>
+                <p className="text-xs text-muted-foreground">
+                  {t("policies.allowDoctorEditVitalSignsDesc")}
+                </p>
+              </div>
+            </label>
+          </div>
 
           {savedNotice && (
             <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">

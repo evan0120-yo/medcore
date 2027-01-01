@@ -29,6 +29,8 @@ export function AppShell() {
     !user.mustChangePassword &&
     user.accountScope === "CLINIC";
 
+  const canReadPatients = isClinicActiveUser && user.permissions.includes("PATIENT_READ");
+
   const canOpenClinicSettings =
     isClinicActiveUser &&
     (user.permissions.includes("CLINIC_PROFILE_READ") ||
@@ -44,7 +46,8 @@ export function AppShell() {
     isClinicActiveUser &&
     (user.permissions.includes("AUDIT_READ_ALL") || user.permissions.includes("AUDIT_READ_STAFF"));
 
-  const isNavActive = (path: string) => location.pathname === path;
+  const isNavActive = (path: string) =>
+    location.pathname === path || location.pathname.startsWith(`${path}/`);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -75,6 +78,18 @@ export function AppShell() {
                     >
                       {t("nav.dashboard")}
                     </Link>
+                    {canReadPatients && (
+                      <Link
+                        to="/patients"
+                        className={`rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors ${
+                          isNavActive("/patients")
+                            ? "bg-secondary text-foreground"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {t("nav.patients")}
+                      </Link>
+                    )}
                     {canOpenClinicSettings && (
                       <Link
                         to="/clinic/settings"

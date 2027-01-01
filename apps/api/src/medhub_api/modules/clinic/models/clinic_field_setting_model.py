@@ -25,7 +25,7 @@ class ClinicFieldSettingModel(Base):
     __tablename__ = "clinic_field_settings"
     __table_args__ = (
         CheckConstraint(
-            "scope IN ('CLINIC', 'STAFF')",
+            "scope IN ('CLINIC', 'STAFF', 'PATIENT')",
             name="scope_valid",
         ),
         CheckConstraint(

@@ -25,9 +25,9 @@ class PermissionOverrideEffect(StrEnum):
 
 
 class Permission(StrEnum):
-    """全專案登入者語意化能力模型（對齊 01_02/D-06、01_03/D-07、D-08）。
+    """全專案登入者語意化能力模型（對齊 01_02/D-06、01_03/D-07、D-08、02_01/D-07）。
 
-    平台層權限與診所層權限嚴格零重疊；診所層涵蓋大 Phase 1 五大模組共 24 項細粒度能力。
+    平台層權限與診所層權限嚴格零重疊；診所層涵蓋大 Phase 1 五大模組共 25 項細粒度能力。
     """
 
     # 平台層專屬能力（零臨床權限）
@@ -43,15 +43,16 @@ class Permission(StrEnum):
     AUDIT_READ_ALL = "AUDIT_READ_ALL"
     AUDIT_READ_STAFF = "AUDIT_READ_STAFF"
 
-    # 2. 掛號與候診（1.2 預配置，5 項）
+    # 2. 掛號與候診（1.2 已啟用，5 項）
     PATIENT_READ = "PATIENT_READ"
     PATIENT_MANAGE = "PATIENT_MANAGE"
     REGISTRATION_MANAGE = "REGISTRATION_MANAGE"
     QUEUE_MANAGE = "QUEUE_MANAGE"
     CLINIC_SCHEDULE_MANAGE = "CLINIC_SCHEDULE_MANAGE"
 
-    # 3. 初評與門診看診（1.3 預配置，4 項）
+    # 3. 初評與門診看診（1.2 起啟用臨床背景與防窺過敏史讀寫，1.3 啟用看診病歷，共 5 項）
     CLINICAL_BACKGROUND_EDIT = "CLINICAL_BACKGROUND_EDIT"
+    ALLERGY_READ = "ALLERGY_READ"
     ALLERGY_EDIT = "ALLERGY_EDIT"
     ENCOUNTER_READ = "ENCOUNTER_READ"
     ENCOUNTER_WRITE = "ENCOUNTER_WRITE"
@@ -204,17 +205,23 @@ PERMISSION_CATALOG: tuple[PermissionCatalogEntry, ...] = (
         implemented_in="1.2",
         default_roles=(ClinicRole.CLINIC_OWNER, ClinicRole.ADMIN),
     ),
-    # ENCOUNTER (4)
+    # ENCOUNTER (5：1.2 啟用初診健康背景與防窺過敏史讀寫，1.3 啟用看診病歷)
     PermissionCatalogEntry(
         code=Permission.CLINICAL_BACKGROUND_EDIT,
         group=PermissionGroup.ENCOUNTER,
-        implemented_in="1.3",
+        implemented_in="1.2",
         default_roles=(ClinicRole.DOCTOR, ClinicRole.NURSE),
+    ),
+    PermissionCatalogEntry(
+        code=Permission.ALLERGY_READ,
+        group=PermissionGroup.ENCOUNTER,
+        implemented_in="1.2",
+        default_roles=(ClinicRole.DOCTOR, ClinicRole.NURSE, ClinicRole.PHARMACIST),
     ),
     PermissionCatalogEntry(
         code=Permission.ALLERGY_EDIT,
         group=PermissionGroup.ENCOUNTER,
-        implemented_in="1.3",
+        implemented_in="1.2",
         default_roles=(ClinicRole.DOCTOR, ClinicRole.NURSE, ClinicRole.PHARMACIST),
     ),
     PermissionCatalogEntry(

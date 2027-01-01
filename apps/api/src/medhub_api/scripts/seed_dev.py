@@ -1,6 +1,7 @@
 import asyncio
 import sys
 from dataclasses import dataclass
+from datetime import UTC, date, datetime
 
 from medhub_api.common.config import Settings, get_settings
 from medhub_api.common.db.engine import create_db_engine, create_session_factory
@@ -15,6 +16,23 @@ from medhub_api.modules.clinic.repositories.clinic_field_setting_repository impo
     ClinicFieldSettingRepository,
 )
 from medhub_api.modules.clinic.repositories.clinic_repository import ClinicRepository
+from medhub_api.modules.patient.enums.patient_enums import (
+    AllergyCategory,
+    AllergyLogActionType,
+    AllergySeverity,
+    AllergyStatus,
+    PatientGender,
+    PatientIdType,
+)
+from medhub_api.modules.patient.models.patient_allergy_model import PatientAllergyModel
+from medhub_api.modules.patient.repositories.clinic_chart_sequence_repository import (
+    ClinicChartSequenceRepository,
+)
+from medhub_api.modules.patient.repositories.patient_allergy_repository import (
+    PatientAllergyRepository,
+)
+from medhub_api.modules.patient.repositories.patient_repository import PatientRepository
+from medhub_api.modules.patient.services.commands.patient_command_service import format_chart_no
 from medhub_api.modules.staff.enums.credential_type import CredentialType
 from medhub_api.modules.staff.repositories.user_credential_repository import (
     UserCredentialRepository,
@@ -28,7 +46,7 @@ DEMO_STAFF_DEFAULT_PASSWORD = "MedHubDev123!"
 
 @dataclass(frozen=True, slots=True)
 class DemoStaffSeedSpec:
-    """開發／提測用示範員工規格（涵蓋 6 角色與一人多職，對齊 01_03 開發文件流程 5、D-15）。"""
+    """開發／提測用示範員工規格（涵蓋 6 角色、一人多職與純護理師，對齊 01_03/D-15、02_01/D-11）。"""
 
     email: str
     display_name: str
@@ -39,6 +57,32 @@ class DemoStaffSeedSpec:
     phone: str
     medical_license_number: str | None = None
     controlled_drug_license_number: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class DemoAllergyItemSeedSpec:
+    """開發／提測用示範過敏原項目規格。"""
+
+    substance: str
+    category: AllergyCategory
+    reaction: str
+    severity: AllergySeverity
+
+
+@dataclass(frozen=True, slots=True)
+class DemoPatientSeedSpec:
+    """開發／提測用示範病人規格（涵蓋身分證、無證件 E2、外籍護照與防窺過敏史，對齊 02_01/D-11）。"""
+
+    name: str
+    gender: PatientGender
+    birth_date: date
+    phone: str | None
+    address: str | None
+    id_type: PatientIdType
+    id_number: str | None
+    allergy_status: AllergyStatus = AllergyStatus.NOT_ASSESSED
+    major_clinical_notes: str | None = None
+    allergies: tuple[DemoAllergyItemSeedSpec, ...] = ()
 
 
 DEMO_STAFF_SPECS: tuple[DemoStaffSeedSpec, ...] = (
@@ -83,6 +127,16 @@ DEMO_STAFF_SPECS: tuple[DemoStaffSeedSpec, ...] = (
         medical_license_number="北市衛護執字第114001004號",
     ),
     DemoStaffSeedSpec(
+        email="nurse@medhub.local",
+        display_name="李怡君",
+        roles=(ClinicRole.NURSE,),
+        badge_code="DEMO-BADGE-0007",
+        job_title="專任護理師",
+        employee_code="EMP-0007",
+        phone="02-2700-1007",
+        medical_license_number="北市衛護執字第114001007號",
+    ),
+    DemoStaffSeedSpec(
         email="pharmacist@medhub.local",
         display_name="黃志豪",
         roles=(ClinicRole.PHARMACIST,),
@@ -103,6 +157,61 @@ DEMO_STAFF_SPECS: tuple[DemoStaffSeedSpec, ...] = (
     ),
 )
 
+DEMO_PATIENT_SPECS: tuple[DemoPatientSeedSpec, ...] = (
+    DemoPatientSeedSpec(
+        name="林志明",
+        gender=PatientGender.MALE,
+        birth_date=date(1985, 3, 15),
+        phone="0911-222-333",
+        address="台北市大安區仁愛路四段 120 號",
+        id_type=PatientIdType.NATIONAL_ID,
+        id_number="A123456789",
+    ),
+    DemoPatientSeedSpec(
+        name="王小明",
+        gender=PatientGender.MALE,
+        birth_date=date(1990, 5, 1),
+        phone="0922-333-444",
+        address="台北市信義區松仁路 88 號",
+        id_type=PatientIdType.NONE,
+        id_number=None,
+    ),
+    DemoPatientSeedSpec(
+        name="Alexander Montgomery-Smith",
+        gender=PatientGender.MALE,
+        birth_date=date(1988, 11, 20),
+        phone="+81-90-1234-5678",
+        address="Grand Hyatt Taipei Room 1208",
+        id_type=PatientIdType.PASSPORT,
+        id_number="US987654321",
+    ),
+    DemoPatientSeedSpec(
+        name="陳小美",
+        gender=PatientGender.FEMALE,
+        birth_date=date(1992, 8, 18),
+        phone="0912345678",
+        address="台北市中山區南京東路二段 50 號",
+        id_type=PatientIdType.NONE,
+        id_number=None,
+        allergy_status=AllergyStatus.HAS_ALLERGY,
+        major_clinical_notes="懷孕 12 週，用藥須避開妊娠禁忌",
+        allergies=(
+            DemoAllergyItemSeedSpec(
+                substance="Penicillin",
+                category=AllergyCategory.MEDICATION,
+                reaction="全身蕁麻疹",
+                severity=AllergySeverity.SEVERE,
+            ),
+            DemoAllergyItemSeedSpec(
+                substance="NSAIDs",
+                category=AllergyCategory.MEDICATION,
+                reaction="眼皮水腫",
+                severity=AllergySeverity.MODERATE,
+            ),
+        ),
+    ),
+)
+
 
 @dataclass(frozen=True, slots=True)
 class DevSeedSummary:
@@ -111,6 +220,8 @@ class DevSeedSummary:
     created_users: int
     existing_users: int
     created_badges: int
+    created_patients: int
+    existing_patients: int
 
 
 async def run_dev_seed(
@@ -122,8 +233,11 @@ async def run_dev_seed(
     user_repo: UserRepository | None = None,
     role_repo: UserRoleRepository | None = None,
     credential_repo: UserCredentialRepository | None = None,
+    chart_sequence_repo: ClinicChartSequenceRepository | None = None,
+    patient_repo: PatientRepository | None = None,
+    allergy_repo: PatientAllergyRepository | None = None,
 ) -> DevSeedSummary:
-    """開發／提測環境 6 角色示範資料冪等 Seed（嚴格阻擋 APP_ENV=production，對齊 01_03/D-15）。"""
+    """開發／提測環境示範資料冪等 Seed（嚴格阻擋 APP_ENV=production，對齊 01_03/D-15、02_01/D-11）。"""
     resolved_settings = settings or get_settings()
 
     # 1. 強制阻擋正式環境（APP_ENV=production 立即拋出 RuntimeError）
@@ -137,6 +251,9 @@ async def run_dev_seed(
     resolved_user_repo = user_repo or UserRepository()
     resolved_role_repo = role_repo or UserRoleRepository()
     resolved_cred_repo = credential_repo or UserCredentialRepository()
+    resolved_chart_seq_repo = chart_sequence_repo or ClinicChartSequenceRepository()
+    resolved_patient_repo = patient_repo or PatientRepository()
+    resolved_allergy_repo = allergy_repo or PatientAllergyRepository()
 
     password_hasher = PasswordHasher()
     credential_hasher = CredentialHasher(secret=resolved_settings.credential_hash_secret)
@@ -145,10 +262,12 @@ async def run_dev_seed(
     created_users = 0
     existing_users = 0
     created_badges = 0
+    created_patients = 0
+    existing_patients = 0
 
     try:
         async with resolved_uow.transaction() as session:
-            # 2. 冪等建立或補全預設示範診所資料與 10 列 clinic_field_settings
+            # 2. 冪等建立或補全預設示範診所資料、20 列 clinic_field_settings 與病歷號計數列
             clinic = await resolved_clinic_repo.get_default_clinic(session)
             if clinic is None:
                 clinic = await resolved_clinic_repo.create(
@@ -181,8 +300,11 @@ async def run_dev_seed(
                 )
 
             await resolved_field_repo.ensure_defaults_for_clinic(session, clinic_id=clinic.id)
+            await resolved_chart_seq_repo.ensure_for_clinic(session, clinic_id=clinic.id)
 
-            # 3. 冪等建立 6 位涵蓋全角色與一人多職之示範帳號與示範員工卡（DEMO-BADGE-0001 ～ 0006）
+            # 3. 冪等建立 7 位示範帳號（含純 NURSE 帳號與一人多職）與員工卡（DEMO-BADGE-0001 ～ 0007）
+            seed_actor_id = None
+            seed_actor_name = "王明德"
             for spec in DEMO_STAFF_SPECS:
                 normalized_email = normalize_email(spec.email)
                 user = await resolved_user_repo.get_by_clinic_and_email(
@@ -225,6 +347,10 @@ async def run_dev_seed(
                             roles=missing_roles,
                         )
 
+                if seed_actor_id is None:
+                    seed_actor_id = user.id
+                    seed_actor_name = user.display_name
+
                 existing_user_badge = await resolved_cred_repo.find_latest_badge_for_user(
                     session, user_id=user.id
                 )
@@ -246,6 +372,116 @@ async def run_dev_seed(
                             display_hint=credential_hasher.build_display_hint(spec.badge_code),
                         )
                         created_badges += 1
+
+            # 4. 冪等建立 4 筆示範病人（涵蓋身分證、無證件 E2、外籍護照與防窺過敏史，不重耗病歷號）
+            for p_spec in DEMO_PATIENT_SPECS:
+                existing_patient = None
+                if p_spec.id_type != PatientIdType.NONE and p_spec.id_number is not None:
+                    existing_patient = await resolved_patient_repo.find_by_document(
+                        session,
+                        clinic_id=clinic.id,
+                        id_type=p_spec.id_type.value,
+                        id_number=p_spec.id_number,
+                    )
+                else:
+                    matches = await resolved_patient_repo.find_potential_duplicates(
+                        session,
+                        clinic_id=clinic.id,
+                        name=p_spec.name,
+                        birth_date=p_spec.birth_date,
+                        phone=p_spec.phone,
+                    )
+                    existing_patient = next(
+                        (
+                            candidate
+                            for candidate in matches
+                            if candidate.id_type == PatientIdType.NONE.value
+                            and candidate.birth_date == p_spec.birth_date
+                        ),
+                        None,
+                    )
+
+                if existing_patient is not None:
+                    existing_patients += 1
+                    continue
+
+                next_no = await resolved_chart_seq_repo.allocate_next_number(
+                    session, clinic_id=clinic.id
+                )
+                now_utc = datetime.now(UTC)
+                has_allergy_seed = (
+                    p_spec.allergy_status != AllergyStatus.NOT_ASSESSED
+                    or p_spec.major_clinical_notes is not None
+                )
+                patient = await resolved_patient_repo.create(
+                    session,
+                    clinic_id=clinic.id,
+                    chart_no=format_chart_no(next_no),
+                    name=p_spec.name,
+                    gender=p_spec.gender.value,
+                    birth_date=p_spec.birth_date,
+                    phone=p_spec.phone,
+                    address=p_spec.address,
+                    id_type=p_spec.id_type.value,
+                    id_number=p_spec.id_number,
+                    emergency_contact_name=None,
+                    emergency_contact_relation=None,
+                    emergency_contact_phone=None,
+                    notes=None,
+                    allergy_status=p_spec.allergy_status.value,
+                    major_clinical_notes=p_spec.major_clinical_notes,
+                    allergy_updated_by_id=seed_actor_id if has_allergy_seed else None,
+                    allergy_updated_by_name=seed_actor_name if has_allergy_seed else None,
+                    allergy_updated_at=now_utc if has_allergy_seed else None,
+                )
+                if p_spec.allergies and seed_actor_id is not None:
+                    created_items: list[PatientAllergyModel] = []
+                    for allergy_spec in p_spec.allergies:
+                        item = await resolved_allergy_repo.create_item(
+                            session,
+                            clinic_id=clinic.id,
+                            patient_id=patient.id,
+                            substance=allergy_spec.substance,
+                            category=allergy_spec.category.value,
+                            reaction=allergy_spec.reaction,
+                            severity=allergy_spec.severity.value,
+                            note=None,
+                            created_by_id=seed_actor_id,
+                            created_by_name=seed_actor_name,
+                        )
+                        created_items.append(item)
+                    await resolved_allergy_repo.create_log(
+                        session,
+                        clinic_id=clinic.id,
+                        patient_id=patient.id,
+                        actor_user_id=seed_actor_id,
+                        actor_display_name=seed_actor_name,
+                        action_type=AllergyLogActionType.ALLERGY_UPDATED.value,
+                        before_snapshot={
+                            "allergyStatus": AllergyStatus.NOT_ASSESSED.value,
+                            "majorClinicalNotes": None,
+                            "activeItems": [],
+                            "removedItems": [],
+                        },
+                        after_snapshot={
+                            "allergyStatus": p_spec.allergy_status.value,
+                            "majorClinicalNotes": p_spec.major_clinical_notes,
+                            "activeItems": [
+                                {
+                                    "id": str(it.id),
+                                    "substance": it.substance,
+                                    "category": it.category,
+                                    "reaction": it.reaction,
+                                    "severity": it.severity,
+                                    "note": it.note,
+                                    "status": it.status,
+                                }
+                                for it in created_items
+                            ],
+                            "removedItems": [],
+                        },
+                    )
+                created_patients += 1
     finally:
         if engine is not None:
             await engine.dispose()
@@ -253,12 +489,15 @@ async def run_dev_seed(
     print(
         f"[seed_dev] APP_ENV={resolved_settings.app_env.value} 完成"
         f"（created_users={created_users}, existing_users={existing_users}, "
-        f"created_badges={created_badges}）。"
+        f"created_badges={created_badges}, created_patients={created_patients}, "
+        f"existing_patients={existing_patients}）。"
     )
     return DevSeedSummary(
         created_users=created_users,
         existing_users=existing_users,
         created_badges=created_badges,
+        created_patients=created_patients,
+        existing_patients=existing_patients,
     )
 
 

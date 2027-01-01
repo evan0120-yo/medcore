@@ -10,6 +10,58 @@
         "title": "AccountScope",
         "type": "string"
       },
+      "AllergyCategory": {
+        "description": "過敏原類別（對齊衛福部 TW Core AllergyIntolerance.category）。",
+        "enum": [
+          "MEDICATION",
+          "FOOD",
+          "ENVIRONMENT",
+          "BIOLOGIC",
+          "OTHER"
+        ],
+        "title": "AllergyCategory",
+        "type": "string"
+      },
+      "AllergyItemStatus": {
+        "description": "單筆過敏項目狀態（解除採軟解除 REMOVED 留痕，嚴禁物理 DELETE，對齊 02_01/D-06）。",
+        "enum": [
+          "ACTIVE",
+          "REMOVED"
+        ],
+        "title": "AllergyItemStatus",
+        "type": "string"
+      },
+      "AllergyLogActionType": {
+        "description": "過敏史與重大臨床註記專屬留痕動作類型。",
+        "enum": [
+          "ALLERGY_UPDATED",
+          "ALLERGY_ITEM_REMOVED",
+          "ALLERGY_STATUS_CHANGED"
+        ],
+        "title": "AllergyLogActionType",
+        "type": "string"
+      },
+      "AllergySeverity": {
+        "description": "過敏反應嚴重程度。",
+        "enum": [
+          "MILD",
+          "MODERATE",
+          "SEVERE",
+          "UNKNOWN"
+        ],
+        "title": "AllergySeverity",
+        "type": "string"
+      },
+      "AllergyStatus": {
+        "description": "過敏史三態（跨就診跟隨，不以留空假冒無過敏，對齊 02_01/D-06）。",
+        "enum": [
+          "NOT_ASSESSED",
+          "NKDA",
+          "HAS_ALLERGY"
+        ],
+        "title": "AllergyStatus",
+        "type": "string"
+      },
       "AppEnv": {
         "description": "系統執行環境列舉。",
         "enum": [
@@ -53,7 +105,11 @@
           "STAFF_PASSWORD_RESET",
           "STAFF_BADGE_BOUND",
           "STAFF_BADGE_REPLACED",
-          "STAFF_BADGE_UNBOUND"
+          "STAFF_BADGE_UNBOUND",
+          "PATIENT_CREATED",
+          "PATIENT_UPDATED",
+          "PATIENT_CLINICAL_BACKGROUND_UPDATED",
+          "PATIENT_ALLERGY_UPDATED"
         ],
         "title": "AuditEventType",
         "type": "string"
@@ -262,7 +318,7 @@
         "type": "object"
       },
       "ClinicFieldSettingsResponseDto": {
-        "description": "後台表單欄位規則完整回應 DTO（API #3、#4）。",
+        "description": "後台表單欄位規則完整回應 DTO（API #3、#4；擴充 PATIENT 10 欄與鎖定 3 欄）。",
         "properties": {
           "clinicFields": {
             "items": {
@@ -278,11 +334,25 @@
             "title": "Lockedclinicfields",
             "type": "array"
           },
+          "lockedPatientFields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Lockedpatientfields",
+            "type": "array"
+          },
           "lockedStaffFields": {
             "items": {
               "type": "string"
             },
             "title": "Lockedstafffields",
+            "type": "array"
+          },
+          "patientFields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldSettingItemDto"
+            },
+            "title": "Patientfields",
             "type": "array"
           },
           "staffFields": {
@@ -296,14 +366,16 @@
         "required": [
           "lockedClinicFields",
           "lockedStaffFields",
+          "lockedPatientFields",
           "clinicFields",
-          "staffFields"
+          "staffFields",
+          "patientFields"
         ],
         "title": "ClinicFieldSettingsResponseDto",
         "type": "object"
       },
       "ClinicPoliciesResponseDto": {
-        "description": "高權限政策開關與防鎖死安全指標回應 DTO（API #5、#6）。",
+        "description": "高權限政策開關與防鎖死安全指標回應 DTO（API #5、#6；擴充門診與 Vital Signs 政策）。",
         "properties": {
           "activeBadgedOwnerCount": {
             "title": "Activebadgedownercount",
@@ -317,9 +389,16 @@
             "title": "Allowbadgelogin",
             "type": "boolean"
           },
+          "allowDoctorEditVitalSigns": {
+            "title": "Allowdoctoreditvitalsigns",
+            "type": "boolean"
+          },
           "allowPasswordLogin": {
             "title": "Allowpasswordlogin",
             "type": "boolean"
+          },
+          "outpatientWorkflowMode": {
+            "$ref": "#/components/schemas/OutpatientWorkflowMode"
           },
           "updatedAt": {
             "format": "date-time",
@@ -330,6 +409,8 @@
         "required": [
           "allowPasswordLogin",
           "allowBadgeLogin",
+          "outpatientWorkflowMode",
+          "allowDoctorEditVitalSigns",
           "activeOwnerCount",
           "activeBadgedOwnerCount",
           "updatedAt"
@@ -486,6 +567,124 @@
           "temporaryPassword"
         ],
         "title": "CreateClinicOwnerResponseDto",
+        "type": "object"
+      },
+      "CreatePatientRequestDto": {
+        "description": "初診病人建檔請求 DTO（API #7；支援無健保／外籍／新生兒與 E2 二次確認）。",
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "birthDate": {
+            "format": "date",
+            "title": "Birthdate",
+            "type": "string"
+          },
+          "confirmDuplicate": {
+            "default": false,
+            "title": "Confirmduplicate",
+            "type": "boolean"
+          },
+          "emergencyContactName": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emergencycontactname"
+          },
+          "emergencyContactPhone": {
+            "anyOf": [
+              {
+                "maxLength": 50,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emergencycontactphone"
+          },
+          "emergencyContactRelation": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emergencycontactrelation"
+          },
+          "gender": {
+            "$ref": "#/components/schemas/PatientGender"
+          },
+          "idNumber": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idnumber"
+          },
+          "idType": {
+            "$ref": "#/components/schemas/PatientIdType",
+            "default": "NONE"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 50,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "required": [
+          "name",
+          "gender",
+          "birthDate"
+        ],
+        "title": "CreatePatientRequestDto",
         "type": "object"
       },
       "CreateStaffRequestDto": {
@@ -816,6 +1015,87 @@
         "title": "DependencyHealthStatus",
         "type": "string"
       },
+      "ExternalMedicationItemDto": {
+        "description": "單筆他院用藥回應 DTO（支援多家他院分列與軟停用留痕，對齊 02_01/D-02）。",
+        "properties": {
+          "dosageNote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dosagenote"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "isActive": {
+            "title": "Isactive",
+            "type": "boolean"
+          },
+          "medicationText": {
+            "title": "Medicationtext",
+            "type": "string"
+          },
+          "sourceInstitutionName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourceinstitutionname"
+          },
+          "sourceType": {
+            "$ref": "#/components/schemas/ExternalMedicationSourceType"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "title": "Updatedat",
+            "type": "string"
+          },
+          "updatedByName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedbyname"
+          }
+        },
+        "required": [
+          "id",
+          "sourceInstitutionName",
+          "medicationText",
+          "dosageNote",
+          "sourceType",
+          "isActive",
+          "updatedByName",
+          "updatedAt"
+        ],
+        "title": "ExternalMedicationItemDto",
+        "type": "object"
+      },
+      "ExternalMedicationSourceType": {
+        "description": "他院用藥資料來源標記（Phase 1 均為病人自述；預留未來經病人授權收編快照，對齊 02_01/D-02）。",
+        "enum": [
+          "PATIENT_REPORTED",
+          "CONSENTED_PLATFORM_IMPORT",
+          "FHIR_IMPORT"
+        ],
+        "title": "ExternalMedicationSourceType",
+        "type": "string"
+      },
       "FieldRequiredMode": {
         "description": "預置擴充欄位之必填設定模式。",
         "enum": [
@@ -866,10 +1146,11 @@
         "type": "object"
       },
       "FieldSettingScope": {
-        "description": "後台表單欄位顯示／必填規則歸屬範圍（對齊 01_03/D-01）。",
+        "description": "後台表單欄位顯示／必填規則歸屬範圍（對齊 01_03/D-01、02_01/D-08）。",
         "enum": [
           "CLINIC",
-          "STAFF"
+          "STAFF",
+          "PATIENT"
         ],
         "title": "FieldSettingScope",
         "type": "string"
@@ -1005,6 +1286,15 @@
         "title": "MessageResponseDto",
         "type": "object"
       },
+      "OutpatientWorkflowMode": {
+        "description": "診所門診狀態機高權限政策模式（對齊 02_01/D-09，未來大 Phase 3 可直接擴充多站模式）。",
+        "enum": [
+          "STRICT_SEPARATED",
+          "ALLOW_SKIP_CHECKIN"
+        ],
+        "title": "OutpatientWorkflowMode",
+        "type": "string"
+      },
       "OverallHealthStatus": {
         "description": "系統整體健康狀態（全正常 ok / 任一相依異常 degraded）。",
         "enum": [
@@ -1037,8 +1327,666 @@
         "title": "PasswordLoginRequestDto",
         "type": "object"
       },
+      "PatientAllergyDetailResponseDto": {
+        "description": "點擊防窺 ⚠️ 展開之過敏史、重大註記與異動留痕回應 DTO（API #11、#12）。",
+        "properties": {
+          "activeItems": {
+            "items": {
+              "$ref": "#/components/schemas/PatientAllergyItemDto"
+            },
+            "title": "Activeitems",
+            "type": "array"
+          },
+          "allergyStatus": {
+            "$ref": "#/components/schemas/AllergyStatus"
+          },
+          "canEdit": {
+            "title": "Canedit",
+            "type": "boolean"
+          },
+          "hasClinicalAlert": {
+            "title": "Hasclinicalalert",
+            "type": "boolean"
+          },
+          "logs": {
+            "items": {
+              "$ref": "#/components/schemas/PatientAllergyLogDto"
+            },
+            "title": "Logs",
+            "type": "array"
+          },
+          "majorClinicalNotes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Majorclinicalnotes"
+          },
+          "patientId": {
+            "format": "uuid",
+            "title": "Patientid",
+            "type": "string"
+          },
+          "removedItems": {
+            "items": {
+              "$ref": "#/components/schemas/PatientAllergyItemDto"
+            },
+            "title": "Removeditems",
+            "type": "array"
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedat"
+          },
+          "updatedByName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedbyname"
+          }
+        },
+        "required": [
+          "patientId",
+          "allergyStatus",
+          "majorClinicalNotes",
+          "hasClinicalAlert",
+          "activeItems",
+          "removedItems",
+          "logs",
+          "updatedByName",
+          "updatedAt",
+          "canEdit"
+        ],
+        "title": "PatientAllergyDetailResponseDto",
+        "type": "object"
+      },
+      "PatientAllergyItemDto": {
+        "description": "單筆過敏項目明細回應 DTO（涵蓋現行有效 ACTIVE 與軟解除歷史 REMOVED，對齊 02_01/D-06）。",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/AllergyCategory"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "createdByName": {
+            "title": "Createdbyname",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "reaction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reaction"
+          },
+          "removalReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Removalreason"
+          },
+          "removedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Removedat"
+          },
+          "removedByName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Removedbyname"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/AllergySeverity"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AllergyItemStatus"
+          },
+          "substance": {
+            "title": "Substance",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "title": "Updatedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "substance",
+          "category",
+          "reaction",
+          "severity",
+          "note",
+          "status",
+          "createdByName",
+          "removedByName",
+          "removedAt",
+          "removalReason",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "PatientAllergyItemDto",
+        "type": "object"
+      },
+      "PatientAllergyLogDto": {
+        "description": "過敏史與重大臨床註記專屬異動留痕紀錄 DTO（僅臨床權限可查）。",
+        "properties": {
+          "actionType": {
+            "$ref": "#/components/schemas/AllergyLogActionType"
+          },
+          "actorDisplayName": {
+            "title": "Actordisplayname",
+            "type": "string"
+          },
+          "actorUserId": {
+            "format": "uuid",
+            "title": "Actoruserid",
+            "type": "string"
+          },
+          "afterSnapshot": {
+            "additionalProperties": true,
+            "title": "Aftersnapshot",
+            "type": "object"
+          },
+          "beforeSnapshot": {
+            "additionalProperties": true,
+            "title": "Beforesnapshot",
+            "type": "object"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "actorUserId",
+          "actorDisplayName",
+          "actionType",
+          "beforeSnapshot",
+          "afterSnapshot",
+          "createdAt"
+        ],
+        "title": "PatientAllergyLogDto",
+        "type": "object"
+      },
+      "PatientClinicalBackgroundResponseDto": {
+        "description": "病人初診健康背景與多筆他院用藥回應 DTO（API #9、#10）。",
+        "properties": {
+          "externalMedications": {
+            "items": {
+              "$ref": "#/components/schemas/ExternalMedicationItemDto"
+            },
+            "title": "Externalmedications",
+            "type": "array"
+          },
+          "familySocialHistory": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Familysocialhistory"
+          },
+          "fieldSettings": {
+            "items": {
+              "$ref": "#/components/schemas/FieldSettingItemDto"
+            },
+            "title": "Fieldsettings",
+            "type": "array"
+          },
+          "pastMedicalHistory": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pastmedicalhistory"
+          },
+          "patientId": {
+            "format": "uuid",
+            "title": "Patientid",
+            "type": "string"
+          },
+          "specialNotes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specialnotes"
+          },
+          "surgicalHistory": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surgicalhistory"
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedat"
+          },
+          "updatedByName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedbyname"
+          }
+        },
+        "required": [
+          "patientId",
+          "pastMedicalHistory",
+          "surgicalHistory",
+          "familySocialHistory",
+          "specialNotes",
+          "externalMedications",
+          "updatedByName",
+          "updatedAt",
+          "fieldSettings"
+        ],
+        "title": "PatientClinicalBackgroundResponseDto",
+        "type": "object"
+      },
+      "PatientDetailResponseDto": {
+        "description": "單一病人行政詳情與防窺摘要回應 DTO（API #6、#7、#8；嚴禁曝光過敏與重大註記明文）。",
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "allergyStatus": {
+            "$ref": "#/components/schemas/AllergyStatus"
+          },
+          "birthDate": {
+            "format": "date",
+            "title": "Birthdate",
+            "type": "string"
+          },
+          "canEditAllergies": {
+            "title": "Caneditallergies",
+            "type": "boolean"
+          },
+          "canEditClinicalBackground": {
+            "title": "Caneditclinicalbackground",
+            "type": "boolean"
+          },
+          "canViewAllergies": {
+            "title": "Canviewallergies",
+            "type": "boolean"
+          },
+          "canViewClinicalBackground": {
+            "title": "Canviewclinicalbackground",
+            "type": "boolean"
+          },
+          "chartNo": {
+            "title": "Chartno",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "emergencyContactName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emergencycontactname"
+          },
+          "emergencyContactPhone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emergencycontactphone"
+          },
+          "emergencyContactRelation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emergencycontactrelation"
+          },
+          "fieldSettings": {
+            "items": {
+              "$ref": "#/components/schemas/FieldSettingItemDto"
+            },
+            "title": "Fieldsettings",
+            "type": "array"
+          },
+          "gender": {
+            "$ref": "#/components/schemas/PatientGender"
+          },
+          "hasClinicalAlert": {
+            "title": "Hasclinicalalert",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "idNumber": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idnumber"
+          },
+          "idType": {
+            "$ref": "#/components/schemas/PatientIdType"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "title": "Updatedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "chartNo",
+          "name",
+          "gender",
+          "birthDate",
+          "phone",
+          "address",
+          "idType",
+          "idNumber",
+          "emergencyContactName",
+          "emergencyContactRelation",
+          "emergencyContactPhone",
+          "notes",
+          "hasClinicalAlert",
+          "allergyStatus",
+          "canViewAllergies",
+          "canEditAllergies",
+          "canViewClinicalBackground",
+          "canEditClinicalBackground",
+          "fieldSettings",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "PatientDetailResponseDto",
+        "type": "object"
+      },
+      "PatientGender": {
+        "description": "病人性別（1:1 對齊衛福部 TW Core IG Patient.gender 四值，對齊 02_01/D-04）。",
+        "enum": [
+          "MALE",
+          "FEMALE",
+          "OTHER",
+          "UNKNOWN"
+        ],
+        "title": "PatientGender",
+        "type": "string"
+      },
+      "PatientIdType": {
+        "description": "病人身分證件類型（完整支援無健保、外籍旅客、港澳陸客入台證與未報戶口新生兒，對齊 02_01/D-04）。",
+        "enum": [
+          "NATIONAL_ID",
+          "RESIDENT_CERT",
+          "PASSPORT",
+          "ENTRY_PERMIT",
+          "OTHER",
+          "NONE"
+        ],
+        "title": "PatientIdType",
+        "type": "string"
+      },
+      "PatientListResponseDto": {
+        "description": "病人五條件模糊快查與分頁列表回應 DTO（API #5）。",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PatientSummaryDto"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "pageSize": {
+            "title": "Pagesize",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "title": "PatientListResponseDto",
+        "type": "object"
+      },
+      "PatientSummaryDto": {
+        "description": "病人清單與五條件快查單筆摘要 DTO（嚴守防窺：僅回傳 hasClinicalAlert，絕不含過敏或重大註記明文）。",
+        "properties": {
+          "allergyStatus": {
+            "$ref": "#/components/schemas/AllergyStatus"
+          },
+          "birthDate": {
+            "format": "date",
+            "title": "Birthdate",
+            "type": "string"
+          },
+          "chartNo": {
+            "title": "Chartno",
+            "type": "string"
+          },
+          "gender": {
+            "$ref": "#/components/schemas/PatientGender"
+          },
+          "hasClinicalAlert": {
+            "title": "Hasclinicalalert",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "idNumber": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idnumber"
+          },
+          "idType": {
+            "$ref": "#/components/schemas/PatientIdType"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "title": "Updatedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "chartNo",
+          "name",
+          "gender",
+          "birthDate",
+          "phone",
+          "idType",
+          "idNumber",
+          "hasClinicalAlert",
+          "allergyStatus",
+          "updatedAt"
+        ],
+        "title": "PatientSummaryDto",
+        "type": "object"
+      },
       "Permission": {
-        "description": "全專案登入者語意化能力模型（對齊 01_02/D-06、01_03/D-07、D-08）。\n\n平台層權限與診所層權限嚴格零重疊；診所層涵蓋大 Phase 1 五大模組共 24 項細粒度能力。",
+        "description": "全專案登入者語意化能力模型（對齊 01_02/D-06、01_03/D-07、D-08、02_01/D-07）。\n\n平台層權限與診所層權限嚴格零重疊；診所層涵蓋大 Phase 1 五大模組共 25 項細粒度能力。",
         "enum": [
           "PLATFORM_OWNER_MANAGE",
           "PLATFORM_OWNER_RESCUE",
@@ -1055,6 +2003,7 @@
           "QUEUE_MANAGE",
           "CLINIC_SCHEDULE_MANAGE",
           "CLINICAL_BACKGROUND_EDIT",
+          "ALLERGY_READ",
           "ALLERGY_EDIT",
           "ENCOUNTER_READ",
           "ENCOUNTER_WRITE",
@@ -1309,6 +2258,33 @@
           "password"
         ],
         "title": "PlatformLoginRequestDto",
+        "type": "object"
+      },
+      "RemovePatientAllergyItemDto": {
+        "description": "軟解除既有效過敏項目之原因明細 DTO（對齊 02_01/D-06）。",
+        "properties": {
+          "itemId": {
+            "format": "uuid",
+            "title": "Itemid",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "itemId"
+        ],
+        "title": "RemovePatientAllergyItemDto",
         "type": "object"
       },
       "RescueClinicOwnerRequestDto": {
@@ -1737,15 +2713,36 @@
         "type": "object"
       },
       "UpdateClinicPoliciesRequestDto": {
-        "description": "更新高權限政策開關請求 DTO（API #6）。",
+        "description": "更新高權限政策開關請求 DTO（API #6；新政策選填以維持向後相容）。",
         "properties": {
           "allowBadgeLogin": {
             "title": "Allowbadgelogin",
             "type": "boolean"
           },
+          "allowDoctorEditVitalSigns": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowdoctoreditvitalsigns"
+          },
           "allowPasswordLogin": {
             "title": "Allowpasswordlogin",
             "type": "boolean"
+          },
+          "outpatientWorkflowMode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutpatientWorkflowMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1904,6 +2901,215 @@
         "title": "UpdateLocaleResponseDto",
         "type": "object"
       },
+      "UpdatePatientAllergiesRequestDto": {
+        "description": "直接維護過敏史三態、過敏項（含軟解除）與重大臨床註記請求 DTO（API #12）。",
+        "properties": {
+          "allergyStatus": {
+            "$ref": "#/components/schemas/AllergyStatus"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/UpsertPatientAllergyItemDto"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "majorClinicalNotes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Majorclinicalnotes"
+          },
+          "removals": {
+            "items": {
+              "$ref": "#/components/schemas/RemovePatientAllergyItemDto"
+            },
+            "title": "Removals",
+            "type": "array"
+          }
+        },
+        "required": [
+          "allergyStatus"
+        ],
+        "title": "UpdatePatientAllergiesRequestDto",
+        "type": "object"
+      },
+      "UpdatePatientClinicalBackgroundRequestDto": {
+        "description": "更新初診健康背景與維護多筆他院用藥請求 DTO（API #10）。",
+        "properties": {
+          "externalMedications": {
+            "items": {
+              "$ref": "#/components/schemas/UpsertExternalMedicationItemDto"
+            },
+            "title": "Externalmedications",
+            "type": "array"
+          },
+          "familySocialHistory": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Familysocialhistory"
+          },
+          "pastMedicalHistory": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pastmedicalhistory"
+          },
+          "specialNotes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specialnotes"
+          },
+          "surgicalHistory": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surgicalhistory"
+          }
+        },
+        "title": "UpdatePatientClinicalBackgroundRequestDto",
+        "type": "object"
+      },
+      "UpdatePatientRequestDto": {
+        "description": "編輯既有病人行政基本資料請求 DTO（API #8；嚴格不含 chartNo 確保病歷號終身唯讀）。",
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "birthDate": {
+            "format": "date",
+            "title": "Birthdate",
+            "type": "string"
+          },
+          "emergencyContactName": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emergencycontactname"
+          },
+          "emergencyContactPhone": {
+            "anyOf": [
+              {
+                "maxLength": 50,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emergencycontactphone"
+          },
+          "emergencyContactRelation": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emergencycontactrelation"
+          },
+          "gender": {
+            "$ref": "#/components/schemas/PatientGender"
+          },
+          "idNumber": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idnumber"
+          },
+          "idType": {
+            "$ref": "#/components/schemas/PatientIdType",
+            "default": "NONE"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 50,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "required": [
+          "name",
+          "gender",
+          "birthDate"
+        ],
+        "title": "UpdatePatientRequestDto",
+        "type": "object"
+      },
       "UpdateStaffRequestDto": {
         "description": "編輯員工資料、角色與個人權限覆寫請求 DTO（對齊 API #11）。",
         "properties": {
@@ -2020,6 +3226,122 @@
           "roles"
         ],
         "title": "UpdateStaffRequestDto",
+        "type": "object"
+      },
+      "UpsertExternalMedicationItemDto": {
+        "description": "維護單筆他院用藥請求項目 DTO（他院名稱選填、藥名描述必填）。",
+        "properties": {
+          "dosageNote": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dosagenote"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "isActive": {
+            "default": true,
+            "title": "Isactive",
+            "type": "boolean"
+          },
+          "medicationText": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Medicationtext",
+            "type": "string"
+          },
+          "sourceInstitutionName": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourceinstitutionname"
+          }
+        },
+        "required": [
+          "medicationText"
+        ],
+        "title": "UpsertExternalMedicationItemDto",
+        "type": "object"
+      },
+      "UpsertPatientAllergyItemDto": {
+        "description": "維護單筆有效過敏項目請求 DTO。",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/AllergyCategory",
+            "default": "MEDICATION"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "reaction": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reaction"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/AllergySeverity",
+            "default": "UNKNOWN"
+          },
+          "substance": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Substance",
+            "type": "string"
+          }
+        },
+        "required": [
+          "substance"
+        ],
+        "title": "UpsertPatientAllergyItemDto",
         "type": "object"
       },
       "ValidationError": {
@@ -2650,6 +3972,400 @@
         "summary": "更新個人介面語系偏好",
         "tags": [
           "profile"
+        ]
+      }
+    },
+    "/api/v1/patients": {
+      "get": {
+        "operationId": "list_patients_api_v1_patients_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Pagesize",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientListResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "病人五條件模糊快查與分頁列表",
+        "tags": [
+          "patients"
+        ]
+      },
+      "post": {
+        "operationId": "create_patient_api_v1_patients_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePatientRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientDetailResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "初診病人建檔（配病歷號、動態欄位與三層防重檔）",
+        "tags": [
+          "patients"
+        ]
+      }
+    },
+    "/api/v1/patients/{patient_id}": {
+      "get": {
+        "operationId": "get_patient_detail_api_v1_patients__patient_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientDetailResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "取得單一病人行政詳情與防窺摘要",
+        "tags": [
+          "patients"
+        ]
+      },
+      "patch": {
+        "operationId": "update_patient_api_v1_patients__patient_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePatientRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientDetailResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "編輯既有病人行政基本資料（病歷號終身唯讀）",
+        "tags": [
+          "patients"
+        ]
+      }
+    },
+    "/api/v1/patients/{patient_id}/allergies": {
+      "get": {
+        "operationId": "get_patient_allergies_api_v1_patients__patient_id__allergies_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientAllergyDetailResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "點擊防窺 ⚠️ 展開過敏史、重大註記與留痕",
+        "tags": [
+          "patients"
+        ]
+      },
+      "put": {
+        "operationId": "update_patient_allergies_api_v1_patients__patient_id__allergies_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePatientAllergiesRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientAllergyDetailResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "直接維護過敏史三態、軟解除過敏項與重大臨床註記",
+        "tags": [
+          "patients"
+        ]
+      }
+    },
+    "/api/v1/patients/{patient_id}/clinical-background": {
+      "get": {
+        "operationId": "get_patient_clinical_background_api_v1_patients__patient_id__clinical_background_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientClinicalBackgroundResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "取得初診健康背景與多筆他院用藥",
+        "tags": [
+          "patients"
+        ]
+      },
+      "put": {
+        "operationId": "update_patient_clinical_background_api_v1_patients__patient_id__clinical_background_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePatientClinicalBackgroundRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientClinicalBackgroundResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "更新初診健康背景與維護多筆他院用藥",
+        "tags": [
+          "patients"
         ]
       }
     },

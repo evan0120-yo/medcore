@@ -1,4 +1,4 @@
-import { ArrowRight, Building2, ShieldCheck, UserCog, Users } from "lucide-react";
+import { ArrowRight, Building2, ClipboardList, ShieldCheck, UserCog, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
@@ -15,6 +15,8 @@ export function DashboardPage() {
   if (!user) {
     return null;
   }
+
+  const canReadPatients = user.permissions.includes("PATIENT_READ");
 
   const canOpenClinicSettings =
     user.permissions.includes("CLINIC_PROFILE_READ") ||
@@ -76,6 +78,26 @@ export function DashboardPage() {
       <div className="space-y-3">
         <h2 className="text-base font-semibold">{t("dashboard.quickLinksTitle")}</h2>
         <div className="grid gap-4 sm:grid-cols-2">
+          {canReadPatients && (
+            <Card>
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <ClipboardList className="h-5 w-5 text-primary" aria-hidden="true" />
+                  <CardTitle>{t("dashboard.patientsCardTitle")}</CardTitle>
+                </div>
+                <CardDescription>{t("dashboard.patientsCardDesc")}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Link to="/patients">
+                  <Button variant="outline" size="sm">
+                    {t("dashboard.openAction")}
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+          )}
+
           {canOpenClinicSettings && (
             <Card>
               <CardHeader>

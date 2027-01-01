@@ -10,6 +10,7 @@ from medhub_api.modules.clinic.enums.clinic_field_enums import (
     FieldRequiredMode,
     FieldSettingScope,
 )
+from medhub_api.modules.clinic.enums.outpatient_workflow_mode import OutpatientWorkflowMode
 
 
 def _empty_clinic_roles() -> list[ClinicRole]:
@@ -57,12 +58,14 @@ class UpdateClinicProfileRequestDto(BaseDto):
 
 
 class ClinicFieldSettingsResponseDto(BaseDto):
-    """後台表單欄位規則完整回應 DTO（API #3、#4）。"""
+    """後台表單欄位規則完整回應 DTO（API #3、#4；擴充 PATIENT 10 欄與鎖定 3 欄）。"""
 
     locked_clinic_fields: list[str]
     locked_staff_fields: list[str]
+    locked_patient_fields: list[str]
     clinic_fields: list[FieldSettingItemDto]
     staff_fields: list[FieldSettingItemDto]
+    patient_fields: list[FieldSettingItemDto]
 
 
 class UpdateFieldSettingItemDto(BaseDto):
@@ -82,17 +85,21 @@ class UpdateClinicFieldSettingsRequestDto(BaseDto):
 
 
 class ClinicPoliciesResponseDto(BaseDto):
-    """高權限政策開關與防鎖死安全指標回應 DTO（API #5、#6）。"""
+    """高權限政策開關與防鎖死安全指標回應 DTO（API #5、#6；擴充門診與 Vital Signs 政策）。"""
 
     allow_password_login: bool
     allow_badge_login: bool
+    outpatient_workflow_mode: OutpatientWorkflowMode
+    allow_doctor_edit_vital_signs: bool
     active_owner_count: int
     active_badged_owner_count: int
     updated_at: datetime
 
 
 class UpdateClinicPoliciesRequestDto(BaseDto):
-    """更新高權限政策開關請求 DTO（API #6）。"""
+    """更新高權限政策開關請求 DTO（API #6；新政策選填以維持向後相容）。"""
 
     allow_password_login: bool
     allow_badge_login: bool
+    outpatient_workflow_mode: OutpatientWorkflowMode | None = None
+    allow_doctor_edit_vital_signs: bool | None = None

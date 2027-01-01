@@ -10,12 +10,15 @@ from medhub_api.modules.clinic.repositories.clinic_field_setting_repository impo
     ClinicFieldSettingRepository,
 )
 from medhub_api.modules.clinic.repositories.clinic_repository import ClinicRepository
+from medhub_api.modules.patient.repositories.clinic_chart_sequence_repository import (
+    ClinicChartSequenceRepository,
+)
 from medhub_api.modules.staff.repositories.user_repository import UserRepository
 from medhub_api.modules.staff.services.queries.staff_query_service import normalize_email
 
 
 async def run_bootstrap_platform(settings: Settings | None = None) -> tuple[bool, bool]:
-    """部署初始化冪等腳本（對齊 01_02/D-08、01_03/D-15）：建立預設單診所、10 列欄位規則與首位平台管理員。
+    """部署初始化冪等腳本（對齊 01_02/D-08、01_03/D-15、02_01/D-11）：建立預設單診所、20 列欄位規則、病歷號計數列與首位平台管理員。
 
     與開發專用 seed_dev.py 明確區隔：正式環境與開發／提測環境皆可於 alembic upgrade head 後安全重複執行，
     絕不覆寫既有診所資料或已修改之平台管理員密碼。
@@ -27,6 +30,7 @@ async def run_bootstrap_platform(settings: Settings | None = None) -> tuple[bool
     uow = UnitOfWork(session_factory)
     clinic_repo = ClinicRepository()
     field_setting_repo = ClinicFieldSettingRepository()
+    chart_seq_repo = ClinicChartSequenceRepository()
     user_repo = UserRepository()
     password_hasher = PasswordHasher()
 
@@ -35,7 +39,7 @@ async def run_bootstrap_platform(settings: Settings | None = None) -> tuple[bool
 
     try:
         async with uow.transaction() as session:
-            # 1. 若尚無預設單診所紀錄則建立一筆初始主檔，並冪等補齊預設 10 列欄位規則
+            # 1. 若尚無預設單診所紀錄則建立一筆初始主檔，並冪等補齊預設 20 列欄位規則與病歷號計數列
             existing_clinic = await clinic_repo.get_default_clinic(session)
             if existing_clinic is None:
                 clinic = await clinic_repo.create(
@@ -49,6 +53,7 @@ async def run_bootstrap_platform(settings: Settings | None = None) -> tuple[bool
                 clinic = existing_clinic
 
             await field_setting_repo.ensure_defaults_for_clinic(session, clinic_id=clinic.id)
+            await chart_seq_repo.ensure_for_clinic(session, clinic_id=clinic.id)
 
             # 2. 若尚無任何平台管理員帳號且部署環境有注入初始密碼，則建立首位平台管理員
             has_admin = await user_repo.has_any_platform_admin(session)

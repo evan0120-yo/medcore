@@ -5,6 +5,7 @@
   },
   "nav": {
     "dashboard": "診所工作台",
+    "patients": "病人主檔",
     "clinicSettings": "診所設定",
     "staffManagement": "員工管理",
     "profile": "個人設定",
@@ -104,6 +105,7 @@
       "requiredFieldMissing": "尚有診所設為必填的欄位未填寫，請補齊後再儲存。",
       "invalidInstitutionCode": "台灣醫事機構代碼必須為 10 碼英數字（大寫英文與數字）。",
       "fieldSettingRuleViolation": "欄位顯示／必填規則設定不符合系統限制，請重新檢查。",
+      "hiddenFieldCannotBeRequired": "隱藏欄位不可同時設為必填或指定必填角色，請先開啟顯示或取消必填。",
       "controlledDrugAlwaysOptional": "管制藥品使用執照號碼永遠為選填欄位，不可設為必填。",
       "atLeastOneLoginMethodRequired": "帳號密碼與員工卡登入不可同時關閉，至少須保留一種登入方式（E3）。",
       "ownerBadgeRequiredBeforeDisablePassword": "關閉帳號密碼登入前，必須至少有 1 位啟用中之診所負責人已綁定員工卡（E4）。"
@@ -124,6 +126,17 @@
       "badgeAlreadyBound": "此員工卡目前已綁定給本診所其他員工，請先掛失解綁原持卡人（E8）。",
       "badgeAlreadyBoundToSameUser": "此員工卡已綁定在此員工身上，不需重複綁定。",
       "badgeNotBound": "此員工目前尚未綁定任何員工卡。"
+    },
+    "patient": {
+      "invalidDocument": "證件號碼格式不正確，請確認後重新輸入。",
+      "invalidNationalId": "台灣身分證字號格式或檢查碼不正確（須為 10 碼英數字）。",
+      "invalidResidentCert": "台灣居留證號碼格式不正確（支援新舊制 10 碼統一證號）。",
+      "invalidPhone": "聯絡電話格式不正確（支援國內手機／市話與國際電話號碼）。",
+      "invalidBirthDate": "出生年月日不可晚於今日。",
+      "duplicateDocument": "此證件類型與號碼已對應本診所既有病人病歷號，不可重複建檔（E1）。",
+      "potentialDuplicate": "系統偵測到本診所已有相同姓名與生日或電話的既有病人，請確認是否為同一人（E2）。",
+      "allergyItemsRequired": "選擇「有過敏史」時，請至少保留 1 筆有效過敏原項目。",
+      "allergyStatusConflict": "選擇「無已知過敏」或「尚未評估」時，不可同時傳入有效過敏原項目。"
     },
     "platform": {
       "targetNotActiveOwner": "目標帳號必須為本診所啟用中之診所負責人。"

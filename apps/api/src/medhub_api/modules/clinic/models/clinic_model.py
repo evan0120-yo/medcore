@@ -17,6 +17,10 @@ class ClinicModel(Base):
             "default_locale IN ('en', 'zh-TW', 'zh-CN')",
             name="default_locale_valid",
         ),
+        CheckConstraint(
+            "outpatient_workflow_mode IN ('STRICT_SEPARATED', 'ALLOW_SKIP_CHECKIN')",
+            name="outpatient_workflow_mode_valid",
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
@@ -35,6 +39,18 @@ class ClinicModel(Base):
     )
     allow_badge_login: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("true")
+    )
+    outpatient_workflow_mode: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default="STRICT_SEPARATED",
+        server_default=text("'STRICT_SEPARATED'"),
+    )
+    allow_doctor_edit_vital_signs: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("false"),
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()

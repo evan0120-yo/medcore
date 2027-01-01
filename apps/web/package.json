@@ -12,7 +12,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "playwright test --config ../../playwright.config.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.66.0",
@@ -31,6 +32,7 @@
   "devDependencies": {
     "@eslint/js": "^9.20.0",
     "@hey-api/openapi-ts": "^0.64.0",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.0.6",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.2.0",

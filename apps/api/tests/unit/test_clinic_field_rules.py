@@ -53,17 +53,17 @@ def test_institution_code_and_license_number_validation() -> None:
     assert normalized.notes == "週一三五門診"
 
 
-# 測試原因／保護點：確保欄位規則引擎落實「隱藏自動清除必填／必填角色」與「管制藥品使用執照號碼永遠選填（試圖設必填必拋 FIELD_SETTING_RULE_VIOLATION）」防呆。
-# 開發文件出處：docs/prd/phase1_單一診所上線/done/01_診所底座與帳號權限/dev/pending/03_診所設定權限微調與員工管理/開發文件.md §API #4、§測試與驗收條件 #3（對齊 01_03/D-01、D-05）
-def test_field_settings_hidden_auto_clear_and_controlled_drug_guard() -> None:
-    # 1. 隱藏欄位時，即使前端送入 is_required=True 或 required_roles 非空，皆強制自動清空
+# 測試原因／保護點：確保欄位規則引擎對齊 TC-007（隱藏＋必填矛盾組合嚴格拋 400 FIELD_SETTING_RULE_VIOLATION）、管制藥品使用執照永遠選填，且支援 PATIENT 10 欄並拒絕更動核心鎖定 3 欄（name/gender/birthDate）。
+# 開發文件出處：docs/prd/phase1_單一診所上線/done/02_掛號與候診/dev/pending/01_後台政策欄位擴充與病人臨床主檔/開發文件.md §API #2、§測試與驗收條件 #3（對齊 02_01/D-08、TC-001、TC-007）
+def test_field_settings_strict_hidden_guard_and_patient_whitelist() -> None:
+    # 1. 合法隱藏（is_visible=False 且 is_required=False / required_roles=[]）與 PATIENT 欄位可正常通過
     rows = normalize_and_validate_field_settings_items(
         [
             UpdateFieldSettingItemDto(
                 scope=FieldSettingScope.CLINIC,
                 field_key=ClinicFieldKey.SPECIALTY.value,
                 is_visible=False,
-                is_required=True,
+                is_required=False,
                 required_roles=[],
             ),
             UpdateFieldSettingItemDto(
@@ -71,24 +71,64 @@ def test_field_settings_hidden_auto_clear_and_controlled_drug_guard() -> None:
                 field_key=StaffFieldKey.MEDICAL_LICENSE_NUMBER.value,
                 is_visible=False,
                 is_required=False,
-                required_roles=[ClinicRole.DOCTOR, ClinicRole.NURSE],
+                required_roles=[],
             ),
             UpdateFieldSettingItemDto(
-                scope=FieldSettingScope.STAFF,
-                field_key=StaffFieldKey.CONTROLLED_DRUG_LICENSE_NUMBER.value,
-                is_visible=True,
+                scope=FieldSettingScope.PATIENT,
+                field_key="notes",
+                is_visible=False,
                 is_required=False,
+                required_roles=[],
+            ),
+            UpdateFieldSettingItemDto(
+                scope=FieldSettingScope.PATIENT,
+                field_key="emergency_contact",
+                is_visible=True,
+                is_required=True,
                 required_roles=[],
             ),
         ]
     )
-    row_by_key = {row.field_key: row for row in rows}
-    assert row_by_key[ClinicFieldKey.SPECIALTY.value].is_visible is False
-    assert row_by_key[ClinicFieldKey.SPECIALTY.value].is_required is False
-    assert row_by_key[StaffFieldKey.MEDICAL_LICENSE_NUMBER.value].is_visible is False
-    assert row_by_key[StaffFieldKey.MEDICAL_LICENSE_NUMBER.value].required_roles == []
+    row_by_key = {(row.scope, row.field_key): row for row in rows}
+    assert (
+        row_by_key[(FieldSettingScope.CLINIC, ClinicFieldKey.SPECIALTY.value)].is_visible is False
+    )
+    assert row_by_key[(FieldSettingScope.PATIENT, "notes")].is_visible is False
+    assert row_by_key[(FieldSettingScope.PATIENT, "emergency_contact")].is_required is True
 
-    # 2. 管制藥品使用執照號碼試圖設 is_required=True 或 required_roles 必擋
+    # 2. TC-007：直打 API 送出 is_visible=False 且 is_required=True 或 required_roles 非空必拋 400 FIELD_SETTING_RULE_VIOLATION
+    with pytest.raises(BusinessException) as exc_hidden_bool:
+        normalize_and_validate_field_settings_items(
+            [
+                UpdateFieldSettingItemDto(
+                    scope=FieldSettingScope.PATIENT,
+                    field_key="notes",
+                    is_visible=False,
+                    is_required=True,
+                    required_roles=[],
+                )
+            ]
+        )
+    assert exc_hidden_bool.value.code == ErrorCode.FIELD_SETTING_RULE_VIOLATION
+    assert exc_hidden_bool.value.message_key == "errors.clinic.hiddenFieldCannotBeRequired"
+    assert exc_hidden_bool.value.status_code == 400
+
+    with pytest.raises(BusinessException) as exc_hidden_role:
+        normalize_and_validate_field_settings_items(
+            [
+                UpdateFieldSettingItemDto(
+                    scope=FieldSettingScope.STAFF,
+                    field_key=StaffFieldKey.MEDICAL_LICENSE_NUMBER.value,
+                    is_visible=False,
+                    is_required=False,
+                    required_roles=[ClinicRole.DOCTOR],
+                )
+            ]
+        )
+    assert exc_hidden_role.value.code == ErrorCode.FIELD_SETTING_RULE_VIOLATION
+    assert exc_hidden_role.value.message_key == "errors.clinic.hiddenFieldCannotBeRequired"
+
+    # 3. 管制藥品使用執照號碼試圖設 is_required=True 必擋
     with pytest.raises(BusinessException) as exc_info:
         normalize_and_validate_field_settings_items(
             [
@@ -103,20 +143,26 @@ def test_field_settings_hidden_auto_clear_and_controlled_drug_guard() -> None:
         )
     assert exc_info.value.code == ErrorCode.FIELD_SETTING_RULE_VIOLATION
 
-    # 3. 非白名單核心鎖定欄位不可透過規則 API 異動
-    with pytest.raises(BusinessException) as exc_info_unknown:
-        normalize_and_validate_field_settings_items(
-            [
-                UpdateFieldSettingItemDto(
-                    scope=FieldSettingScope.CLINIC,
-                    field_key="name",
-                    is_visible=False,
-                    is_required=False,
-                    required_roles=[],
-                )
-            ]
-        )
-    assert exc_info_unknown.value.code == ErrorCode.FIELD_SETTING_RULE_VIOLATION
+    # 4. 非白名單核心鎖定欄位（含病人法定必填 name/gender/birthDate）不可透過規則 API 異動（TC-001）
+    for scope, locked_key in (
+        (FieldSettingScope.CLINIC, "name"),
+        (FieldSettingScope.PATIENT, "name"),
+        (FieldSettingScope.PATIENT, "gender"),
+        (FieldSettingScope.PATIENT, "birthDate"),
+    ):
+        with pytest.raises(BusinessException) as exc_locked:
+            normalize_and_validate_field_settings_items(
+                [
+                    UpdateFieldSettingItemDto(
+                        scope=scope,
+                        field_key=locked_key,
+                        is_visible=False,
+                        is_required=False,
+                        required_roles=[],
+                    )
+                ]
+            )
+        assert exc_locked.value.code == ErrorCode.FIELD_SETTING_RULE_VIOLATION
 
 
 # 測試原因／保護點：驗證 medical_license_number 採「角色交集（roles ∩ required_roles）」動態判斷必填，且隱藏欄位與永遠選填欄位絕不觸發缺漏錯誤。

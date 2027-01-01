@@ -25,6 +25,7 @@ from medhub_api.modules.clinic.enums.clinic_field_enums import (
     FieldRequiredMode,
     FieldSettingScope,
 )
+from medhub_api.modules.clinic.enums.outpatient_workflow_mode import OutpatientWorkflowMode
 from medhub_api.modules.clinic.models.clinic_model import ClinicModel
 from medhub_api.modules.clinic.repositories.clinic_field_setting_repository import (
     ClinicFieldSettingRepository,
@@ -97,7 +98,7 @@ def normalize_and_validate_institution_code(raw: str | None) -> str | None:
 def normalize_and_validate_field_settings_items(
     items: Sequence[UpdateFieldSettingItemDto],
 ) -> list[FieldSettingUpsertRow]:
-    """驗證欄位規則白名單與雙重防呆，並套用「隱藏自動清除必填」（對齊 01_03/D-01、D-05）。"""
+    """驗證 20 欄白名單、管藥永選填與「隱藏不可設必填」嚴格防呆（對齊 01_03/D-01、02_01/D-08、TC-007）。"""
     seen: set[tuple[FieldSettingScope, str]] = set()
     normalized_rows: list[FieldSettingUpsertRow] = []
 
@@ -113,7 +114,7 @@ def normalize_and_validate_field_settings_items(
             )
         seen.add(key)
 
-        # 管制藥品使用執照永遠選填（不可設必填或必填角色，對齊 D-01、D-05）
+        # 管制藥品使用執照永遠選填（不可設必填或必填角色，對齊 01_03/D-01、D-05）
         if defn.required_mode == FieldRequiredMode.ALWAYS_OPTIONAL and (
             item.is_required or len(item.required_roles) > 0
         ):
@@ -133,8 +134,15 @@ def normalize_and_validate_field_settings_items(
                 details={"fieldKey": item.field_key},
             )
 
-        # 隱藏自動清除必填與必填角色（對齊 D-05）
+        # 嚴格防呆（對齊 02_01/D-08、TC-007）：隱藏欄位不可同時設必填或必填角色（前端切隱藏已自動關閉必填，直打 API 矛盾組合嚴格回 400）
         if not item.is_visible:
+            if item.is_required or len(item.required_roles) > 0:
+                raise BusinessException(
+                    code=ErrorCode.FIELD_SETTING_RULE_VIOLATION,
+                    message_key="errors.clinic.hiddenFieldCannotBeRequired",
+                    status_code=400,
+                    details={"fieldKey": item.field_key, "scope": item.scope.value},
+                )
             normalized_rows.append(
                 FieldSettingUpsertRow(
                     scope=item.scope,
@@ -203,6 +211,9 @@ def _field_settings_audit_snapshot(
     return {
         "clinicFields": [item.model_dump(mode="json", by_alias=True) for item in dto.clinic_fields],
         "staffFields": [item.model_dump(mode="json", by_alias=True) for item in dto.staff_fields],
+        "patientFields": [
+            item.model_dump(mode="json", by_alias=True) for item in dto.patient_fields
+        ],
     }
 
 
@@ -236,6 +247,8 @@ class ClinicCommandService:
             default_locale=Locale(clinic.default_locale),
             allow_password_login=clinic.allow_password_login,
             allow_badge_login=clinic.allow_badge_login,
+            outpatient_workflow_mode=OutpatientWorkflowMode(clinic.outpatient_workflow_mode),
+            allow_doctor_edit_vital_signs=clinic.allow_doctor_edit_vital_signs,
         )
 
     def normalize_and_validate_profile(
@@ -348,8 +361,10 @@ class ClinicCommandService:
         allow_password_login: bool,
         allow_badge_login: bool,
         active_badged_owner_count: int,
+        outpatient_workflow_mode: OutpatientWorkflowMode | None = None,
+        allow_doctor_edit_vital_signs: bool | None = None,
     ) -> tuple[ClinicPolicySnapshotDto, dict[str, object], dict[str, object]]:
-        """驗證 E3 / E4 並更新診所登入政策開關（呼叫前須已由 LockClinicUseCase 取得行鎖）。"""
+        """驗證 E3 / E4 並更新診所高權限政策開關（呼叫前須已由 LockClinicUseCase 取得行鎖）。"""
         # E3：兩種登入方式不可同時關閉
         if not allow_password_login and not allow_badge_login:
             raise BusinessException(
@@ -377,21 +392,39 @@ class ClinicCommandService:
         before_data: dict[str, object] = {
             "allowPasswordLogin": clinic.allow_password_login,
             "allowBadgeLogin": clinic.allow_badge_login,
+            "outpatientWorkflowMode": clinic.outpatient_workflow_mode,
+            "allowDoctorEditVitalSigns": clinic.allow_doctor_edit_vital_signs,
         }
+        next_workflow_mode = (
+            outpatient_workflow_mode.value
+            if outpatient_workflow_mode is not None
+            else clinic.outpatient_workflow_mode
+        )
+        next_allow_doctor_edit_vitals = (
+            allow_doctor_edit_vital_signs
+            if allow_doctor_edit_vital_signs is not None
+            else clinic.allow_doctor_edit_vital_signs
+        )
         updated = await self._clinic_repository.update_policies(
             session,
             clinic=clinic,
             allow_password_login=allow_password_login,
             allow_badge_login=allow_badge_login,
+            outpatient_workflow_mode=next_workflow_mode,
+            allow_doctor_edit_vital_signs=next_allow_doctor_edit_vitals,
         )
         after_data: dict[str, object] = {
             "allowPasswordLogin": updated.allow_password_login,
             "allowBadgeLogin": updated.allow_badge_login,
+            "outpatientWorkflowMode": updated.outpatient_workflow_mode,
+            "allowDoctorEditVitalSigns": updated.allow_doctor_edit_vital_signs,
         }
         snapshot = ClinicPolicySnapshotDto(
             id=updated.id,
             allow_password_login=updated.allow_password_login,
             allow_badge_login=updated.allow_badge_login,
+            outpatient_workflow_mode=OutpatientWorkflowMode(updated.outpatient_workflow_mode),
+            allow_doctor_edit_vital_signs=updated.allow_doctor_edit_vital_signs,
             updated_at=updated.updated_at,
         )
         return snapshot, before_data, after_data

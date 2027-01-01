@@ -60,6 +60,7 @@ export function useUpdateClinicFieldSettings() {
     onSuccess: (updated) => {
       queryClient.setQueryData(CLINIC_QUERY_KEYS.fieldSettings, updated);
       void queryClient.invalidateQueries({ queryKey: CLINIC_QUERY_KEYS.profile });
+      void queryClient.invalidateQueries({ queryKey: ["patients"] });
     },
   });
 }

@@ -1,25 +1,28 @@
 # 02：掛號與候診 — Code Review
 
 - **所屬 PRD**：[02_掛號與候診](./02_掛號與候診.md)
-- **核實狀態**：`📝 設計基準版（待 coding-loop 實作核實；02_01 全部 5/5 批完成）`
-- **已收錄開發任務包**：`02_01`（📝 B2 設計基準版全數定案，已進入 `pending`，待 `coding-loop` 實作核實）
+- **核實狀態**：`✅ 實作核實版（02_01 已對照固定版本程式碼與真實瀏覽器 18 條 TC 驗證；02_02～02_04 尚待後續包累加）`
+- **已收錄開發任務包**：`02_01`（✅ 實作核實版，停於 `feat/02_01` 未提交 diff 待掃碼驗收）
 - **最新更新日期**：2027-01-01
-- **同步至 `docs/api-state/專案API現況.md` 狀態**：⏳ 尚未同步（待實作核實、審查 OK 且提測通過後由 `sync-docs` 手動同步）
+- **同步至 `docs/api-state/專案API現況.md` 狀態**：⏳ 尚未同步（待整份 PRD 02 全四包完成、審查 HTML 驗收 OK 後由 `sync-docs` 手動同步）
 
 ---
 
 ## 0. 設計基準樹差異與文件／決策體檢（最高優先顯示）
 
-- **`02_01`（📝 設計基準版全數完成，待實作核實）**：
-  - **相對設計基準樹有無改動**：`尚待實作核實`
-  - **開發文件.md / 決策紀錄.md 是否於實作期異動**：`尚待實作核實`
-  - **未審核決策**：無（`02_01/D-01` ～ `02_01/D-11` 共 **11/11 條皆為 `✅ 已審核`**）
+- **`02_01`（✅ 實作核實版）**：
+  - **相對設計基準樹有無改動**：**業務邏輯樹零改動（12 支 API 全部 100% 依設計基準樹實作）**；僅有 1 項純技術套件長度微調：
+    - Migration 檔名維持 `apps/api/alembic/versions/0004_patient_clinical_and_clinic_policies.py`，檔內 Alembic `revision` 字串由 `0004_patient_clinical_and_clinic_policies`（41 字元）微調為 **`0004_patient_clinical_policies`**（30 字元），原因為 Alembic 內建 `alembic_version.version_num` 欄位上限為 `VARCHAR(32)`（於真實 PostgreSQL 16 實測攔截修正，不影響任何業務邏輯與資料表設計）。
+  - **開發文件.md 是否於實作期異動**：僅依 `coding-loop` 規範更新頂部 `## 開發與自測追蹤清單` 狀態欄（`⬜ 待開發 → ✅ 已實作待自測 → ✅ 自測通過`）與 `T-01` revision 備註，未更動任何業務需求與 API 規格。
+  - **決策紀錄.md 是否於實作期異動**：否（0 異動）。
+  - **測試案例.md 是否於實作期異動**：僅依 `coding-loop` 規範填入 18 條 `02_01` TC 的 `✅ 通過` 實測事實與其餘 46 條 `02_02～02_04` 的 `⏭️ 待後續包` 狀態，未改動任何測試步驟或預期結果。
+  - **仍為 `⏳ 未審核` 之決策條目清單**：無（本範圍 `02_01/D-01` ～ `02_01/D-11` 共 **11/11 條皆為 `✅ 已審核`**）。
 
 ---
 
 ## 1. 總覽與業務分類清單
 
-完成 PRD `02_掛號與候診` 第 1 包（`02_01`）共 **12 支 API**（4 支診所設定擴充 ＋ 8 支病人主檔與臨床背景全新 API）及 Migration `0004` 之設計基準版審查。
+完成 PRD `02_掛號與候診` 第 1 包（`02_01`）共 **12 支 API**（4 支診所設定擴充 ＋ 8 支病人主檔與臨床背景全新 API）、Migration `0004` 與對應前後端介面及 18 條真實瀏覽器 TC 全量自測。
 
 ### 診所設定 → 表單欄位規則與高權限政策開關擴充（`02_01`）
 - `01｜GET /api/v1/clinic/field-settings`｜取得表單欄位顯示／必填規則（擴充 `PATIENT` 10 欄＋鎖定 3 欄＋臨床唯讀權限）｜需求依據：`02_01 開發文件 §API #1`｜燈號：`🟡 修改`
@@ -57,7 +60,7 @@
 
 ## 3. 各 API／主流程完整階層邏輯樹
 
-### 01｜GET /api/v1/clinic/field-settings — 取得後台表單欄位顯示／必填規則（🟡 修改｜📝 `02_01` 設計基準版）
+### 01｜GET /api/v1/clinic/field-settings — 取得後台表單欄位顯示／必填規則（🟡 修改｜✅ `02_01` 實作核實版）
 - **操作位置**：診所負責人開 `/clinic/settings` Tab 2，或櫃檯／護理師／醫師／藥師開 `/patients` 載入病人動態欄位規則
 - **真實入口**：`GET /api/v1/clinic/field-settings`（`modules/clinic/controllers/clinic_controller.py` → `get_clinic_field_settings_query_use_case.py` → `ClinicQueryService`）
 - **輸入／回傳摘要**：無請求參數；回傳 `200 ClinicFieldSettingsResponseDto`（新增 `lockedPatientFields` 3 欄＋`patientFields` 10 欄）。
@@ -74,7 +77,7 @@
       └─ 🟡 修改｜擴充查詢為 20 欄（新增 PATIENT 10 欄缺漏補預設＋lockedPatientFields 3 欄鎖定清單）[02_01/D-08]
 ```
 
-### 02｜PUT /api/v1/clinic/field-settings — 整批更新預置擴充欄位顯示／必填規則（🟡 修改｜📝 `02_01` 設計基準版）
+### 02｜PUT /api/v1/clinic/field-settings — 整批更新預置擴充欄位顯示／必填規則（🟡 修改｜✅ `02_01` 實作核實版）
 - **操作位置**：診所負責人於 `/clinic/settings` Tab 2 送出儲存欄位顯示／必填規則
 - **真實入口**：`PUT /api/v1/clinic/field-settings`（`modules/clinic/controllers/clinic_controller.py` → `update_clinic_field_settings_use_case.py` → `ClinicCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`UpdateClinicFieldSettingsRequestDto`（支援 `CLINIC / STAFF / PATIENT` 20 欄白名單；`isVisible=false` 且必填／必填角色非空回 `400`）→ `200 ClinicFieldSettingsResponseDto`。
@@ -99,7 +102,7 @@
    └─ ⚪ 沿用｜[UseCase] 提交交易並回傳 200 最新 ClinicFieldSettingsResponseDto（camelCase）[01_03/D-05][01_01/D-06]
 ```
 
-### 03｜GET /api/v1/clinic/policies — 取得高權限政策開關與防鎖死安全指標（🟡 修改｜📝 `02_01` 設計基準版）
+### 03｜GET /api/v1/clinic/policies — 取得高權限政策開關與防鎖死安全指標（🟡 修改｜✅ `02_01` 實作核實版）
 - **操作位置**：診所負責人開啟 `/clinic/settings` Tab 3 高權限政策開關（管理員完全不可見）
 - **真實入口**：`GET /api/v1/clinic/policies`（`modules/clinic/controllers/clinic_controller.py` → `get_clinic_policies_query_use_case.py` → `ClinicQueryService` / `StaffQueryService`）
 - **輸入／回傳摘要**：無請求參數；回傳 `200 ClinicPoliciesResponseDto`（新增 `outpatientWorkflowMode`、`allowDoctorEditVitalSigns`）。
@@ -117,7 +120,7 @@
    └─ 🟡 修改｜[UseCase] 組裝回傳 200 ClinicPoliciesResponseDto（含 2 項門診／臨床政策開關與原防鎖死輔助指標）[02_01/D-09][01_01/D-06]
 ```
 
-### 04｜PATCH /api/v1/clinic/policies — 更新高權限政策開關（🟡 修改｜📝 `02_01` 設計基準版）
+### 04｜PATCH /api/v1/clinic/policies — 更新高權限政策開關（🟡 修改｜✅ `02_01` 實作核實版）
 - **操作位置**：診所負責人於 `/clinic/settings` Tab 3 變更政策開關並送出儲存
 - **真實入口**：`PATCH /api/v1/clinic/policies`（`modules/clinic/controllers/clinic_controller.py` → `update_clinic_policies_use_case.py` → `LockClinicUseCase` / `StaffQueryService` / `ClinicCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`{ allowPasswordLogin, allowBadgeLogin, outpatientWorkflowMode?, allowDoctorEditVitalSigns? }` → `200 ClinicPoliciesResponseDto`。
@@ -141,7 +144,7 @@
    └─ ⚪ 沿用｜[UseCase] 提交交易（原子釋放行鎖）並回傳 200 最新 ClinicPoliciesResponseDto（camelCase）[01_03/D-06][01_01/D-06]
 ```
 
-### 05｜GET /api/v1/patients — 病人五條件模糊快查與分頁列表（🟢 新增｜📝 `02_01` 設計基準版）
+### 05｜GET /api/v1/patients — 病人五條件模糊快查與分頁列表（🟢 新增｜✅ `02_01` 實作核實版）
 - **操作位置**：`/patients` 病人列表與五條件模糊快查框（亦由 `02_03` 掛號頁共用 `PatientQuickSearchBar` 呼叫）
 - **真實入口**：`GET /api/v1/patients`（`modules/patient/controllers/patient_controller.py` → `list_patients_query_use_case.py` → `PatientQueryService`）
 - **輸入／回傳摘要**：Query `q?, page=1, pageSize=20 (<=100)` → `200 PatientListResponseDto`（行政摘要＋防窺布林 `hasClinicalAlert`，嚴禁曝光過敏與重大臨床註記明文）。
@@ -158,7 +161,7 @@
    └─ 🟢 新增｜[UseCase] 回傳 200 PatientListResponseDto（camelCase）[02_01/D-10][01_01/D-06]
 ```
 
-### 06｜GET /api/v1/patients/{patientId} — 取得單一病人行政詳情與防窺摘要（🟢 新增｜📝 `02_01` 設計基準版）
+### 06｜GET /api/v1/patients/{patientId} — 取得單一病人行政詳情與防窺摘要（🟢 新增｜✅ `02_01` 實作核實版）
 - **操作位置**：點選病人進入 `/patients/:patientId` 病人詳情頁與抬頭列
 - **真實入口**：`GET /api/v1/patients/{patientId}`（`modules/patient/controllers/patient_controller.py` → `get_patient_detail_query_use_case.py` → `PatientQueryService` / `ClinicQueryService`）
 - **輸入／回傳摘要**：路徑 `patientId` → `200 PatientDetailResponseDto`（唯讀 `chartNo`、現行 `PATIENT` 欄位規則、防窺 `hasClinicalAlert` 與目前使用者能力顯隱旗標）；跨診所或查無回 `404`。
@@ -175,7 +178,7 @@
    └─ 🟢 新增｜[UseCase] 依目前登入者語意化能力權限計算 canView/Edit 旗標，組裝防窺 PatientDetailResponseDto（僅露 hasClinicalAlert、絕無過敏明文）並回傳 200 [02_01/D-06][02_01/D-07][01_01/D-06]
 ```
 
-### 07｜POST /api/v1/patients — 初診病人建檔（🟢 新增｜📝 `02_01` 設計基準版）
+### 07｜POST /api/v1/patients — 初診病人建檔（🟢 新增｜✅ `02_01` 實作核實版）
 - **操作位置**：`/patients` 新增病人彈窗（`PatientFormDialog.tsx`，亦供 `02_03` 掛號頁共用）
 - **真實入口**：`POST /api/v1/patients`（`modules/patient/controllers/patient_controller.py` → `create_patient_use_case.py` → `ClinicQueryService` / `PatientCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`CreatePatientRequestDto`（含選填 `confirmDuplicate=false`）→ `201 PatientDetailResponseDto`（含終身唯一 `chartNo`）；E1 重複證件回 `409 PATIENT_DUPLICATE_DOCUMENT`（附原病人摘要）；E2 無證件疑似重複回 `409 PATIENT_POTENTIAL_DUPLICATE`（附候選清單、不寫 DB）。
@@ -200,7 +203,7 @@
    └─ 🟢 新增｜[UseCase] 提交交易並組裝回傳 201 PatientDetailResponseDto（附防窺摘要與最新欄位規則）[02_01/D-03][02_01/D-06][01_01/D-06]
 ```
 
-### 08｜PATCH /api/v1/patients/{patientId} — 編輯既有病人行政基本資料（🟢 新增｜📝 `02_01` 設計基準版）
+### 08｜PATCH /api/v1/patients/{patientId} — 編輯既有病人行政基本資料（🟢 新增｜✅ `02_01` 實作核實版）
 - **操作位置**：`/patients/:patientId` 病人詳情頁編輯行政基本資料並儲存（**全系統嚴格無 `DELETE /patients/{patientId}` 端點**）
 - **真實入口**：`PATCH /api/v1/patients/{patientId}`（`modules/patient/controllers/patient_controller.py` → `update_patient_use_case.py` → `ClinicQueryService` / `PatientCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`UpdatePatientRequestDto`（嚴禁包含 `chartNo`）→ `200 PatientDetailResponseDto`；跨診所或查無回 `404`；改證件撞他人回 `409 PATIENT_DUPLICATE_DOCUMENT`。
@@ -221,7 +224,7 @@
    └─ 🟢 新增｜[UseCase] 提交交易並回傳 200 最新 PatientDetailResponseDto（camelCase）[02_01/D-03][01_01/D-06]
 ```
 
-### 09｜GET /api/v1/patients/{patientId}/clinical-background — 取得初診健康背景與多筆他院用藥（🟢 新增｜📝 `02_01` 設計基準版）
+### 09｜GET /api/v1/patients/{patientId}/clinical-background — 取得初診健康背景與多筆他院用藥（🟢 新增｜✅ `02_01` 實作核實版）
 - **操作位置**：`/patients/:patientId` 初診健康背景面板（亦供 `02_03` 掛號／`02_04` 候診側欄共用 `ClinicalBackgroundPanel` 呼叫）
 - **真實入口**：`GET /api/v1/patients/{patientId}/clinical-background`（`modules/patient/controllers/patient_controller.py` → `get_patient_clinical_background_query_use_case.py` → `PatientQueryService` / `ClinicQueryService`）
 - **輸入／回傳摘要**：路徑 `patientId` → `200 PatientClinicalBackgroundResponseDto`（4 文本欄＋`externalMedications` 多筆他院用藥＋健康背景 5 欄規則）；跨診所或查無回 `404`。
@@ -238,7 +241,7 @@
    └─ 🟢 新增｜[UseCase] 回傳 200 PatientClinicalBackgroundResponseDto（camelCase）[02_01/D-02][01_01/D-06]
 ```
 
-### 10｜PUT /api/v1/patients/{patientId}/clinical-background — 更新初診健康背景與維護多筆他院用藥（🟢 新增｜📝 `02_01` 設計基準版）
+### 10｜PUT /api/v1/patients/{patientId}/clinical-background — 更新初診健康背景與維護多筆他院用藥（🟢 新增｜✅ `02_01` 實作核實版）
 - **操作位置**：醫／護（或負責人授權人員）於 `ClinicalBackgroundPanel` 儲存初診健康背景與他院用藥
 - **真實入口**：`PUT /api/v1/patients/{patientId}/clinical-background`（`modules/patient/controllers/patient_controller.py` → `update_patient_clinical_background_use_case.py` → `ClinicQueryService` / `PatientClinicalBackgroundCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`UpdatePatientClinicalBackgroundRequestDto`（4 文本欄＋`externalMedications` 清單）→ `200 PatientClinicalBackgroundResponseDto`。
@@ -258,7 +261,7 @@
    └─ 🟢 新增｜[UseCase] 提交交易並回傳 200 最新 PatientClinicalBackgroundResponseDto（camelCase）[02_01/D-02][01_01/D-06]
 ```
 
-### 11｜GET /api/v1/patients/{patientId}/allergies — 點擊防窺 `⚠️` 展開過敏史、重大註記與留痕（🟢 新增｜📝 `02_01` 設計基準版）
+### 11｜GET /api/v1/patients/{patientId}/allergies — 點擊防窺 `⚠️` 展開過敏史、重大註記與留痕（🟢 新增｜✅ `02_01` 實作核實版）
 - **操作位置**：點擊病人列表／抬頭列（以及 `02_03`/`02_04` 掛號與候診清單）的 `⚠️` 驚嘆號展開 `AllergyDrawer`
 - **真實入口**：`GET /api/v1/patients/{patientId}/allergies`（`modules/patient/controllers/patient_controller.py` → `get_patient_allergies_query_use_case.py` → `PatientQueryService`）
 - **輸入／回傳摘要**：路徑 `patientId` → `200 PatientAllergyDetailResponseDto`（三態、`majorClinicalNotes`、`activeItems`、`removedItems`、`logs` 留痕時間軸、`canEdit`）；跨診所或查無回 `404`。
@@ -274,7 +277,7 @@
    └─ 🟢 新增｜[UseCase] 依目前登入者是否具 ALLERGY_EDIT 標記 canEdit，回傳 200 PatientAllergyDetailResponseDto（camelCase）[02_01/D-07][02_01/D-06][01_01/D-06]
 ```
 
-### 12｜PUT /api/v1/patients/{patientId}/allergies — 直接維護過敏史三態、軟解除過敏項與重大註記（🟢 新增｜📝 `02_01` 設計基準版）
+### 12｜PUT /api/v1/patients/{patientId}/allergies — 直接維護過敏史三態、軟解除過敏項與重大註記（🟢 新增｜✅ `02_01` 實作核實版）
 - **操作位置**：醫／護／藥於 `AllergyDrawer` 直接維護過敏史三態、新增／編輯／解除過敏項與重大臨床註記並儲存
 - **真實入口**：`PUT /api/v1/patients/{patientId}/allergies`（`modules/patient/controllers/patient_controller.py` → `update_patient_allergies_use_case.py` → `PatientAllergyCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`UpdatePatientAllergiesRequestDto`（`allergyStatus`、`majorClinicalNotes`、`items`、`removals`）→ `200 PatientAllergyDetailResponseDto`。
@@ -296,16 +299,62 @@
 
 ---
 
+## 3.1 共用元件獨立邏輯樹（供主樹紫色單行引用與 HTML 右側新開 `🟣` 分頁對照）
+
+### [共用: TraceIdMiddleware] 全鏈路請求追蹤（`apps/api/src/medhub_api/common/middleware/trace_id.py`）
+```text
+├─ ⚪ 沿用｜[Middleware] 取值驗證：解析 X-Request-Id（限 1~64 碼安全字元，不符則生成 req_<16hex>）[01_01/D-03]
+├─ ⚪ 沿用｜[Middleware] 寫入 contextvar 與 scope['state'] 並於回應啟動前注入 X-Trace-Id [01_01/D-03][01_01/D-06]
+```
+
+### [共用: CsrfHeaderMiddleware] 自訂 CSRF Header 驗證（`apps/api/src/medhub_api/common/middleware/csrf_header.py`）
+```text
+└─ ⚪ 沿用｜[Middleware] 驗證：非安全 HTTP 方法（POST/PUT/PATCH/DELETE）必帶 X-Requested-With: MedHub，缺漏回 403 CSRF_HEADER_MISSING [01_02/D-04]
+```
+
+### [共用: require_permissions] Session 認證與語意化權限守門（`apps/api/src/medhub_api/modules/auth/guards/auth_guards.py`）
+```text
+├─ ⚪ 沿用｜[Guard] 取值驗證：驗證 HttpOnly medhub_session Cookie 與 Redis Session（失效回 401）[01_02/D-04][01_02/D-06]
+├─ ⚪ 沿用｜[Guard] 驗證：核對帳號啟用狀態、Scope 與 Hybrid RBAC（角色聯集＋個人 GRANT/DENY，0 秒生效）[01_03/D-07]
+│  └─ 🟢 新增｜[Permissions] 權限目錄擴充至 25 項：新增 ALLERGY_READ（預設醫／護／藥）並將 CLINICAL_BACKGROUND_EDIT／ALLERGY_EDIT 升級為 implemented_in="1.2"（`common/security/permissions.py`）[02_01/D-07]
+└─ ⚪ 沿用｜[Guard] 驗證：無任一需求權限（或 PLATFORM 存取 CLINIC 資源）一律拋 403 FORBIDDEN [01_02/D-06]
+```
+
+### [共用: ClinicQueryService.get_field_settings] 診所／員工／病人預置欄位規則查詢（`apps/api/src/medhub_api/modules/clinic/services/queries/clinic_query_service.py`）
+```text
+├─ 🟡 修改｜[Service] 取值：查詢本診所 clinic_field_settings（涵蓋 CLINIC 4 欄、STAFF 6 欄與新增 PATIENT 10 欄）[01_03/D-01][02_01/D-08]
+├─ 🟡 修改｜[Service] 缺漏自動補齊預設值（PATIENT 端 phone/address 預設必填，其餘 8 欄預設顯示選填）[02_01/D-08]
+└─ 🟡 修改｜[Service] 組裝回傳 ClinicFieldSettingsResponseDto（新增 lockedPatientFields=["name","gender","birthDate"] 與 patientFields）[02_01/D-08]
+```
+
+### [共用: LockClinicUseCase] 診所列排他行鎖（`apps/api/src/medhub_api/modules/clinic/use_cases/commands/lock_clinic_use_case.py`）
+```text
+└─ ⚪ 沿用｜[UseCase] 於現行交易內執行 SELECT clinics FOR UPDATE 鎖定單一診所列，確保高權限政策併發更新序列化 [01_03/D-03][01_03/D-06]
+```
+
+### [共用: StaffQueryService.count_active_badged_owners] 有效已綁卡負責人計數（`apps/api/src/medhub_api/modules/staff/services/queries/staff_query_service.py`）
+```text
+└─ ⚪ 沿用｜[Service] 取值：跨 Boundary 唯讀統計本診所有效且已綁員工卡之 CLINIC_OWNER 人數供 E4 防鎖死判斷 [01_03/D-03][01_03/D-06]
+```
+
+### [共用: WriteAuditLogUseCase] 不可竄改安全稽核寫入（`apps/api/src/medhub_api/modules/audit/use_cases/commands/write_audit_log_use_case.py`）
+```text
+├─ 🟢 新增｜[Enum] AuditEventType 新增 PATIENT_CREATED / PATIENT_UPDATED / PATIENT_CLINICAL_BACKGROUND_UPDATED / PATIENT_ALLERGY_UPDATED（`modules/audit/enums/audit_event_type.py`）[02_01/D-01][02_01/D-06]
+└─ ⚪ 沿用｜[UseCase] 於呼叫端同一 UnitOfWork 交易內寫入不可竄改 audit_logs（臨床背景與過敏事件僅收隱私安全摘要，絕不存藥物或懷孕明文）[01_02/D-16][02_01/D-06]
+```
+
+---
+
 ## 4. Schema 變更樹
 
-### Migration `0004_patient_clinical_and_clinic_policies`（`02_01`，📝 設計基準版）
+### Migration `0004_patient_clinical_policies`（檔名 `apps/api/alembic/versions/0004_patient_clinical_and_clinic_policies.py`，`02_01`，✅ 實作核實版）
 
 ```text
-Migration 0004_patient_clinical_and_clinic_policies（down_revision = 0003_clinic_settings_staff_rbac）
+Migration 0004_patient_clinical_policies（down_revision = 0003_clinic_settings_staff_rbac）
 ├─ 🟡 修改｜表 `clinics`：新增 outpatient_workflow_mode（VARCHAR(32) DEFAULT 'STRICT_SEPARATED' + CHECK）與 allow_doctor_edit_vital_signs（BOOLEAN DEFAULT false）[02_01/D-09]
 ├─ 🟡 修改｜表 `clinic_field_settings`：scope CHECK 擴充納入 PATIENT，並為既有診所冪等補齊 10 列 PATIENT 預設規則（phone/address 預設必填、其餘 8 欄預設選填）[02_01/D-08]
-├─ 🟢 新增｜獨立 Boundary `modules/patient/` 四層結構與 `platform` 零臨床 `import-linter` 硬契約 [02_01/D-01]
-├─ 🟢 新增｜表 `clinic_chart_sequences`（clinic_id PK, next_number BIGINT >= 1, updated_at；原子遞增 P000001… 滿百萬自動延伸）[02_01/D-01][02_01/D-03]
+├─ 🟢 新增｜獨立 Boundary `modules/patient/` 四層結構與 `platform` 零臨床 `import-linter` 硬契約（29/29 契約全數 KEPT）[02_01/D-01]
+├─ 🟢 新增｜表 `clinic_chart_sequences`（clinic_id PK, next_number BIGINT >= 1, updated_at；單句原子 UPSERT RETURNING 遞增 P000001… 滿百萬自動延伸）[02_01/D-01][02_01/D-03]
 ├─ 🟢 新增｜表 `patients`（病人終身主檔，嚴禁硬刪，含 updated_at 游標與 external_source 預留）[02_01/D-01][02_01/D-03]
 │  ├─ 🟢 新增｜約束 `uq_patients_clinic_chart_no(clinic_id, chart_no)`（第一層終身唯一病歷號）[02_01/D-03]
 │  ├─ 🟢 新增｜Partial Unique Index `uq_patients_clinic_document(clinic_id, id_type, id_number) WHERE id_type <> 'NONE' AND id_number IS NOT NULL`（第二層證件硬阻擋 E1）[02_01/D-05]
@@ -321,4 +370,17 @@ Migration 0004_patient_clinical_and_clinic_policies（down_revision = 0003_clini
 
 ## 5. 閉環驗證摘要
 
-- *（尚待 `02_01` 進 `pending` 並完成 `coding-loop` 雙層閉環後填入。）*
+- **`02_01`**：
+  - **內圈工程閉環**：`5/8` 次通過（修正 `ruff` 排序、`pyright strict` 3 處標註、既有整合測試權限數 24→25 與端點修正、前端 3 處 `Button` `variant` 型別）。
+    - `make check-contracts`：OpenAPI JSON 與自動生成 TS 型別 0 漂移。
+    - `make api-check`：`ruff check` 0 誤、`ruff format --check`（262 檔通過）、`pyright`（strict，0 errors / 0 warnings）、`lint-imports`（**29 kept / 0 broken**，含 `patient` 四層契約與 `platform` 禁依賴 `patient`）、`pytest`（**36/36 passed**）。
+    - `make web-check`：`eslint` 0 誤、`prettier --check` 全數通過、`tsc --noEmit` 0 誤、`vitest run`（**10 檔 17/17 passed**）、`vite build` 成功。
+  - **真實資料庫整合驗證**：於 `deploy/docker-compose.test.yml`（真實 PostgreSQL 16 ＋ Redis 7）執行 `MEDHUB_TEST_DATABASE_URL=... uv run pytest tests/integration/test_patient_and_clinic_settings_e2e.py` → **3/3 passed**（驗證 Migration `0004`、Partial Unique Index、CHECK 約束與原子配號併發建檔）。
+  - **外圈真實瀏覽器全量自測**：`3/5` 輪全數通過（第 1 輪攔截並修正 `AllergyDrawer` 儲存後 `useEffect` 誤重置成功提示與 `playwright.config.ts` `outputDir`；第 2 輪 18/18 條 TC 全過並修正 `PlatformLoginPage` 選擇器；第 3 輪重建乾淨容器後全量 **19/19 passed**，無任何截圖殘留並已執行 `docker compose -f deploy/docker-compose.test.yml down -v` 清理）。
+    - `測試案例.md`：`02_01` 歸屬之 **18/18 條 TC（`TC-001`～`TC-016`、`TC-024`、`TC-025`）100% `✅ 通過`**；`⚠️ 特殊備註略過` 0 條；其餘 46 條（`02_02`～`02_04`）標記 `⏭️ 待後續包`。
+  - **新增／更新測試清單**：
+    - 後端單元：`apps/api/tests/unit/test_patient_validation.py`（新增）、`test_clinic_field_rules.py`、`test_permissions_and_csrf.py`、`test_seed_dev_guardrails.py`
+    - 後端整合：`apps/api/tests/integration/test_patient_and_clinic_settings_e2e.py`（新增）、`auth_test_harness.py`、`test_clinic_and_staff_e2e.py`
+    - 前端單元：`apps/web/src/features/patients/pages/PatientsPage.test.tsx`（新增）、`apps/web/src/features/clinic/pages/ClinicSettingsPage.test.tsx`、`apps/web/src/features/staff/pages/StaffManagementPage.test.tsx`、`apps/web/src/locales/locales.test.ts`
+    - 真實瀏覽器 E2E：`playwright.config.ts`（新增）、`tests/e2e/prd02/02_01_patient_and_settings.spec.ts`（新增，19 項測試完整覆蓋 18 條 `02_01` TC 與前置能力）
+

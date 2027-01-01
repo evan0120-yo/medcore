@@ -23,16 +23,18 @@
   },
   "fieldSettings": {
     "title": "后台表单字段显示／必填规则",
-    "description": "核心法定 7 栏永远锁定显示且必填；10 项预置扩展字段可依诊所实务开关显示或必填。",
+    "description": "核心法定 10 栏永远锁定显示且必填；20 项预置扩展字段（含诊所、员工与患者）可依诊所实务开关显示或必填。",
     "lockedSectionTitle": "系统核心锁定字段（永远显示且必填）",
     "lockedClinicLabel": "诊所核心 4 栏",
     "lockedStaffLabel": "员工核心 3 栏",
+    "lockedPatientLabel": "患者法定核心 3 栏",
     "clinicSectionTitle": "诊所预置扩展字段（4 栏）",
     "staffSectionTitle": "员工预置扩展字段（6 栏）",
+    "patientSectionTitle": "患者基本资料与初诊健康背景（10 栏）",
     "colField": "字段名称",
     "colVisible": "表单显示",
     "colRequired": "必填规则",
-    "hiddenAutoClearHint": "关闭「表单显示」时会自动清除必填设置，避免界面看不到字段却卡保存；将字段改为必填仅影响新建与下次编辑保存。",
+    "hiddenAutoClearHint": "关闭「表单显示」时会自动联动取消必填设置，避免界面看不到字段却卡保存；将字段改为必填仅影响新建与下次编辑保存。",
     "alwaysOptionalBadge": "永远选填（管制药品开立时再提醒防呆）",
     "byRoleLabel": "按角色勾选必填：",
     "saveSuccess": "表单字段规则已更新并记录高敏感安全审计。",
@@ -45,6 +47,11 @@
       "email": "员工邮箱",
       "roles": "员工角色"
     },
+    "lockedPatientFieldNames": {
+      "name": "患者姓名",
+      "gender": "患者性别",
+      "birthDate": "出生年月日"
+    },
     "managedFieldNames": {
       "responsible_doctor_name": "负责医师姓名",
       "institution_code": "医事机构代码",
@@ -56,18 +63,37 @@
       "employee_code": "员工编号",
       "phone": "联系电话",
       "notes": "备注"
+    },
+    "patientManagedFieldNames": {
+      "phone": "联系电话",
+      "address": "住址",
+      "identity_document": "证件类型与号码",
+      "emergency_contact": "紧急联系人",
+      "notes": "患者备注",
+      "past_medical_history": "过去慢性病史",
+      "surgical_history": "手术史",
+      "current_medications": "目前他院用药",
+      "family_social_history": "家族史／生活史",
+      "special_notes": "特殊注记（TOCC）"
     }
   },
   "policies": {
     "title": "高权限政策开关区（仅诊所负责人可见与变更）",
-    "description": "调整全诊所登录方式与安全防线。系统具备 E3／E4／E5 防全院锁死保护与并发事务序列化。",
+    "description": "调整全诊所登录安全、门诊报到流程与临床 Vital Signs 覆盖政策。所有变更均写入仅负责人可见的高敏感审计记录。",
     "metricsActiveOwners": "启用中诊所负责人",
     "metricsBadgedOwners": "已绑员工卡的有效负责人",
     "allowPasswordLogin": "允许账号密码登录",
     "allowPasswordLoginDesc": "关闭后一般员工无法使用账密登录（仅处于平台 24h 紧急救援窗的负责人可救援进场）。",
     "allowBadgeLogin": "允许员工卡纯刷卡登录",
     "allowBadgeLoginDesc": "开启后员工可使用 USB 刷卡机在诊所登录页快速刷卡进场。",
+    "outpatientSectionTitle": "门诊流程与临床协作政策（Phase 1.2）",
+    "outpatientWorkflowMode": "门诊状态机模式",
+    "outpatientWorkflowModeDesc": "默认为报到与看诊严格分离；一人诊所或极简流程可切换为允许忽略报到直接看诊，避免单人开诊锁死。",
+    "workflowStrictSeparated": "报到与看诊严格分离（默认：已预约 → 已报到／候诊中 → 看诊中）",
+    "workflowAllowSkipCheckin": "允许忽略报到直接看诊（预约患者可直接进看诊中）",
+    "allowDoctorEditVitalSigns": "允许医师不点「+」直接修改既有 Vital Signs 数值",
+    "allowDoctorEditVitalSignsDesc": "默认关闭（所有角色均以 + 号累加复测记录不覆盖原始值）；开启后仅允许医师直接修正既有数值并自动留痕最后修改者与时间。",
     "e4Warning": "目前尚未有任何启用中的诊所负责人绑定员工卡，因此无法关闭「账号密码登录」（E4 防锁死）。",
-    "saveSuccess": "高权限登录政策已更新并写入高敏感审计记录。"
+    "saveSuccess": "高权限政策已更新并写入高敏感审计记录。"
   }
 }

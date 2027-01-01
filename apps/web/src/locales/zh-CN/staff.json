@@ -71,7 +71,7 @@
     "statusDefaultOff": "角色默认关闭",
     "statusGranted": "个人额外开启 (GRANT)",
     "statusDenied": "个人明确关闭 (DENY)",
-    "stageActive": "1.1 已启用",
+    "stageActive": "{{stage}} 已启用",
     "stagePlanned": "{{stage}} 预配置",
     "badgeOwnerRestricted": "🔒 最高敏感",
     "badgeStatutory": "⚖️ 法定医事职责",
@@ -82,7 +82,7 @@
     "groups": {
       "CLINIC_ADMIN": "诊所行政与安全（1.1）",
       "REGISTRATION": "挂号与候诊（1.2）",
-      "ENCOUNTER": "初评与门诊看诊（1.3）",
+      "ENCOUNTER": "初评与门诊看诊（1.2 / 1.3）",
       "ORDER": "医嘱与护理执行（1.4）",
       "PHARMACY": "处方与药局发药（1.5）"
     },
@@ -100,7 +100,8 @@
       "QUEUE_MANAGE": "操作候诊叫号与诊间排序",
       "CLINIC_SCHEDULE_MANAGE": "管理医师看诊排班与诊次",
       "CLINICAL_BACKGROUND_EDIT": "编辑护理初评、生命体征与临床背景",
-      "ALLERGY_EDIT": "维护患者过敏史与用药警示",
+      "ALLERGY_READ": "展开查看防窥过敏史与重大临床注记（只读）",
+      "ALLERGY_EDIT": "维护患者过敏史、软解除与重大临床注记",
       "ENCOUNTER_READ": "查阅门诊看诊记录与病历",
       "ENCOUNTER_WRITE": "撰写与签署门诊病历（法定医师职责）",
       "ORDER_CREATE": "开立与取消临床医嘱（法定医师职责）",

@@ -8,6 +8,8 @@ import { ForceChangePasswordPage } from "@/features/auth/pages/ForceChangePasswo
 import { LoginPage } from "@/features/auth/pages/LoginPage";
 import { ProfileSettingsPage } from "@/features/auth/pages/ProfileSettingsPage";
 import { ClinicSettingsPage } from "@/features/clinic/pages/ClinicSettingsPage";
+import { PatientDetailPage } from "@/features/patients/pages/PatientDetailPage";
+import { PatientsPage } from "@/features/patients/pages/PatientsPage";
 import { PlatformConsolePage } from "@/features/platform/pages/PlatformConsolePage";
 import { PlatformLoginPage } from "@/features/platform/pages/PlatformLoginPage";
 import { StaffManagementPage } from "@/features/staff/pages/StaffManagementPage";
@@ -59,6 +61,19 @@ export const appRouter = createBrowserRouter([
           {
             path: "settings/profile",
             element: <ProfileSettingsPage />,
+          },
+        ],
+      },
+      {
+        element: <RequireAuth requiredScope="CLINIC" requiredAnyPermissions={["PATIENT_READ"]} />,
+        children: [
+          {
+            path: "patients",
+            element: <PatientsPage />,
+          },
+          {
+            path: "patients/:patientId",
+            element: <PatientDetailPage />,
           },
         ],
       },

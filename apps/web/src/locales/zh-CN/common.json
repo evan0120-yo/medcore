@@ -5,6 +5,7 @@
   },
   "nav": {
     "dashboard": "诊所工作台",
+    "patients": "患者主档",
     "clinicSettings": "诊所设置",
     "staffManagement": "员工管理",
     "profile": "个人设置",
@@ -104,6 +105,7 @@
       "requiredFieldMissing": "尚有诊所设为必填的字段未填写，请补齐后再保存。",
       "invalidInstitutionCode": "医事机构代码必须为 10 位英数字（大写英文与数字）。",
       "fieldSettingRuleViolation": "字段显示／必填规则设置不符合系统限制，请重新检查。",
+      "hiddenFieldCannotBeRequired": "隐藏字段不可同时设为必填或指定必填角色，请先开启显示或取消必填。",
       "controlledDrugAlwaysOptional": "管制药品使用执照号码永远为选填字段，不可设为必填。",
       "atLeastOneLoginMethodRequired": "账号密码与员工卡登录不可同时关闭，至少需保留一种登录方式（E3）。",
       "ownerBadgeRequiredBeforeDisablePassword": "关闭账号密码登录前，必须至少有 1 位启用中的诊所负责人已绑定员工卡（E4）。"
@@ -124,6 +126,17 @@
       "badgeAlreadyBound": "此员工卡目前已绑定给本诊所其他员工，请先挂失解绑原持卡人（E8）。",
       "badgeAlreadyBoundToSameUser": "此员工卡已绑定在此员工身上，无需重复绑定。",
       "badgeNotBound": "此员工目前尚未绑定任何员工卡。"
+    },
+    "patient": {
+      "invalidDocument": "证件号码格式不正确，请确认后重新输入。",
+      "invalidNationalId": "身份证号格式或校验码不正确（须为 10 位英数字）。",
+      "invalidResidentCert": "居留证号码格式不正确（支持新旧制 10 位统一证号）。",
+      "invalidPhone": "联系电话格式不正确（支持本地电话与国际电话号码）。",
+      "invalidBirthDate": "出生年月日不可晚于今日。",
+      "duplicateDocument": "此证件类型与号码已对应本诊所既有患者病历号，不可重复建档（E1）。",
+      "potentialDuplicate": "系统检测到本诊所已有相同姓名与生日或电话的既有患者，请确认是否为同一人（E2）。",
+      "allergyItemsRequired": "选择「有过敏史」时，请至少保留 1 条有效过敏原项目。",
+      "allergyStatusConflict": "选择「无已知过敏」或「尚未评估」时，不可同时提交有效过敏原项目。"
     },
     "platform": {
       "targetNotActiveOwner": "目标账号必须为本诊所启用中的诊所负责人。"

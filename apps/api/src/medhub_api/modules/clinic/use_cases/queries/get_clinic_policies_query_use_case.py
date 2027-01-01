@@ -45,10 +45,12 @@ class GetClinicPoliciesQueryUseCase:
                 session=session,
             )
 
-        # 3. 組裝並回傳高權限政策回應 DTO
+        # 3. 組裝並回傳高權限政策回應 DTO（含 2 項門診／臨床政策開關）
         return ClinicPoliciesResponseDto(
             allow_password_login=policy.allow_password_login,
             allow_badge_login=policy.allow_badge_login,
+            outpatient_workflow_mode=policy.outpatient_workflow_mode,
+            allow_doctor_edit_vital_signs=policy.allow_doctor_edit_vital_signs,
             active_owner_count=active_owner_count,
             active_badged_owner_count=active_badged_owner_count,
             updated_at=policy.updated_at,

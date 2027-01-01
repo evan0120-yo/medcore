@@ -45,6 +45,10 @@
     "STAFF_PASSWORD_RESET": "重置员工临时密码",
     "STAFF_BADGE_BOUND": "绑定员工卡",
     "STAFF_BADGE_REPLACED": "换绑员工卡",
-    "STAFF_BADGE_UNBOUND": "挂失／解除员工卡绑定"
+    "STAFF_BADGE_UNBOUND": "挂失／解除员工卡绑定",
+    "PATIENT_CREATED": "创建患者主档",
+    "PATIENT_UPDATED": "更新患者行政基本资料",
+    "PATIENT_CLINICAL_BACKGROUND_UPDATED": "更新初诊健康背景与他院用药",
+    "PATIENT_ALLERGY_UPDATED": "维护患者过敏史与重大临床注记"
   }
 }
