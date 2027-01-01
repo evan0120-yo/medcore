@@ -1,6 +1,6 @@
 ---
 name: prd-workflow
-description: 當使用者要求討論大 Phase 運作全貌或小 Phase PRD、撰寫或修改 PRD、查詢目前有幾個 PRD 與狀態、或將 PRD 定案搬移至已完成區時使用。負責於 staging 分支管理 docs/prd/<大Phase目錄>/{<大Phase>.md, 待轉入備忘.md, draft/, done/}，定案時自動建立對應的 dev/ 開發文件子目錄結構並推送 staging。絕對不要順便撰寫開發文件或寫程式碼。
+description: 當使用者要求討論大 Phase 運作全貌或小 Phase PRD、撰寫或修改 PRD、查詢目前有幾個 PRD 與狀態、或將 PRD 定案搬移至待補測試案例區（qa-draft）時使用。負責於 staging 分支管理 docs/prd/<大Phase目錄>/{<大Phase>.md, 待轉入備忘.md, draft/, qa-draft/, done/}，PRD 定案時移入 qa-draft/ 並推送 staging（後續由 qa-test-workflow 補齊測試案例.md 後才移入 done/ 並建立 dev/）。絕對不要順便撰寫開發文件或寫程式碼。
 ---
 
 # PRD 討論與管理守則（prd-workflow）
@@ -31,7 +31,7 @@ description: 當使用者要求討論大 Phase 運作全貌或小 Phase PRD、�
 - 討論過程中，**凡是已經確認的共識，應盡快同步寫入對應文件**（大 Phase `.md`、`待轉入備忘.md` 或小 Phase `draft/` 草稿），避免長對話觸發上下文壓縮導致前面討論的心血白費。
 - 同步落檔**僅限已確認內容**，嚴禁藉此偷跑或擅自進入下一個階段。
 
-## 目錄與命名規則
+## 目錄與命名規則（三段 PRD 泳道）
 
 ```text
 docs/prd/
@@ -41,9 +41,14 @@ docs/prd/
    ├─ draft/                                ← 討論中、尚未定案的小 Phase PRD
    │  └─ <兩位數編號>_<繁中名稱>/
    │     └─ <兩位數編號>_<繁中名稱>.md
-   └─ done/                                 ← 已定案的小 Phase PRD（底下 1 對多掛載專屬 dev/）
+   ├─ qa-draft/                             ← PRD 本體已定案，待由 qa-test-workflow 補齊 測試案例.md
+   │  └─ <兩位數編號>_<繁中名稱>/
+   │     ├─ <兩位數編號>_<繁中名稱>.md
+   │     └─ 測試案例.md
+   └─ done/                                 ← PRD ＋ 測試案例.md 雙定案完成（底下 1 對多掛載專屬 dev/）
       └─ <兩位數編號>_<繁中名稱>/
          ├─ <兩位數編號>_<繁中名稱>.md
+         ├─ 測試案例.md
          └─ dev/
             ├─ draft/.gitkeep
             ├─ pending/.gitkeep
@@ -51,17 +56,17 @@ docs/prd/
             └─ failed/.gitkeep
 ```
 
-- 編號採**全專案全域遞增**（兩位數起跳：`01`、`02`...），新增 PRD 前必須同時掃描所有 `docs/prd/phase*/{draft,done}/` 找出最大編號後 `+1`，確保全域任務鍵（`<PRD編號>_<開發編號>`）永不撞號。
+- 編號採**全專案全域遞增**（兩位數起跳：`01`、`02`...），新增 PRD 前必須同時掃描所有 `docs/prd/phase*/{draft,qa-draft,done}/` 找出最大編號後 `+1`，確保全域任務鍵（`<PRD編號>_<開發編號>`）永不撞號。
 - 檔名與資料夾名稱以編號開頭加上繁體中文（例：`01_診所底座與帳號權限`）。
 
 ## 執行步驟
 
 ### A. 查詢目前 PRD 狀態
 1. 若已設定 Git remote，切至 `staging` 並執行 `git pull origin staging` 取得最新狀態。
-2. 掃描所有 `docs/prd/phase*/`（含大 Phase 總覽檔與底下 `draft/`、`done/`，忽略 `.gitkeep`），清楚列出：
+2. 掃描所有 `docs/prd/phase*/`（含大 Phase 總覽檔與底下 `draft/`、`qa-draft/`、`done/`，忽略 `.gitkeep`），清楚列出：
    - 大 Phase 總覽與備忘檔狀態
-   - 各小 Phase PRD 編號、名稱、所在狀態（`draft` 討論中 / `done` 已定案）
-   - 若已定案，順帶簡報其 `dev/` 底下各狀態數量。
+   - 各小 Phase PRD 編號、名稱、所在狀態（`draft` PRD 討論中 / `qa-draft` 待補測試案例 / `done` 雙定案可開發）
+   - 若位於 `done/`，順帶簡報是否已備齊 `測試案例.md` 及其 `dev/` 底下各狀態數量。
 
 ### B. 討論與撰寫大 Phase 總覽或小 Phase PRD 草稿
 1. 確認位於 `staging` 並同步最新狀態，參考 [PROJECT_PLAN.md](../../../PROJECT_PLAN.md) 的產品定位與背景；若為小 Phase 討論，先閱讀所屬 `<大Phase目錄>/` 下的大 Phase 總覽 `.md` 與 `待轉入備忘.md`。
@@ -72,15 +77,11 @@ docs/prd/
 5. 小 Phase 草稿建議涵蓋：背景與目標（Why）、角色與權責（Who）、業務流程圖（ASCII）、核心規則、例外情境、驗收標準與範圍邊界。
 6. 討論段落收尾時，主動詢問是否先 commit 並 push 草稿到 `staging`（或依使用者指示推送）。
 
-### C. 小 Phase PRD 定案（移入 `done/`）
-僅在使用者明確表示「好了」、「定案」、「放進已討論好」時執行：
+### C. 小 Phase PRD 本體定案（移入 `qa-draft/` 等待撰寫測試案例）
+僅在使用者明確表示「PRD 好了」、「定案」、「放進 qa-draft」時執行：
 1. 確認位於 `staging` 並執行 `git pull origin staging`。
-2. 移動資料夾：
-   `git mv docs/prd/<大Phase目錄>/draft/<編號>_<繁中名> docs/prd/<大Phase目錄>/done/<編號>_<繁中名>`
-3. 在 `docs/prd/<大Phase目錄>/done/<編號>_<繁中名>/dev/` 下建立四個狀態資料夾與 `.gitkeep`：
-   - `dev/draft/.gitkeep`
-   - `dev/pending/.gitkeep`
-   - `dev/done/.gitkeep`
-   - `dev/failed/.gitkeep`
-4. 執行 `git add -A`、`git commit -m "docs(prd): 定案 <編號>_<繁中名>"`、`git push origin staging`。
-5. 回報定案路徑並結束，**絕對不要順便進入開發文件或寫程式碼**。
+2. 確保目標大 Phase 目錄下已有 `qa-draft/.gitkeep`，執行搬移：
+   `git mv docs/prd/<大Phase目錄>/draft/<編號>_<繁中名> docs/prd/<大Phase目錄>/qa-draft/<編號>_<繁中名>`
+3. **此時不建立 `dev/` 目錄**（待 `qa-test-workflow` 完成 `測試案例.md` 並雙定案移入 `done/` 時再統一建立 `dev/{draft,pending,done,failed}/.gitkeep`）。
+4. 執行 `git add -A`、`git commit -m "docs(prd): 定案 <編號>_<繁中名> 進入 qa-draft"`、`git push origin staging`。
+5. 回報搬移路徑並溫馨提醒下一步可由使用者決定何時透過 `qa-test-workflow` 撰寫 `測試案例.md`，**絕對不要順便進入測試案例撰寫、開發文件或寫程式碼**。
