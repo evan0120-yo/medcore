@@ -1,8 +1,8 @@
 # 02：掛號與候診 — Code Review
 
 - **所屬 PRD**：[02_掛號與候診](./02_掛號與候診.md)
-- **核實狀態**：`✅ 實作核實版（02_01 已對照固定版本程式碼與真實瀏覽器 18 條 TC 驗證；02_02～02_04 尚待後續包累加）`
-- **已收錄開發任務包**：`02_01`（✅ 實作核實版，已合併並歸檔於 `staging` `dev/done/`）
+- **核實狀態**：`✅ 02_01 實作核實版｜📝 02_02 設計基準版（B2 4/4 批 18/18 支 API 全數審查完成，待 coding-loop 實作核實）`
+- **已收錄開發任務包**：`02_01`（✅ 實作核實版，已合併並歸檔於 `staging` `dev/done/`）、`02_02`（📝 設計基準版完備，待進 pending 與實作核實）
 - **最新更新日期**：2027-01-01
 - **同步至 `docs/api-state/專案API現況.md` 狀態**：⏳ 尚未同步（待整份 PRD 02 全四包完成、審查 HTML 驗收 OK 後由 `sync-docs` 手動同步）
 
@@ -17,12 +17,15 @@
   - **決策紀錄.md 是否於實作期異動**：否（0 異動）。
   - **測試案例.md 是否於實作期異動**：僅依 `coding-loop` 規範填入 18 條 `02_01` TC 的 `✅ 通過` 實測事實與其餘 46 條 `02_02～02_04` 的 `⏭️ 待後續包` 狀態，未改動任何測試步驟或預期結果。
   - **仍為 `⏳ 未審核` 之決策條目清單**：無（本範圍 `02_01/D-01` ～ `02_01/D-11` 共 **11/11 條皆為 `✅ 已審核`**）。
+- **`02_02`（📝 設計基準版，4/4 批全數審查完成）**：
+  - **相對設計基準樹有無改動**：尚待 `coding-loop` 實作核實（已收錄完整 18 支 API `13`～`30` 與 Migration `0005` 設計基準樹）。
+  - **仍為 `⏳ 未審核` 之決策條目清單**：無（本範圍 `02_02/D-01` ～ `02_02/D-10` 共 **10/10 條皆為 `✅ 已審核`**）。
 
 ---
 
 ## 1. 總覽與業務分類清單
 
-完成 PRD `02_掛號與候診` 第 1 包（`02_01`）共 **12 支 API**（4 支診所設定擴充 ＋ 8 支病人主檔與臨床背景全新 API）、Migration `0004` 與對應前後端介面及 18 條真實瀏覽器 TC 全量自測。
+累計收錄 PRD `02_掛號與候診` 第 1 包（`02_01`，12 支 API ✅ 實作核實）與第 2 包（`02_02`，18 支 API 📝 設計基準版完備），共 **30 支 API**。
 
 ### 診所設定 → 表單欄位規則與高權限政策開關擴充（`02_01`）
 - `01｜GET /api/v1/clinic/field-settings`｜取得表單欄位顯示／必填規則（擴充 `PATIENT` 10 欄＋鎖定 3 欄＋臨床唯讀權限）｜需求依據：`02_01 開發文件 §API #1`｜燈號：`🟡 修改`
@@ -41,6 +44,32 @@
 - `10｜PUT /api/v1/patients/{patientId}/clinical-background`｜更新初診健康背景與維護多筆他院用藥（軟停用留痕）｜需求依據：`02_01 開發文件 §API #10`｜燈號：`🟢 新增`
 - `11｜GET /api/v1/patients/{patientId}/allergies`｜點擊防窺 `⚠️` 展開過敏史、重大註記與異動留痕（`ALLERGY_READ` 控權）｜需求依據：`02_01 開發文件 §API #11`｜燈號：`🟢 新增`
 - `12｜PUT /api/v1/patients/{patientId}/allergies`｜直接維護過敏史三態、軟解除過敏項與重大註記（臨床專屬留痕＋行政稽核零明文）｜需求依據：`02_01 開發文件 §API #12`｜燈號：`🟢 新增`
+
+### 診間、班別與門診排班 → 診間維護（`02_02`）
+- `13｜GET /api/v1/schedule/rooms`｜查詢本診所診間清單（支援 `includeInactive` 過濾）｜需求依據：`02_02 開發文件 §API #1`｜燈號：`🟢 新增`
+- `14｜POST /api/v1/schedule/rooms`｜新增診間（啟用同名 Partial Unique 檢核＋寫稽核）｜需求依據：`02_02 開發文件 §API #2`｜燈號：`🟢 新增`
+- `15｜PATCH /api/v1/schedule/rooms/{roomId}`｜編輯／軟停用／重新啟用診間（禁硬刪、不覆寫歷史診次快照）｜需求依據：`02_02 開發文件 §API #3`｜燈號：`🟢 新增`
+
+### 診間、班別與門診排班 → 動態班別時段與交錯派單優先序（`02_02`）
+- `16｜GET /api/v1/schedule/shift-templates`｜查詢動態班別（空表首次自動初始化早／午／晚＋半開區間交錯群組運算）｜需求依據：`02_02 開發文件 §API #4`｜燈號：`🟢 新增`
+- `17｜POST /api/v1/schedule/shift-templates`｜新增自訂班別（無上限自訂＋時間合法檢核＋交錯優先序自動遞增／防撞）｜需求依據：`02_02 開發文件 §API #5`｜燈號：`🟢 新增`
+- `18｜PATCH /api/v1/schedule/shift-templates/{shiftTemplateId}`｜編輯／軟停用／重啟班別（嚴格不更動歷史診次快照 E11）｜需求依據：`02_02 開發文件 §API #6`｜燈號：`🟢 新增`
+- `19｜PUT /api/v1/schedule/shift-templates/overlap-priorities`｜批次原子更新交錯班別優先序（一鍵對調零暫存數字操作）｜需求依據：`02_02 開發文件 §API #7`｜燈號：`🟢 新增`
+
+### 診間、班別與門診排班 → 主診人員資格與每週門診範本（`02_02`）
+- `20｜GET /api/v1/schedule/practitioners`｜查詢可開診主診人員清單（`ENCOUNTER_WRITE` 能力驅動、對齊 FHIR `Practitioner`）｜需求依據：`02_02 開發文件 §API #8`｜燈號：`🟢 新增`
+- `21｜GET /api/v1/schedule/weekly-templates`｜查詢每週固定門診表範本（附 `hasInactiveReference` 停用提示）｜需求依據：`02_02 開發文件 §API #9`｜燈號：`🟢 新增`
+- `22｜POST /api/v1/schedule/weekly-templates`｜新增週表規則（停用資源硬阻擋＋同主診跨房軟提示）｜需求依據：`02_02 開發文件 §API #10`｜燈號：`🟢 新增`
+- `23｜PATCH /api/v1/schedule/weekly-templates/{templateId}`｜編輯／暫停／啟用週表規則（支援清除名額上限、不動已開診次）｜需求依據：`02_02 開發文件 §API #11`｜燈號：`🟢 新增`
+- `24｜DELETE /api/v1/schedule/weekly-templates/{templateId}`｜移除週表範本規則（`ON DELETE SET NULL` 不影響已開診次）｜需求依據：`02_02 開發文件 §API #12`｜燈號：`🟢 新增`
+- `25｜POST /api/v1/schedule/weekly-templates/apply`｜一鍵冪等套用週表範本（單次 90 天上限＋排他鎖＋跳過摘要）｜需求依據：`02_02 開發文件 §API #13`｜燈號：`🟢 新增`
+
+### 診間、班別與門診排班 → 門診診次、整診代診與停診骨架（`02_02`）
+- `26｜GET /api/v1/schedule/sessions`｜查詢門診診次清單（單次 90 天上限、直接回傳歷史快照欄位）｜需求依據：`02_02 開發文件 §API #14`｜燈號：`🟢 新增`
+- `27｜POST /api/v1/schedule/sessions`｜開設單一診次（範本或自訂時段＋PG16 同診間硬擋＋同主診跨房不擋軟提示）｜需求依據：`02_02 開發文件 §API #15`｜燈號：`🟢 新增`
+- `28｜PATCH /api/v1/schedule/sessions/{sessionId}`｜編輯 `OPEN` 診次名額上限與備註（非 `OPEN` 回 `409`）｜需求依據：`02_02 開發文件 §API #16`｜燈號：`🟢 新增`
+- `29｜POST /api/v1/schedule/sessions/{sessionId}/substitute`｜整診代診更換當班主診人員（寫稽核、預留 `02_03` `TC-030` 連動）｜需求依據：`02_02 開發文件 §API #17`｜燈號：`🟢 新增`
+- `30｜POST /api/v1/schedule/sessions/{sessionId}/suspend`｜診次停診轉 `SUSPENDED`（釋放同診間排他鎖、寫稽核、預留 `02_03` `TC-031`）｜需求依據：`02_02 開發文件 §API #18`｜燈號：`🟢 新增`
 
 ---
 
@@ -297,6 +326,359 @@
    └─ 🟢 新增｜[UseCase] 提交交易並回傳 200 最新 PatientAllergyDetailResponseDto（camelCase）[02_01/D-06][01_01/D-06]
 ```
 
+### 13｜GET /api/v1/schedule/rooms — 查詢本診所診間清單（🟢 新增｜📝 `02_02` 設計基準版）
+- **操作位置**：管理員開啟 `/schedule` 診間維護頁或開診下拉；櫃檯／醫護藥於掛號與候診頁篩選診間
+- **真實入口**：`GET /api/v1/schedule/rooms`（`modules/schedule/controllers/schedule_controller.py` → `list_rooms_use_case.py` → `ScheduleQueryService`）
+- **輸入／回傳摘要**：Query `includeInactive`（預設 `true`；下拉帶 `false` 僅取啟用中）→ `200 ClinicRoomListResponseDto`。
+- **快取／外部副作用**：唯讀查詢 PostgreSQL，無寫入副作用。
+
+```text
+操作位置：/schedule 診間管理頁、開診下拉，或掛號／候診診間清單
+├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id [共用: TraceIdMiddleware] [01_01/D-03]
+├─ 🟣 複用｜[Guard] 取值驗證：認證與任一權限守門（CLINIC_SCHEDULE_MANAGE / REGISTRATION_MANAGE / QUEUE_MANAGE / PATIENT_READ，平台回 403）[共用: require_permissions] [01_02/D-06][02_02/D-08]
+└─ 🟢 新增｜[Controller] GET /api/v1/schedule/rooms [schedule]（轉交 ListRoomsUseCase）[PRD 02 §4.2]
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN）[01_03/D-16]
+   └─ 🟢 新增｜[UseCase] 取值：呼叫 ScheduleQueryService.list_rooms(clinic_id, include_inactive) 依 sort_order ASC, created_at ASC 查詢本診所診間並回傳 200 [02_02/D-01][02_02/D-02][01_01/D-06]
+```
+
+### 14｜POST /api/v1/schedule/rooms — 新增診間（🟢 新增｜📝 `02_02` 設計基準版）
+- **操作位置**：診所管理員／負責人於 `/schedule`「診間維護」分頁新增診間
+- **真實入口**：`POST /api/v1/schedule/rooms`（`modules/schedule/controllers/schedule_controller.py` → `create_room_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
+- **輸入／回傳摘要**：`CreateRoomRequestDto`（`name`、`roomCode?`、`description?`、`sortOrder?`）→ `201 ClinicRoomDto`（同名回 `409 SCHEDULE_ROOM_NAME_DUPLICATE`）。
+- **快取／外部副作用**：寫入 `clinic_rooms`，同交易寫入 `SCHEDULE_ROOM_CREATED` 安全稽核。
+
+```text
+操作位置：管理員／負責人於 /schedule 診間維護分頁送出新增診間
+├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id [共用: TraceIdMiddleware] [01_01/D-03]
+├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403）[共用: CsrfHeaderMiddleware] [01_02/D-04]
+├─ 🟣 複用｜[Guard] 取值驗證：認證與權限守門（CLINIC_SCHEDULE_MANAGE；非排班角色與平台回 403）[共用: require_permissions] [01_02/D-06][02_02/D-08]
+└─ 🟢 新增｜[Controller] POST /api/v1/schedule/rooms [schedule]（轉交 CreateRoomUseCase）[PRD 02 §4.2]
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN）[01_03/D-16]
+   ├─ 🟢 新增｜[UseCase] 開啟單一 UnitOfWork 交易，呼叫 ScheduleCommandService.create_room [01_01/D-12][02_02/D-01][02_02/D-02]
+   │  ├─ 🟢 新增｜[Service] 驗證：去空白正規化後檢核啟用中診間同名不重複（預檢＋DB Partial Unique Index 兜底回 409 SCHEDULE_ROOM_NAME_DUPLICATE）[02_02/D-02]
+   │  └─ 🟢 新增｜[Service] 寫入 clinic_rooms（預設 is_active=True）並組裝稽核 after_data 與 DTO [02_02/D-02]
+   ├─ 🟣 複用｜[UseCase] 同交易寫入 SCHEDULE_ROOM_CREATED 安全稽核（一般營運事件，負責人與管理員皆可查）[共用: WriteAuditLogUseCase] [01_02/D-16][02_02/D-08]
+   └─ 🟢 新增｜[UseCase] 提交交易並回傳 201 ClinicRoomDto（camelCase）[01_01/D-06]
+```
+
+### 15｜PATCH /api/v1/schedule/rooms/{roomId} — 編輯／軟停用／重新啟用診間（🟢 新增｜📝 `02_02` 設計基準版）
+- **操作位置**：診所管理員／負責人於 `/schedule` 編輯診間名稱／說明／排序或切換啟用狀態（全系統嚴禁 `DELETE /rooms`）
+- **真實入口**：`PATCH /api/v1/schedule/rooms/{roomId}`（`modules/schedule/controllers/schedule_controller.py` → `update_room_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
+- **輸入／回傳摘要**：`UpdateRoomRequestDto`（選填 `name`、`roomCode`、`description`、`sortOrder`、`isActive`）→ `200 ClinicRoomDto`。
+- **快取／外部副作用**：更新 `clinic_rooms`（絕不覆寫歷史 `clinic_sessions.room_name_snapshot`），同交易寫入 `SCHEDULE_ROOM_UPDATED` 安全稽核。
+
+```text
+操作位置：管理員／負責人於 /schedule 診間維護分頁編輯或切換診間啟用狀態
+├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id [共用: TraceIdMiddleware] [01_01/D-03]
+├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403）[共用: CsrfHeaderMiddleware] [01_02/D-04]
+├─ 🟣 複用｜[Guard] 取值驗證：認證與權限守門（CLINIC_SCHEDULE_MANAGE）[共用: require_permissions] [01_02/D-06][02_02/D-08]
+└─ 🟢 新增｜[Controller] PATCH /api/v1/schedule/rooms/{roomId} [schedule]（轉交 UpdateRoomUseCase）[PRD 02 §4.2]
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN）[01_03/D-16]
+   ├─ 🟢 新增｜[UseCase] 開啟單一 UnitOfWork 交易，呼叫 ScheduleCommandService.update_room [01_01/D-12][02_02/D-02]
+   │  ├─ 🟢 新增｜[Service] 取值驗證：鎖定查詢本診所目標診間（不存在回 404），留存稽核 before_data [02_02/D-02][01_01/D-06]
+   │  ├─ 🟢 新增｜[Service] 驗證：若更新後為啟用狀態，檢核名稱未與同診所他房（id != roomId）衝突（409 SCHEDULE_ROOM_NAME_DUPLICATE）[02_02/D-02]
+   │  └─ 🟢 新增｜[Service] 更新 clinic_rooms（絕不修改歷史 clinic_sessions.room_name_snapshot），組裝 after_data 與 DTO [02_02/D-02]
+   ├─ 🟣 複用｜[UseCase] 同交易寫入 SCHEDULE_ROOM_UPDATED 安全稽核（含前後值與啟用切換）[共用: WriteAuditLogUseCase] [01_02/D-16][02_02/D-08]
+   └─ 🟢 新增｜[UseCase] 提交交易並回傳 200 ClinicRoomDto（camelCase）[01_01/D-06]
+```
+
+### 16｜GET /api/v1/schedule/shift-templates — 查詢動態班別與交錯群組（🟢 新增｜📝 `02_02` 設計基準版）
+- **操作位置**：管理員開啟 `/schedule`「動態班別時段」分頁或開診／週表班別下拉；櫃檯／醫護藥於掛號與候診頁參考班別
+- **真實入口**：`GET /api/v1/schedule/shift-templates`（`modules/schedule/controllers/schedule_controller.py` → `list_shift_templates_use_case.py` → `ScheduleQueryService` / `ScheduleCommandService`）
+- **輸入／回傳摘要**：Query `includeInactive`（預設 `true`；前端列表預設僅顯示啟用中並附「顯示已停用」切換開關）→ `200 ShiftTemplateListResponseDto`（含 `items`、`hasOverlaps`、`overlapGroups`）。
+- **快取／外部副作用**：平時唯讀查詢；僅在全新診所全表筆數為 0（含已停用）時，於排他鎖下自動冪等補建預設早／午／晚三段範本。
+
+```text
+操作位置：/schedule 動態班別時段分頁、開診下拉，或掛號／候診班別清單
+├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id [共用: TraceIdMiddleware] [01_01/D-03]
+├─ 🟣 複用｜[Guard] 取值驗證：認證與任一權限守門（CLINIC_SCHEDULE_MANAGE / REGISTRATION_MANAGE / QUEUE_MANAGE / PATIENT_READ，平台回 403）[共用: require_permissions] [01_02/D-06][02_02/D-08]
+└─ 🟢 新增｜[Controller] GET /api/v1/schedule/shift-templates [schedule]（轉交 ListShiftTemplatesUseCase）[PRD 02 §4.2]
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN）[01_03/D-16]
+   ├─ 🟢 新增｜[UseCase] 取值驗證：查本診所是否尚無任何班別（全表筆數含已停用 == 0）；若為空則於單一交易＋診所排他鎖下冪等補建早／午／晚三段預設範本 [共用: LockClinicUseCase] [01_03/D-03][02_02/D-03]
+   └─ 🟢 新增｜[UseCase] 取值：呼叫 ScheduleQueryService.list_shift_templates 依 start_time ASC, sort_order ASC 查詢班別，並以半開區間 [start, end) 運算 hasOverlaps 與 overlapGroups 回傳 200 [02_02/D-03][01_01/D-06]
+```
+
+### 17｜POST /api/v1/schedule/shift-templates — 新增自訂班別（🟢 新增｜📝 `02_02` 設計基準版）
+- **操作位置**：診所管理員／負責人於 `/schedule`「動態班別時段」分頁新增任意自訂班別
+- **真實入口**：`POST /api/v1/schedule/shift-templates`（`modules/schedule/controllers/schedule_controller.py` → `create_shift_template_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
+- **輸入／回傳摘要**：`CreateShiftTemplateRequestDto`（`name`、`startTime`、`endTime`、`overlapPriority?`、`sortOrder?`）→ `201 ShiftTemplateMutationResponseDto`。
+- **快取／外部副作用**：於診所排他鎖下寫入 `shift_templates`，同交易寫入 `SCHEDULE_SHIFT_TEMPLATE_CREATED` 安全稽核。
+
+```text
+操作位置：管理員／負責人於 /schedule 動態班別分頁送出新增自訂班別
+├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id [共用: TraceIdMiddleware] [01_01/D-03]
+├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403）[共用: CsrfHeaderMiddleware] [01_02/D-04]
+├─ 🟣 複用｜[Guard] 取值驗證：認證與權限守門（CLINIC_SCHEDULE_MANAGE）[共用: require_permissions] [01_02/D-06][02_02/D-08]
+└─ 🟢 新增｜[Controller] POST /api/v1/schedule/shift-templates [schedule]（轉交 CreateShiftTemplateUseCase）[PRD 02 §4.2]
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN）[01_03/D-16]
+   ├─ 🟢 新增｜[UseCase] 驗證：檢核當日時間區間 end_time > start_time（不符回 400 SCHEDULE_INVALID_TIME_RANGE）[02_02/D-09]
+   ├─ 🟢 新增｜[UseCase] 開啟單一 UnitOfWork 交易，先執行診所排他鎖序列化班別交錯與同名檢查 [共用: LockClinicUseCase] [01_01/D-12][01_03/D-03][02_02/D-03]
+   ├─ 🟢 新增｜[UseCase] 呼叫 ScheduleCommandService.create_shift_template [02_02/D-03]
+   │  ├─ 🟢 新增｜[Service] 驗證：正規化去空白後檢核同診所啟用中班別名稱不重複（409 SCHEDULE_SHIFT_NAME_DUPLICATE）[02_02/D-02][02_02/D-03]
+   │  ├─ 🟢 新增｜[Service] 取值驗證：找出所有半開區間交錯之啟用班別；未指定 overlapPriority 時自動指派 max+1（預設後班較高），已指定卻與交錯對象同值回 409 SCHEDULE_SHIFT_OVERLAP_PRIORITY_CONFLICT [02_02/D-03]
+   │  └─ 🟢 新增｜[Service] 寫入 shift_templates（code=NULL, is_active=True）並重算最新 overlapGroups 與 after_data [02_02/D-03]
+   ├─ 🟣 複用｜[UseCase] 同交易寫入 SCHEDULE_SHIFT_TEMPLATE_CREATED 安全稽核 [共用: WriteAuditLogUseCase] [01_02/D-16][02_02/D-08]
+   └─ 🟢 新增｜[UseCase] 提交交易並回傳 201 ShiftTemplateMutationResponseDto（camelCase）[01_01/D-06]
+```
+
+### 18｜PATCH /api/v1/schedule/shift-templates/{shiftTemplateId} — 編輯／軟停用／重啟班別（🟢 新增｜📝 `02_02` 設計基準版）
+- **操作位置**：診所管理員／負責人於 `/schedule` 修改班別名稱、時間、交錯優先序或軟停用／重啟（嚴禁硬刪除）
+- **真實入口**：`PATCH /api/v1/schedule/shift-templates/{shiftTemplateId}`（`modules/schedule/controllers/schedule_controller.py` → `update_shift_template_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
+- **輸入／回傳摘要**：`UpdateShiftTemplateRequestDto`（選填 `name`、`startTime`、`endTime`、`overlapPriority`、`sortOrder`、`isActive`）→ `200 ShiftTemplateMutationResponseDto`。
+- **快取／外部副作用**：僅更新 `shift_templates`（嚴禁改寫歷史 `clinic_sessions` 時間與名稱快照 E11），同交易寫入 `SCHEDULE_SHIFT_TEMPLATE_UPDATED` 安全稽核。
+
+```text
+操作位置：管理員／負責人於 /schedule 動態班別分頁編輯或停用班別模板
+├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id [共用: TraceIdMiddleware] [01_01/D-03]
+├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403）[共用: CsrfHeaderMiddleware] [01_02/D-04]
+├─ 🟣 複用｜[Guard] 取值驗證：認證與權限守門（CLINIC_SCHEDULE_MANAGE）[共用: require_permissions] [01_02/D-06][02_02/D-08]
+└─ 🟢 新增｜[Controller] PATCH /api/v1/schedule/shift-templates/{shiftTemplateId} [schedule]（轉交 UpdateShiftTemplateUseCase）[PRD 02 §4.2]
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN）[01_03/D-16]
+   ├─ 🟢 新增｜[UseCase] 開啟單一 UnitOfWork 交易，先執行診所排他鎖 [共用: LockClinicUseCase] [01_01/D-12][01_03/D-03][02_02/D-03]
+   ├─ 🟢 新增｜[UseCase] 呼叫 ScheduleCommandService.update_shift_template [02_02/D-02][02_02/D-03][02_02/D-09]
+   │  ├─ 🟢 新增｜[Service] 取值驗證：鎖定查詢目標班別（不存在回 404），留存 before_data，合併檢核 end_time > start_time（400 SCHEDULE_INVALID_TIME_RANGE）[02_02/D-09][01_01/D-06]
+   │  ├─ 🟢 新增｜[Service] 驗證：若更新後為啟用狀態，檢核同名不撞他班（409）且交錯對象之 overlap_priority 不重複（409 SCHEDULE_SHIFT_OVERLAP_PRIORITY_CONFLICT）[02_02/D-02][02_02/D-03]
+   │  └─ 🟢 新增｜[Service] 僅更新 shift_templates（嚴禁修改任何既有 clinic_sessions 歷史時間與名稱快照），重算 overlapGroups 與 after_data [02_02/D-02][02_02/D-03]
+   ├─ 🟣 複用｜[UseCase] 同交易寫入 SCHEDULE_SHIFT_TEMPLATE_UPDATED 安全稽核 [共用: WriteAuditLogUseCase] [01_02/D-16][02_02/D-08]
+   └─ 🟢 新增｜[UseCase] 提交交易並回傳 200 ShiftTemplateMutationResponseDto（camelCase）[01_01/D-06]
+```
+
+### 19｜PUT /api/v1/schedule/shift-templates/overlap-priorities — 批次原子更新交錯優先序（🟢 新增｜📝 `02_02` 設計基準版）
+- **操作位置**：診所管理員／負責人於 `/schedule` 交錯班別優先序區一鍵對調或批次儲存排序
+- **真實入口**：`PUT /api/v1/schedule/shift-templates/overlap-priorities`（`modules/schedule/controllers/schedule_controller.py` → `update_shift_overlap_priorities_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
+- **輸入／回傳摘要**：`UpdateShiftOverlapPrioritiesRequestDto`（`items: [{ shiftTemplateId, overlapPriority }]`）→ `200 ShiftTemplateListResponseDto`。
+- **快取／外部副作用**：於診所排他鎖下整批更新 `shift_templates.overlap_priority`，同交易寫入 `SCHEDULE_SHIFT_TEMPLATE_UPDATED` 安全稽核。
+
+```text
+操作位置：管理員／負責人於 /schedule 班別交錯優先序區一鍵儲存排序
+├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id [共用: TraceIdMiddleware] [01_01/D-03]
+├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403）[共用: CsrfHeaderMiddleware] [01_02/D-04]
+├─ 🟣 複用｜[Guard] 取值驗證：認證與權限守門（CLINIC_SCHEDULE_MANAGE）[共用: require_permissions] [01_02/D-06][02_02/D-08]
+└─ 🟢 新增｜[Controller] PUT /api/v1/schedule/shift-templates/overlap-priorities [schedule]（轉交 UpdateShiftOverlapPrioritiesUseCase）[PRD 02 §4.2]
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN）[01_03/D-16]
+   ├─ 🟢 新增｜[UseCase] 開啟單一 UnitOfWork 交易，先執行診所排他鎖 [共用: LockClinicUseCase] [01_01/D-12][01_03/D-03][02_02/D-03]
+   ├─ 🟢 新增｜[UseCase] 呼叫 ScheduleCommandService.update_overlap_priorities [02_02/D-03]
+   │  ├─ 🟢 新增｜[Service] 取值驗證：檢核清單所有 shiftTemplateId 皆屬本診所（缺漏回 404）且 overlapPriority >= 1（400）[02_02/D-03][01_01/D-06]
+   │  ├─ 🟢 新增｜[Service] 驗證：以套用後之最終全量優先序檢核所有啟用交錯配對，若任一交錯組內存在同值回 409 SCHEDULE_SHIFT_OVERLAP_PRIORITY_CONFLICT [02_02/D-03]
+   │  └─ 🟢 新增｜[Service] 整批更新 shift_templates.overlap_priority，組裝前後快照與最新 overlapGroups [02_02/D-03]
+   ├─ 🟣 複用｜[UseCase] 同交易寫入 SCHEDULE_SHIFT_TEMPLATE_UPDATED 安全稽核 [共用: WriteAuditLogUseCase] [01_02/D-16][02_02/D-08]
+   └─ 🟢 新增｜[UseCase] 提交交易並回傳 200 ShiftTemplateListResponseDto（camelCase）[01_01/D-06]
+```
+
+### 20｜GET /api/v1/schedule/practitioners — 查詢本診所可開診主診人員清單（🟢 新增｜📝 `02_02` 設計基準版）
+- **操作位置**：管理員開啟 `/schedule` 開診次／整診代診／新增週表規則時載入主診人員下拉選單
+- **真實入口**：`GET /api/v1/schedule/practitioners`（`modules/schedule/controllers/schedule_controller.py` → `list_practitioners_use_case.py` → `StaffQueryService`）
+- **輸入／回傳摘要**：無參數 → `200 SchedulablePractitionerListResponseDto`（`id`、`displayName`、`primaryRole`、`roles`、`jobTitle`）。
+- **快取／外部副作用**：唯讀跨 Boundary 查詢 `StaffQueryService`，無寫入副作用。
+
+```text
+操作位置：管理員於 /schedule 開診、整診代診或建立週表範本時選擇主診人員
+├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id [共用: TraceIdMiddleware] [01_01/D-03]
+├─ 🟣 複用｜[Guard] 取值驗證：認證與任一權限守門（CLINIC_SCHEDULE_MANAGE / REGISTRATION_MANAGE，平台回 403）[共用: require_permissions] [01_02/D-06][02_02/D-08]
+└─ 🟢 新增｜[Controller] GET /api/v1/schedule/practitioners [schedule]（轉交 ListPractitionersUseCase）[PRD 02 §4.2]
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN）[01_03/D-16]
+   └─ 🟢 新增｜[UseCase] 取值：跨 Boundary 呼叫 StaffQueryService.list_schedulable_practitioners(clinic_id) 篩選「啟用中且有效 Hybrid RBAC 權限含 ENCOUNTER_WRITE」之員工並回傳 200 [共用: StaffQueryService.list_schedulable_practitioners] [02_02/D-04][01_03/D-07][01_01/D-06]
+```
+
+### 21｜GET /api/v1/schedule/weekly-templates — 查詢每週固定門診表範本（🟢 新增｜📝 `02_02` 設計基準版）
+- **操作位置**：管理員／負責人開啟 `/schedule`「每週固定範本」分頁
+- **真實入口**：`GET /api/v1/schedule/weekly-templates`（`modules/schedule/controllers/schedule_controller.py` → `list_weekly_templates_use_case.py` → `ScheduleQueryService`）
+- **輸入／回傳摘要**：無參數 → `200 WeeklyScheduleTemplateListResponseDto`（含關聯啟用現況與 `hasInactiveReference`）。
+- **快取／外部副作用**：唯讀查詢 PostgreSQL，無寫入副作用。
+
+```text
+操作位置：管理員／負責人開啟 /schedule 每週固定範本分頁
+├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id [共用: TraceIdMiddleware] [01_01/D-03]
+├─ 🟣 複用｜[Guard] 取值驗證：認證與權限守門（CLINIC_SCHEDULE_MANAGE）[共用: require_permissions] [01_02/D-06][02_02/D-08]
+└─ 🟢 新增｜[Controller] GET /api/v1/schedule/weekly-templates [schedule]（轉交 ListWeeklyTemplatesUseCase）[PRD 02 §4.2]
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN）[01_03/D-16]
+   └─ 🟢 新增｜[UseCase] 取值：查詢本診所週表範本並組裝關聯診間／班別／主診人員現況與 hasInactiveReference 警示旗標，回傳 200 [02_02/D-06][02_02/D-10][01_01/D-06]
+```
+
+### 22｜POST /api/v1/schedule/weekly-templates — 新增每週固定範本規則（🟢 新增｜📝 `02_02` 設計基準版）
+- **操作位置**：管理員／負責人於 `/schedule` 新增一條固定門診表規則
+- **真實入口**：`POST /api/v1/schedule/weekly-templates`（`modules/schedule/controllers/schedule_controller.py` → `create_weekly_template_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
+- **輸入／回傳摘要**：`CreateWeeklyTemplateRequestDto` → `201 WeeklyScheduleTemplateMutationResponseDto`（含 `practitionerOverlapWarnings`）。
+- **快取／外部副作用**：寫入 `weekly_schedule_templates`，同交易寫入 `SCHEDULE_WEEKLY_TEMPLATE_CREATED` 安全稽核。
+
+```text
+操作位置：管理員／負責人於 /schedule 每週固定範本分頁新增排班規則
+├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id [共用: TraceIdMiddleware] [01_01/D-03]
+├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403）[共用: CsrfHeaderMiddleware] [01_02/D-04]
+├─ 🟣 複用｜[Guard] 取值驗證：認證與權限守門（CLINIC_SCHEDULE_MANAGE）[共用: require_permissions] [01_02/D-06][02_02/D-08]
+└─ 🟢 新增｜[Controller] POST /api/v1/schedule/weekly-templates [schedule]（轉交 CreateWeeklyTemplateUseCase）[PRD 02 §4.2]
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN）[01_03/D-16]
+   ├─ 🟢 新增｜[UseCase] 開啟單一 UnitOfWork 交易，呼叫 ScheduleCommandService.create_weekly_template [01_01/D-12][02_02/D-06]
+   │  ├─ 🟢 新增｜[Service] 取值驗證：查驗目標診間與班別皆屬本診所且啟用中（不存在 404；已停用回 400 SCHEDULE_ROOM_INACTIVE / SCHEDULE_SHIFT_INACTIVE）[02_02/D-10]
+   │  ├─ 🟣 複用｜[Service] 取值驗證：檢核目標主診人員啟用且具 ENCOUNTER_WRITE（否則 400 SCHEDULE_PRACTITIONER_NOT_ELIGIBLE）[共用: StaffQueryService.list_schedulable_practitioners] [02_02/D-04]
+   │  ├─ 🟢 新增｜[Service] 驗證：檢核啟用中同 (day_of_week, shift_template_id, room_id) 不重複（409 SCHEDULE_WEEKLY_TEMPLATE_DUPLICATE）[02_02/D-06]
+   │  ├─ 🟢 新增｜[Service] 取值：查詢同星期重疊時段該主診人員於他房之啟用週表規則，組裝 practitionerOverlapWarnings（絕不阻擋）[02_02/D-05]
+   │  └─ 🟢 新增｜[Service] 寫入 weekly_schedule_templates 並組裝 after_data 與 DTO [02_02/D-06]
+   ├─ 🟣 複用｜[UseCase] 同交易寫入 SCHEDULE_WEEKLY_TEMPLATE_CREATED 安全稽核 [共用: WriteAuditLogUseCase] [01_02/D-16][02_02/D-08]
+   └─ 🟢 新增｜[UseCase] 提交交易並回傳 201（含 practitionerOverlapWarnings，camelCase）[01_01/D-06]
+```
+
+### 23｜PATCH /api/v1/schedule/weekly-templates/{templateId} — 編輯／暫停／啟用週表規則（🟢 新增｜📝 `02_02` 設計基準版）
+- **操作位置**：管理員／負責人於 `/schedule` 編輯週表規則（換主診、改名額上限、切換 `isActive`）
+- **真實入口**：`PATCH /api/v1/schedule/weekly-templates/{templateId}`（`modules/schedule/controllers/schedule_controller.py` → `update_weekly_template_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
+- **輸入／回傳摘要**：`UpdateWeeklyTemplateRequestDto` → `200 WeeklyScheduleTemplateMutationResponseDto`。
+- **快取／外部副作用**：更新 `weekly_schedule_templates`（不動已開診次），同交易寫入 `SCHEDULE_WEEKLY_TEMPLATE_UPDATED` 安全稽核。
+
+```text
+操作位置：管理員／負責人於 /schedule 每週固定範本分頁編輯規則
+├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id [共用: TraceIdMiddleware] [01_01/D-03]
+├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403）[共用: CsrfHeaderMiddleware] [01_02/D-04]
+├─ 🟣 複用｜[Guard] 取值驗證：認證與權限守門（CLINIC_SCHEDULE_MANAGE）[共用: require_permissions] [01_02/D-06][02_02/D-08]
+└─ 🟢 新增｜[Controller] PATCH /api/v1/schedule/weekly-templates/{templateId} [schedule]（轉交 UpdateWeeklyTemplateUseCase）[PRD 02 §4.2]
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN）[01_03/D-16]
+   ├─ 🟢 新增｜[UseCase] 開啟單一 UnitOfWork 交易，呼叫 ScheduleCommandService.update_weekly_template [01_01/D-12][02_02/D-06]
+   │  ├─ 🟢 新增｜[Service] 取值驗證：鎖定查本診所目標規則（404）並留 before_data；更新後若啟用，重驗診間／班別啟用中、主診人員具 ENCOUNTER_WRITE 且排除自身不撞同 (day, shift, room)（400 / 409）[02_02/D-04][02_02/D-06][02_02/D-10]
+   │  └─ 🟢 新增｜[Service] 更新 weekly_schedule_templates（支援 model_fields_set 傳 null 清除名額上限，不動已開診次），組裝 practitionerOverlapWarnings 與 after_data [02_02/D-05][02_02/D-06]
+   ├─ 🟣 複用｜[UseCase] 同交易寫入 SCHEDULE_WEEKLY_TEMPLATE_UPDATED 安全稽核 [共用: WriteAuditLogUseCase] [01_02/D-16][02_02/D-08]
+   └─ 🟢 新增｜[UseCase] 提交交易並回傳 200（camelCase）[01_01/D-06]
+```
+
+### 24｜DELETE /api/v1/schedule/weekly-templates/{templateId} — 移除週表範本規則（🟢 新增｜📝 `02_02` 設計基準版）
+- **操作位置**：管理員／負責人於 `/schedule` 刪除不再需要之週表範本規則
+- **真實入口**：`DELETE /api/v1/schedule/weekly-templates/{templateId}`（`modules/schedule/controllers/schedule_controller.py` → `delete_weekly_template_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
+- **輸入／回傳摘要**：無請求 Body → `204 No Content`。
+- **快取／外部副作用**：刪除 `weekly_schedule_templates` 列（`clinic_sessions.source_weekly_template_id` 自動走 `ON DELETE SET NULL`，絕不影響已開診次），同交易寫入 `SCHEDULE_WEEKLY_TEMPLATE_DELETED` 安全稽核。
+
+```text
+操作位置：管理員／負責人於 /schedule 每週固定範本分頁刪除一條排班規則
+├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id [共用: TraceIdMiddleware] [01_01/D-03]
+├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403）[共用: CsrfHeaderMiddleware] [01_02/D-04]
+├─ 🟣 複用｜[Guard] 取值驗證：認證與權限守門（CLINIC_SCHEDULE_MANAGE）[共用: require_permissions] [01_02/D-06][02_02/D-08]
+└─ 🟢 新增｜[Controller] DELETE /api/v1/schedule/weekly-templates/{templateId} [schedule]（轉交 DeleteWeeklyTemplateUseCase）[PRD 02 §4.2]
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN）[01_03/D-16]
+   ├─ 🟢 新增｜[UseCase] 開啟單一 UnitOfWork 交易：查本診所目標規則（404）留 before_data 後刪除（clinic_sessions.source_weekly_template_id 走 ON DELETE SET NULL）[01_01/D-12][02_02/D-06]
+   ├─ 🟣 複用｜[UseCase] 同交易寫入 SCHEDULE_WEEKLY_TEMPLATE_DELETED 安全稽核 [共用: WriteAuditLogUseCase] [01_02/D-16][02_02/D-08]
+   └─ 🟢 新增｜[UseCase] 提交交易並回傳 204 No Content [01_01/D-06]
+```
+
+### 25｜POST /api/v1/schedule/weekly-templates/apply — 一鍵冪等套用週表範本（🟢 新增｜📝 `02_02` 設計基準版）
+- **操作位置**：管理員／負責人於 `/schedule` 點擊「一鍵套用產生診次」至指定日期區間
+- **真實入口**：`POST /api/v1/schedule/weekly-templates/apply`（`modules/schedule/controllers/schedule_controller.py` → `apply_weekly_templates_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
+- **輸入／回傳摘要**：`ApplyWeeklyTemplatesRequestDto`（`startDate`、`endDate`）→ `200 ApplyWeeklyTemplatesResponseDto`（含建立與跳過摘要及軟提示）。
+- **快取／外部副作用**：於診所排他鎖下批量新增 `clinic_sessions`（冪等跳過重疊與停用），同交易寫入 `SCHEDULE_WEEKLY_TEMPLATE_APPLIED` 安全稽核。
+
+```text
+操作位置：管理員／負責人於 /schedule 點擊一鍵套用週表範本至指定日期區間
+├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id [共用: TraceIdMiddleware] [01_01/D-03]
+├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403）[共用: CsrfHeaderMiddleware] [01_02/D-04]
+├─ 🟣 複用｜[Guard] 取值驗證：認證與權限守門（CLINIC_SCHEDULE_MANAGE）[共用: require_permissions] [01_02/D-06][02_02/D-08]
+└─ 🟢 新增｜[Controller] POST /api/v1/schedule/weekly-templates/apply [schedule]（轉交 ApplyWeeklyTemplatesUseCase）[PRD 02 §4.2]
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN）[01_03/D-16]
+   ├─ 🟢 新增｜[UseCase] 驗證：檢核 endDate >= startDate 且跨距 <= 90 天（否則回 400 SCHEDULE_DATE_RANGE_INVALID）[02_02/D-06][02_02/D-10]
+   ├─ 🟢 新增｜[UseCase] 開啟單一 UnitOfWork 交易，先執行診所排他鎖防併發重複套用 [共用: LockClinicUseCase] [01_01/D-12][01_03/D-03][02_02/D-06]
+   ├─ 🟢 新增｜[UseCase] 呼叫 ScheduleCommandService.apply_weekly_templates [02_02/D-06]
+   │  ├─ 🟢 新增｜[Service] 取值：載入本診所所有啟用中週表規則、關聯診間／班別、可開診主診人員映射表，與區間內既有非停診診次 [02_02/D-04][02_02/D-06]
+   │  └─ 🟢 新增｜[Service] 逐日套用：診間／班別／主診停用或失格者跳過（skippedInactiveCount）；同診間已存在非停診重疊診次者安全冪等跳過（skippedOverlapCount）；其餘以 Asia/Taipei 衍生 starts_at/ends_at 與全欄位快照批量寫入 clinic_sessions，並蒐集同主診跨診間軟提示 [02_02/D-02][02_02/D-05][02_02/D-06][02_02/D-09]
+   ├─ 🟣 複用｜[UseCase] 同交易寫入 SCHEDULE_WEEKLY_TEMPLATE_APPLIED 安全稽核（含建立數與跳過數摘要）[共用: WriteAuditLogUseCase] [01_02/D-16][02_02/D-08]
+   └─ 🟢 新增｜[UseCase] 提交交易並回傳 200 ApplyWeeklyTemplatesResponseDto（camelCase）[01_01/D-06]
+```
+
+### 26｜GET /api/v1/schedule/sessions — 查詢門診診次清單（🟢 新增｜📝 `02_02` 設計基準版）
+- **操作位置**：管理員開啟 `/schedule`「門診診次表」；櫃檯／醫護藥於掛號與候診頁查詢診次（含歷史診次查核）
+- **真實入口**：`GET /api/v1/schedule/sessions`（`modules/schedule/controllers/schedule_controller.py` → `list_sessions_use_case.py` → `ScheduleQueryService`）
+- **輸入／回傳摘要**：Query `startDate`、`endDate`（上限 90 天）、選填 `roomId`、`practitionerId`、`status` → `200 ClinicSessionListResponseDto`。
+- **快取／外部副作用**：唯讀查詢 PostgreSQL，直接回傳歷史快照欄位，無寫入副作用。
+
+```text
+操作位置：/schedule 門診診次表，或掛號／候診選擇診次與歷史查詢
+├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id [共用: TraceIdMiddleware] [01_01/D-03]
+├─ 🟣 複用｜[Guard] 取值驗證：認證與任一權限守門（CLINIC_SCHEDULE_MANAGE / REGISTRATION_MANAGE / QUEUE_MANAGE / PATIENT_READ，平台回 403）[共用: require_permissions] [01_02/D-06][02_02/D-08]
+└─ 🟢 新增｜[Controller] GET /api/v1/schedule/sessions [schedule]（轉交 ListSessionsUseCase）[PRD 02 §4.2]
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN）[01_03/D-16]
+   ├─ 🟢 新增｜[UseCase] 驗證：檢核 endDate >= startDate 且查詢跨距 <= 90 天（否則回 400 SCHEDULE_DATE_RANGE_INVALID）[02_02/D-10]
+   └─ 🟢 新增｜[UseCase] 取值：依日期／診間／主診人員／狀態查詢 clinic_sessions（依 session_date ASC, start_time ASC, room_name_snapshot ASC 排序），直接回傳全部歷史快照欄位與狀態 [02_02/D-02][02_02/D-07][01_01/D-06]
+```
+
+### 27｜POST /api/v1/schedule/sessions — 開設單一門診診次（🟢 新增｜📝 `02_02` 設計基準版）
+- **操作位置**：診所管理員／負責人於 `/schedule`「門診診次表」開設新診次
+- **真實入口**：`POST /api/v1/schedule/sessions`（`modules/schedule/controllers/schedule_controller.py` → `create_session_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
+- **輸入／回傳摘要**：`CreateSessionRequestDto` → `201 ClinicSessionMutationResponseDto`（含新建診次與 `practitionerOverlapWarnings`）。
+- **快取／外部副作用**：寫入 `clinic_sessions`（受 PG16 Partial `EXCLUDE USING gist` 保護同診間不重疊），同交易寫入 `SCHEDULE_SESSION_CREATED` 安全稽核。
+
+```text
+操作位置：管理員／負責人於 /schedule 門診診次表送出開設診次
+├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id [共用: TraceIdMiddleware] [01_01/D-03]
+├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403）[共用: CsrfHeaderMiddleware] [01_02/D-04]
+├─ 🟣 複用｜[Guard] 取值驗證：認證與權限守門（CLINIC_SCHEDULE_MANAGE）[共用: require_permissions] [01_02/D-06][02_02/D-08]
+└─ 🟢 新增｜[Controller] POST /api/v1/schedule/sessions [schedule]（轉交 CreateSessionUseCase）[PRD 02 §4.2]
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN）[01_03/D-16]
+   ├─ 🟢 新增｜[UseCase] 開啟單一 UnitOfWork 交易，呼叫 ScheduleCommandService.create_session [01_01/D-12][02_02/D-05][02_02/D-09]
+   │  ├─ 🟢 新增｜[Service] 取值驗證：若帶 shiftTemplateId 則查驗班別啟用中（404 / 400 SCHEDULE_SHIFT_INACTIVE）並帶預設名稱與起訖時間；未帶則必自填 shiftName/startTime/endTime [02_02/D-09][02_02/D-10]
+   │  ├─ 🟢 新增｜[Service] 驗證：檢核 end_time > start_time（400 SCHEDULE_INVALID_TIME_RANGE）並依 Asia/Taipei 衍生 starts_at / ends_at（TIMESTAMPTZ）[02_02/D-09]
+   │  ├─ 🟣 複用｜[Service] 取值驗證：查驗目標診間啟用中（404 / 400 SCHEDULE_ROOM_INACTIVE）與主診人員具 ENCOUNTER_WRITE 資格（400 SCHEDULE_PRACTITIONER_NOT_ELIGIBLE）[共用: StaffQueryService.list_schedulable_practitioners] [02_02/D-04][02_02/D-10]
+   │  ├─ 🟢 新增｜[Service] 驗證：預檢同診間非停診重疊診次（409 SCHEDULE_ROOM_TIME_CONFLICT），寫入時再以 PG16 EXCLUDE USING gist 兜底併發（捕捉 ExclusionViolation 轉 409）[02_02/D-05]
+   │  ├─ 🟢 新增｜[Service] 取值：查詢同主診人員同時段其他診間非停診診次，組裝 practitionerOverlapWarnings（絕不阻擋）[02_02/D-05]
+   │  └─ 🟢 新增｜[Service] 寫入 clinic_sessions（鎖定全欄位快照，status=OPEN, next_sequence_no=0）並組裝 after_data 與 DTO [02_02/D-02][02_02/D-07]
+   ├─ 🟣 複用｜[UseCase] 同交易寫入 SCHEDULE_SESSION_CREATED 安全稽核 [共用: WriteAuditLogUseCase] [01_02/D-16][02_02/D-08]
+   └─ 🟢 新增｜[UseCase] 提交交易並回傳 201（含 practitionerOverlapWarnings，camelCase）[01_01/D-06]
+```
+
+### 28｜PATCH /api/v1/schedule/sessions/{sessionId} — 編輯診次名額與備註（🟢 新增｜📝 `02_02` 設計基準版）
+- **操作位置**：診所管理員／負責人調整尚未停診／軟關機之診次名額上限或備註
+- **真實入口**：`PATCH /api/v1/schedule/sessions/{sessionId}`（`modules/schedule/controllers/schedule_controller.py` → `update_session_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
+- **輸入／回傳摘要**：`UpdateSessionRequestDto`（選填 `maxQuota`［支援傳 `null` 改不限額］、`notes`）→ `200 ClinicSessionDto`。
+- **快取／外部副作用**：更新 `clinic_sessions`，同交易寫入 `SCHEDULE_SESSION_UPDATED` 安全稽核。
+
+```text
+操作位置：管理員／負責人於 /schedule 編輯單一診次名額上限或備註
+├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id [共用: TraceIdMiddleware] [01_01/D-03]
+├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403）[共用: CsrfHeaderMiddleware] [01_02/D-04]
+├─ 🟣 複用｜[Guard] 取值驗證：認證與權限守門（CLINIC_SCHEDULE_MANAGE）[共用: require_permissions] [01_02/D-06][02_02/D-08]
+└─ 🟢 新增｜[Controller] PATCH /api/v1/schedule/sessions/{sessionId} [schedule]（轉交 UpdateSessionUseCase）[PRD 02 §4.2]
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN）[01_03/D-16]
+   ├─ 🟢 新增｜[UseCase] 開啟單一 UnitOfWork 交易，呼叫 ScheduleCommandService.update_session [01_01/D-12][02_02/D-07]
+   │  ├─ 🟢 新增｜[Service] 取值驗證：鎖定查詢本診所目標診次（404）並留 before_data；驗證狀態必為 OPEN（SUSPENDED 回 409 SCHEDULE_SESSION_SUSPENDED；CLOSED_FOR_NEW 回 409 SCHEDULE_SESSION_CLOSED）[02_02/D-07]
+   │  └─ 🟢 新增｜[Service] 依 model_fields_set 更新 max_quota（>=1 或 null 不限額）與 notes，組裝 after_data 與 DTO [02_02/D-07]
+   ├─ 🟣 複用｜[UseCase] 同交易寫入 SCHEDULE_SESSION_UPDATED 安全稽核 [共用: WriteAuditLogUseCase] [01_02/D-16][02_02/D-08]
+   └─ 🟢 新增｜[UseCase] 提交交易並回傳 200 ClinicSessionDto（camelCase）[01_01/D-06]
+```
+
+### 29｜POST /api/v1/schedule/sessions/{sessionId}/substitute — 整診代診（更換當班主診人員）（🟢 新增｜📝 `02_02` 設計基準版）
+- **操作位置**：診所管理員／負責人於 `/schedule` 對某診次執行「整診代診」
+- **真實入口**：`POST /api/v1/schedule/sessions/{sessionId}/substitute`（`modules/schedule/controllers/schedule_controller.py` → `substitute_session_practitioner_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
+- **輸入／回傳摘要**：`SubstituteSessionPractitionerRequestDto`（`practitionerId`、`reason?`）→ `200 ClinicSessionMutationResponseDto`。
+- **快取／外部副作用**：更新 `clinic_sessions` 當班主診人員與快照（預留 `02_03` 同交易連動未看診掛號），同交易寫入 `SCHEDULE_SESSION_SUBSTITUTED` 安全稽核。
+
+```text
+操作位置：管理員／負責人於 /schedule 對指定診次執行整診代診
+├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id [共用: TraceIdMiddleware] [01_01/D-03]
+├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403）[共用: CsrfHeaderMiddleware] [01_02/D-04]
+├─ 🟣 複用｜[Guard] 取值驗證：認證與權限守門（CLINIC_SCHEDULE_MANAGE；非排班角色回 403）[共用: require_permissions] [01_02/D-06][02_02/D-08]
+└─ 🟢 新增｜[Controller] POST /api/v1/schedule/sessions/{sessionId}/substitute [schedule]（轉交 SubstituteSessionPractitionerUseCase）[PRD 02 §4.2]
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN）[01_03/D-16]
+   ├─ 🟢 新增｜[UseCase] 開啟單一 UnitOfWork 交易，呼叫 ScheduleCommandService.substitute_practitioner [01_01/D-12][02_02/D-07]
+   │  ├─ 🟣 複用｜[Service] 取值驗證：鎖定查本診所診次（404）並驗證狀態為 OPEN（非 OPEN 回 409）；檢核新主診人員啟用且具 ENCOUNTER_WRITE 資格（400 SCHEDULE_PRACTITIONER_NOT_ELIGIBLE）[共用: StaffQueryService.list_schedulable_practitioners] [02_02/D-04][02_02/D-07]
+   │  ├─ 🟢 新增｜[Service] 取值：查詢新主診人員於同時段他房之非停診診次，組裝 practitionerOverlapWarnings（絕不阻擋）[02_02/D-05]
+   │  └─ 🟢 新增｜[Service] 更新 practitioner_id、practitioner_name_snapshot 與 practitioner_role_snapshot，留存前後快照（預留 02_03 同交易掛接未看診掛號連動 TC-030）[02_02/D-02][02_02/D-07]
+   ├─ 🟣 複用｜[UseCase] 同交易寫入 SCHEDULE_SESSION_SUBSTITUTED 安全稽核（含前後主診快照與代診原因，對齊 TC-064）[共用: WriteAuditLogUseCase] [01_02/D-16][02_02/D-08]
+   └─ 🟢 新增｜[UseCase] 提交交易並回傳 200（含 practitionerOverlapWarnings，camelCase）[01_01/D-06]
+```
+
+### 30｜POST /api/v1/schedule/sessions/{sessionId}/suspend — 診次停診（🟢 新增｜📝 `02_02` 設計基準版）
+- **操作位置**：診所管理員／負責人於 `/schedule` 對指定診次執行「停診」
+- **真實入口**：`POST /api/v1/schedule/sessions/{sessionId}/suspend`（`modules/schedule/controllers/schedule_controller.py` → `suspend_session_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
+- **輸入／回傳摘要**：`SuspendSessionRequestDto`（選填 `reason`）→ `200 ClinicSessionDto`。
+- **快取／外部副作用**：將 `clinic_sessions.status` 轉 `SUSPENDED` 並自動釋放 PG Partial `EXCLUDE USING gist` 排他鎖（預留 `02_03` 同交易轉預約為暫停待改約），同交易寫入 `SCHEDULE_SESSION_SUSPENDED` 安全稽核。
+
+```text
+操作位置：管理員／負責人於 /schedule 對指定診次執行停診並確認
+├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id [共用: TraceIdMiddleware] [01_01/D-03]
+├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403）[共用: CsrfHeaderMiddleware] [01_02/D-04]
+├─ 🟣 複用｜[Guard] 取值驗證：認證與權限守門（CLINIC_SCHEDULE_MANAGE；非排班角色回 403）[共用: require_permissions] [01_02/D-06][02_02/D-08]
+└─ 🟢 新增｜[Controller] POST /api/v1/schedule/sessions/{sessionId}/suspend [schedule]（轉交 SuspendSessionUseCase）[PRD 02 §4.2]
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN）[01_03/D-16]
+   ├─ 🟢 新增｜[UseCase] 開啟單一 UnitOfWork 交易，呼叫 ScheduleCommandService.suspend_session [01_01/D-12][02_02/D-07]
+   │  ├─ 🟢 新增｜[Service] 取值驗證：鎖定查本診所診次（404）並留 before_data；驗證狀態為 OPEN（已停診回 409 SCHEDULE_SESSION_SUSPENDED；已軟關機回 409 SCHEDULE_SESSION_CLOSED）[02_02/D-07]
+   │  └─ 🟢 新增｜[Service] 狀態轉為 SUSPENDED、寫入 suspended_at 與 suspend_reason（自動釋放 PG Partial EXCLUDE USING gist 排他鎖，原時段可另開補診；預留 02_03 同交易掛接預約轉暫停待改約 TC-031）[02_02/D-05][02_02/D-07]
+   ├─ 🟣 複用｜[UseCase] 同交易寫入 SCHEDULE_SESSION_SUSPENDED 安全稽核（含停診原因，對齊 TC-064）[共用: WriteAuditLogUseCase] [01_02/D-16][02_02/D-08]
+   └─ 🟢 新增｜[UseCase] 提交交易並回傳 200 ClinicSessionDto（camelCase）[01_01/D-06]
+```
+
 ---
 
 ## 3.1 共用元件獨立邏輯樹（供主樹紫色單行引用與 HTML 右側新開 `🟣` 分頁對照）
@@ -329,7 +711,7 @@
 
 ### [共用: LockClinicUseCase] 診所列排他行鎖（`apps/api/src/medhub_api/modules/clinic/use_cases/commands/lock_clinic_use_case.py`）
 ```text
-└─ ⚪ 沿用｜[UseCase] 於現行交易內執行 SELECT clinics FOR UPDATE 鎖定單一診所列，確保高權限政策併發更新序列化 [01_03/D-03][01_03/D-06]
+└─ ⚪ 沿用｜[UseCase] 於現行交易內執行 SELECT clinics FOR UPDATE 鎖定單一診所列，序列化保護高權限政策更新、預設班別首次初始化、交錯優先序變更與週表一鍵套用 [01_03/D-03][01_03/D-06][02_02/D-03][02_02/D-06]
 ```
 
 ### [共用: StaffQueryService.count_active_badged_owners] 有效已綁卡負責人計數（`apps/api/src/medhub_api/modules/staff/services/queries/staff_query_service.py`）
@@ -337,10 +719,16 @@
 └─ ⚪ 沿用｜[Service] 取值：跨 Boundary 唯讀統計本診所有效且已綁員工卡之 CLINIC_OWNER 人數供 E4 防鎖死判斷 [01_03/D-03][01_03/D-06]
 ```
 
+### [共用: StaffQueryService.list_schedulable_practitioners] 可開診主診人員查詢與資格核對（`apps/api/src/medhub_api/modules/staff/services/queries/staff_query_service.py`）
+```text
+├─ 🟢 新增｜[Service] 取值：查詢本診所全部啟用中之 CLINIC 員工、所屬角色與個人權限覆寫 [02_02/D-04][01_03/D-07]
+└─ 🟢 新增｜[Service] 驗證：透過 PermissionResolver 解析有效權限，僅回傳持有 ENCOUNTER_WRITE 之主診人員（含 list_schedulable_practitioners 與單筆 get_schedulable_practitioner；對齊 FHIR Practitioner，不寫死 DOCTOR 角色）[02_02/D-04]
+```
+
 ### [共用: WriteAuditLogUseCase] 不可竄改安全稽核寫入（`apps/api/src/medhub_api/modules/audit/use_cases/commands/write_audit_log_use_case.py`）
 ```text
-├─ 🟢 新增｜[Enum] AuditEventType 新增 PATIENT_CREATED / PATIENT_UPDATED / PATIENT_CLINICAL_BACKGROUND_UPDATED / PATIENT_ALLERGY_UPDATED（`modules/audit/enums/audit_event_type.py`）[02_01/D-01][02_01/D-06]
-└─ ⚪ 沿用｜[UseCase] 於呼叫端同一 UnitOfWork 交易內寫入不可竄改 audit_logs（臨床背景與過敏事件僅收隱私安全摘要，絕不存藥物或懷孕明文）[01_02/D-16][02_01/D-06]
+├─ 🟢 新增｜[Enum] AuditEventType 新增 PATIENT_*（4 項，02_01）與 SCHEDULE_*（12 項：ROOM / SHIFT_TEMPLATE / WEEKLY_TEMPLATE / SESSION 含代診與停診，02_02）（`modules/audit/enums/audit_event_type.py`）[02_01/D-01][02_01/D-06][02_02/D-08]
+└─ ⚪ 沿用｜[UseCase] 於呼叫端同一 UnitOfWork 交易內寫入不可竄改 audit_logs（臨床背景與過敏事件僅收隱私安全摘要，排班營運事件記前後快照供負責人與管理員查閱）[01_02/D-16][02_01/D-06][02_02/D-08]
 ```
 
 ---
@@ -364,6 +752,19 @@ Migration 0004_patient_clinical_policies（down_revision = 0003_clinic_settings_
 ├─ 🟢 新增｜表 `patient_external_medications`（1:N 他院用藥正規化子表，含 source_type 與非 FK 之 source_clinic_id，嚴守個資隔離）[02_01/D-01][02_01/D-02]
 ├─ 🟢 新增｜表 `patient_allergies`（1:N 過敏原項目明細，軟解除 status=REMOVED 禁物理硬刪，含 ck_patient_allergies_removed_audit CHECK 與 (clinic_id, patient_id, status) 索引）[02_01/D-01][02_01/D-06]
 └─ 🟢 新增｜表 `patient_allergy_logs`（1:N 過敏史與重大臨床註記前後快照留痕表，含 (clinic_id, patient_id, created_at DESC) 索引，僅臨床權限可查）[02_01/D-01][02_01/D-06]
+```
+
+### Migration `0005_clinic_schedule_management`（檔名 `apps/api/alembic/versions/0005_clinic_schedule_management.py`，`02_02`，📝 設計基準版）
+
+```text
+Migration 0005_clinic_schedule_management（down_revision = 0004_patient_clinical_policies）
+├─ 🟢 新增｜啟用 PostgreSQL 16 內建擴充 `btree_gist`（CREATE EXTENSION IF NOT EXISTS btree_gist）[02_02/D-05]
+├─ 🟢 新增｜獨立 Boundary `modules/schedule/` 四層結構與 `platform`/`auth.guards` 禁依賴 `schedule` `import-linter` 硬契約 [02_02/D-01]
+├─ 🟢 新增｜表 `clinic_rooms`（診間主檔，軟停用禁硬刪，Partial Unique `uq_clinic_rooms_clinic_active_name` 與排序索引）[02_02/D-01][02_02/D-02]
+├─ 🟢 新增｜表 `shift_templates`（完全自訂動態班別：CHECK `end_time > start_time`、`overlap_priority >= 1`、Partial Unique 啟用同名與系統碼，並為既有診所冪等補齊早／午／晚三班）[02_02/D-01][02_02/D-03][02_02/D-09]
+├─ 🟢 新增｜表 `weekly_schedule_templates`（每週門診表範本：`practitioner_id` 對齊 FHIR、`day_of_week 1..7`、`default_max_quota >= 1`、啟用同星期班別診間 Partial Unique）[02_02/D-01][02_02/D-04][02_02/D-06]
+└─ 🟢 新增｜表 `clinic_sessions`（門診診次主表：全快照鎖歷史、`practitioner_id`、`status` 三態 `OPEN/CLOSED_FOR_NEW/SUSPENDED`、`next_sequence_no >= 0`、`Asia/Taipei` `starts_at/ends_at` 與 `source_weekly_template_id ON DELETE SET NULL`）[02_02/D-01][02_02/D-02][02_02/D-04][02_02/D-07][02_02/D-09]
+   └─ 🟢 新增｜Partial Exclusion `ex_clinic_sessions_room_time_no_overlap`（`EXCLUDE USING gist (clinic_id WITH =, room_id WITH =, tstzrange(starts_at, ends_at, '[)') WITH &&) WHERE (status <> 'SUSPENDED')`；刻意不對 `practitioner_id` 加限制以支援多診間彈性，人事工時依打卡／人事班表獨立計算與診間數無關）[02_02/D-05]
 ```
 
 ---
