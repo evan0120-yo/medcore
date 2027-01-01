@@ -71,7 +71,7 @@
     "statusDefaultOff": "Role Default OFF",
     "statusGranted": "Override GRANT",
     "statusDenied": "Override DENY",
-    "stageActive": "1.1 Active",
+    "stageActive": "{{stage}} Active",
     "stagePlanned": "{{stage}} Planned",
     "badgeOwnerRestricted": "🔒 Critical",
     "badgeStatutory": "⚖️ Statutory Clinical",
@@ -82,7 +82,7 @@
     "groups": {
       "CLINIC_ADMIN": "Clinic Admin & Security (1.1)",
       "REGISTRATION": "Registration & Queue (1.2)",
-      "ENCOUNTER": "Triage & Encounter (1.3)",
+      "ENCOUNTER": "Triage & Encounter (1.2 / 1.3)",
       "ORDER": "Orders & Nursing Execution (1.4)",
       "PHARMACY": "Prescriptions & Pharmacy (1.5)"
     },
@@ -100,7 +100,8 @@
       "QUEUE_MANAGE": "Manage waiting queue and calling order",
       "CLINIC_SCHEDULE_MANAGE": "Manage physician clinic schedules",
       "CLINICAL_BACKGROUND_EDIT": "Edit triage vitals and clinical background",
-      "ALLERGY_EDIT": "Manage patient allergies and medication alerts",
+      "ALLERGY_READ": "View privacy-shielded allergy and clinical alerts (read-only)",
+      "ALLERGY_EDIT": "Manage patient allergies, soft-removals, and clinical alerts",
       "ENCOUNTER_READ": "Read outpatient clinical notes and encounters",
       "ENCOUNTER_WRITE": "Author and sign outpatient clinical records (Statutory)",
       "ORDER_CREATE": "Create and cancel clinical orders (Statutory)",

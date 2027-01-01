@@ -70,7 +70,7 @@ class UpdateClinicPoliciesUseCase:
                 session=session,
             )
 
-            # 4. 留存 before_data，檢核 E4 並更新 clinics 登入政策欄位
+            # 4. 留存 4 項政策 before_data，檢核 E4 並更新 clinics 政策欄位
             (
                 snapshot,
                 before_data,
@@ -80,6 +80,8 @@ class UpdateClinicPoliciesUseCase:
                 clinic_id=auth_context.clinic_id,
                 allow_password_login=payload.allow_password_login,
                 allow_badge_login=payload.allow_badge_login,
+                outpatient_workflow_mode=payload.outpatient_workflow_mode,
+                allow_doctor_edit_vital_signs=payload.allow_doctor_edit_vital_signs,
                 active_badged_owner_count=active_badged_owner_count,
             )
 
@@ -104,6 +106,8 @@ class UpdateClinicPoliciesUseCase:
         return ClinicPoliciesResponseDto(
             allow_password_login=snapshot.allow_password_login,
             allow_badge_login=snapshot.allow_badge_login,
+            outpatient_workflow_mode=snapshot.outpatient_workflow_mode,
+            allow_doctor_edit_vital_signs=snapshot.allow_doctor_edit_vital_signs,
             active_owner_count=active_owner_count,
             active_badged_owner_count=active_badged_owner_count,
             updated_at=snapshot.updated_at,

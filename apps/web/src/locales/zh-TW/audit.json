@@ -45,6 +45,10 @@
     "STAFF_PASSWORD_RESET": "重設員工臨時密碼",
     "STAFF_BADGE_BOUND": "綁定員工卡",
     "STAFF_BADGE_REPLACED": "換綁員工卡",
-    "STAFF_BADGE_UNBOUND": "掛失／解除員工卡綁定"
+    "STAFF_BADGE_UNBOUND": "掛失／解除員工卡綁定",
+    "PATIENT_CREATED": "建立病人主檔",
+    "PATIENT_UPDATED": "更新病人行政基本資料",
+    "PATIENT_CLINICAL_BACKGROUND_UPDATED": "更新初診健康背景與他院用藥",
+    "PATIENT_ALLERGY_UPDATED": "維護病人過敏史與重大臨床註記"
   }
 }

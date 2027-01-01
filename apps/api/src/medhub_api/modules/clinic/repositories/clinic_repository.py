@@ -44,6 +44,8 @@ class ClinicRepository:
         practice_license_number: str | None = None,
         allow_password_login: bool = True,
         allow_badge_login: bool = True,
+        outpatient_workflow_mode: str = "STRICT_SEPARATED",
+        allow_doctor_edit_vital_signs: bool = False,
     ) -> ClinicModel:
         """建立單診所主檔（由部署初始化腳本或交易 UseCase 呼叫）。"""
         clinic = ClinicModel(
@@ -57,6 +59,8 @@ class ClinicRepository:
             practice_license_number=practice_license_number,
             allow_password_login=allow_password_login,
             allow_badge_login=allow_badge_login,
+            outpatient_workflow_mode=outpatient_workflow_mode,
+            allow_doctor_edit_vital_signs=allow_doctor_edit_vital_signs,
         )
         session.add(clinic)
         await session.flush()
@@ -96,10 +100,16 @@ class ClinicRepository:
         clinic: ClinicModel,
         allow_password_login: bool,
         allow_badge_login: bool,
+        outpatient_workflow_mode: str | None = None,
+        allow_doctor_edit_vital_signs: bool | None = None,
     ) -> ClinicModel:
-        """更新診所登入政策開關。"""
+        """更新診所高權限政策開關（登入方式、門診狀態機模式與醫師覆寫 Vital Signs 開關）。"""
         clinic.allow_password_login = allow_password_login
         clinic.allow_badge_login = allow_badge_login
+        if outpatient_workflow_mode is not None:
+            clinic.outpatient_workflow_mode = outpatient_workflow_mode
+        if allow_doctor_edit_vital_signs is not None:
+            clinic.allow_doctor_edit_vital_signs = allow_doctor_edit_vital_signs
         clinic.updated_at = datetime.now(UTC)
         await session.flush()
         return clinic

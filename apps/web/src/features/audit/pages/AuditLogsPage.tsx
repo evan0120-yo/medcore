@@ -35,6 +35,10 @@ const AUDIT_EVENT_TYPES: AuditEventType[] = [
   "STAFF_BADGE_BOUND",
   "STAFF_BADGE_REPLACED",
   "STAFF_BADGE_UNBOUND",
+  "PATIENT_CREATED",
+  "PATIENT_UPDATED",
+  "PATIENT_CLINICAL_BACKGROUND_UPDATED",
+  "PATIENT_ALLERGY_UPDATED",
 ];
 
 function toIsoIfPresent(localDateTime: string): string | undefined {

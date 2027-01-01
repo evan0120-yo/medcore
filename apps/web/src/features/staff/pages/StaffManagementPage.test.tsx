@@ -12,7 +12,9 @@ function buildFieldSettings() {
   return {
     lockedClinicFields: ["name", "address", "phone", "defaultLocale"],
     lockedStaffFields: ["displayName", "email", "roles"],
+    lockedPatientFields: ["name", "gender", "birthDate"],
     clinicFields: [],
+    patientFields: [],
     staffFields: [
       {
         scope: "STAFF",

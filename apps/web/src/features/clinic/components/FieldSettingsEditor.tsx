@@ -29,6 +29,7 @@ export function FieldSettingsEditor() {
 
   const [clinicFields, setClinicFields] = useState<FieldSettingItemDto[]>([]);
   const [staffFields, setStaffFields] = useState<FieldSettingItemDto[]>([]);
+  const [patientFields, setPatientFields] = useState<FieldSettingItemDto[]>([]);
   const [savedNotice, setSavedNotice] = useState(false);
 
   useEffect(() => {
@@ -37,29 +38,39 @@ export function FieldSettingsEditor() {
     }
     setClinicFields(data.clinicFields);
     setStaffFields(data.staffFields);
+    setPatientFields(data.patientFields);
   }, [data]);
 
   const updateItem = (
-    scope: "CLINIC" | "STAFF",
+    scope: "CLINIC" | "STAFF" | "PATIENT",
     fieldKey: string,
     updater: (prev: FieldSettingItemDto) => FieldSettingItemDto,
   ) => {
     setSavedNotice(false);
-    const setter = scope === "CLINIC" ? setClinicFields : setStaffFields;
+    const setter =
+      scope === "CLINIC" ? setClinicFields : scope === "STAFF" ? setStaffFields : setPatientFields;
     setter((prev) => prev.map((item) => (item.fieldKey === fieldKey ? updater(item) : item)));
   };
 
-  const handleToggleVisible = (scope: "CLINIC" | "STAFF", fieldKey: string, checked: boolean) => {
+  const handleToggleVisible = (
+    scope: "CLINIC" | "STAFF" | "PATIENT",
+    fieldKey: string,
+    checked: boolean,
+  ) => {
     updateItem(scope, fieldKey, (prev) => ({
       ...prev,
       isVisible: checked,
-      // 隱藏時前端即時同步清除必填與必填角色（對齊 01_03/D-05）
+      // 隱藏時前端即時同步清除必填與必填角色（對齊 01_03/D-05、02_01/D-08、TC-007）
       isRequired: checked ? prev.isRequired : false,
       requiredRoles: checked ? (prev.requiredRoles ?? []) : [],
     }));
   };
 
-  const handleToggleRequired = (scope: "CLINIC" | "STAFF", fieldKey: string, checked: boolean) => {
+  const handleToggleRequired = (
+    scope: "CLINIC" | "STAFF" | "PATIENT",
+    fieldKey: string,
+    checked: boolean,
+  ) => {
     updateItem(scope, fieldKey, (prev) => ({
       ...prev,
       isRequired: prev.isVisible ? checked : false,
@@ -87,7 +98,7 @@ export function FieldSettingsEditor() {
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSavedNotice(false);
-    const allItems = [...clinicFields, ...staffFields].map((item) => ({
+    const allItems = [...clinicFields, ...staffFields, ...patientFields].map((item) => ({
       scope: item.scope,
       fieldKey: item.fieldKey,
       isVisible: item.isVisible,
@@ -129,10 +140,14 @@ export function FieldSettingsEditor() {
 
   const renderFieldTable = (
     title: string,
-    scope: "CLINIC" | "STAFF",
+    scope: "CLINIC" | "STAFF" | "PATIENT",
     items: FieldSettingItemDto[],
   ) => (
-    <div className="space-y-2">
+    <section
+      aria-label={title}
+      data-testid={`field-settings-section-${scope.toLowerCase()}`}
+      className="space-y-2"
+    >
       <h3 className="text-sm font-semibold">{title}</h3>
       <div className="overflow-x-auto rounded-lg border border-border">
         <table className="w-full text-left text-sm">
@@ -145,7 +160,9 @@ export function FieldSettingsEditor() {
           </thead>
           <tbody className="divide-y divide-border">
             {items.map((item) => {
-              const fieldLabel = t(`fieldSettings.managedFieldNames.${item.fieldKey}`, {
+              const nameGroup =
+                scope === "PATIENT" ? "patientManagedFieldNames" : "managedFieldNames";
+              const fieldLabel = t(`fieldSettings.${nameGroup}.${item.fieldKey}`, {
                 defaultValue: item.fieldKey,
               });
               return (
@@ -155,6 +172,7 @@ export function FieldSettingsEditor() {
                     <label className="inline-flex items-center gap-2 text-xs">
                       <input
                         type="checkbox"
+                        data-testid={`field-${scope.toLowerCase()}-${item.fieldKey}-visible`}
                         aria-label={`${fieldLabel} ${t("fieldSettings.colVisible")}`}
                         checked={item.isVisible}
                         onChange={(e) =>
@@ -204,6 +222,7 @@ export function FieldSettingsEditor() {
                       <label className="inline-flex items-center gap-2 text-xs">
                         <input
                           type="checkbox"
+                          data-testid={`field-${scope.toLowerCase()}-${item.fieldKey}-required`}
                           aria-label={`${fieldLabel} ${t("fieldSettings.colRequired")}`}
                           checked={item.isRequired}
                           disabled={!item.isVisible || updateSettings.isPending}
@@ -225,7 +244,7 @@ export function FieldSettingsEditor() {
           </tbody>
         </table>
       </div>
-    </div>
+    </section>
   );
 
   return (
@@ -239,7 +258,7 @@ export function FieldSettingsEditor() {
           <p className="text-xs font-semibold text-foreground">
             {t("fieldSettings.lockedSectionTitle")}
           </p>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-3">
             <div>
               <p className="mb-1.5 text-xs text-muted-foreground">
                 {t("fieldSettings.lockedClinicLabel")}
@@ -264,6 +283,18 @@ export function FieldSettingsEditor() {
                 ))}
               </div>
             </div>
+            <div data-testid="locked-patient-fields">
+              <p className="mb-1.5 text-xs text-muted-foreground">
+                {t("fieldSettings.lockedPatientLabel")}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {data.lockedPatientFields.map((key) => (
+                  <Badge key={key} variant="secondary" className="text-xs">
+                    {t(`fieldSettings.lockedPatientFieldNames.${key}`, { defaultValue: key })}
+                  </Badge>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
 
@@ -272,6 +303,7 @@ export function FieldSettingsEditor() {
         <form onSubmit={handleSubmit} className="space-y-6">
           {renderFieldTable(t("fieldSettings.clinicSectionTitle"), "CLINIC", clinicFields)}
           {renderFieldTable(t("fieldSettings.staffSectionTitle"), "STAFF", staffFields)}
+          {renderFieldTable(t("fieldSettings.patientSectionTitle"), "PATIENT", patientFields)}
 
           {savedNotice && (
             <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">

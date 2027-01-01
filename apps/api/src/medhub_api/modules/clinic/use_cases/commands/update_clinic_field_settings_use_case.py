@@ -18,7 +18,7 @@ from medhub_api.modules.clinic.services.commands.clinic_command_service import (
 
 
 class UpdateClinicFieldSettingsUseCase:
-    """整批更新預置擴充欄位顯示／必填規則（API #4，含隱藏清必填與管藥永選填防呆，對齊 D-01、D-05）。"""
+    """整批更新預置擴充欄位顯示／必填規則（API #4，含 20 欄白名單、管藥永選填與隱藏禁必填 400 防呆，對齊 02_01/D-08）。"""
 
     def __init__(
         self,
@@ -42,7 +42,7 @@ class UpdateClinicFieldSettingsUseCase:
                 status_code=403,
             )
 
-        # 1. 驗證 10 欄白名單無重複、管藥執照禁設必填，並套用隱藏自動清除必填規則
+        # 1. 驗證 20 欄白名單無重複、管藥執照禁設必填，並對隱藏＋必填矛盾組合嚴格回 400（TC-007）
         normalized_rows = normalize_and_validate_field_settings_items(payload.items)
 
         # 2. 開啟單一 UnitOfWork 交易：留存舊規則並整批 Upsert 至 clinic_field_settings

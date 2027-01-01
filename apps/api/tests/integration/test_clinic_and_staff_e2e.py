@@ -142,8 +142,8 @@ async def test_clinic_profile_and_field_settings_e2e() -> None:
             assert bad_rule_resp.status_code == 400
             assert bad_rule_resp.json()["code"] == "FIELD_SETTING_RULE_VIOLATION"
 
-            # 4. 設定執業執照對 DOCTOR 必填、specialty 隱藏自動清必填、responsible_doctor_name 必填
-            rule_update_resp = await owner_client.put(
+            # 4. TC-007：直打 API 送出隱藏＋必填矛盾組合必回 400 FIELD_SETTING_RULE_VIOLATION
+            hidden_required_resp = await owner_client.put(
                 "/api/v1/clinic/field-settings",
                 json={
                     "items": [
@@ -152,6 +152,29 @@ async def test_clinic_profile_and_field_settings_e2e() -> None:
                             "fieldKey": "specialty",
                             "isVisible": False,
                             "isRequired": True,
+                            "requiredRoles": empty_roles,
+                        }
+                    ]
+                },
+                headers=CSRF_HEADERS,
+            )
+            assert hidden_required_resp.status_code == 400
+            assert hidden_required_resp.json()["code"] == "FIELD_SETTING_RULE_VIOLATION"
+            assert (
+                hidden_required_resp.json()["messageKey"]
+                == "errors.clinic.hiddenFieldCannotBeRequired"
+            )
+
+            # 4b. 設定執業執照對 DOCTOR 必填、specialty 隱藏（isRequired=False）、responsible_doctor_name 必填
+            rule_update_resp = await owner_client.put(
+                "/api/v1/clinic/field-settings",
+                json={
+                    "items": [
+                        {
+                            "scope": "CLINIC",
+                            "fieldKey": "specialty",
+                            "isVisible": False,
+                            "isRequired": False,
                             "requiredRoles": empty_roles,
                         },
                         {
@@ -688,10 +711,10 @@ async def test_hybrid_rbac_zero_second_overrides_and_profile_extension_e2e() -> 
         admin_client = await _login_client(harness, "admin@clinic.tw", "AdminPassword123!")
 
         try:
-            # 1. 權限目錄 API 回傳全部 24 項權限與 6 角色預設映射
+            # 1. 權限目錄 API 回傳全部 25 項權限（02_01 新增 ALLERGY_READ）與 6 角色預設映射
             catalog_resp = await owner_client.get("/api/v1/staff/permission-catalog")
             assert catalog_resp.status_code == 200
-            assert len(catalog_resp.json()["permissions"]) == 24
+            assert len(catalog_resp.json()["permissions"]) == 25
             assert len(catalog_resp.json()["roleDefaults"]) == 6
 
             # 2. 覆寫前：櫃檯不可讀 /clinic/profile（403），Admin 可讀 /staff（200）

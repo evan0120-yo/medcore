@@ -23,12 +23,14 @@
   },
   "fieldSettings": {
     "title": "Form Field Visibility & Required Rules",
-    "description": "The 7 statutory core fields are permanently visible and required; 10 preset extension fields can be configured below.",
+    "description": "The 10 statutory core fields are permanently visible and required; 20 preset extension fields (clinic, staff, and patient) can be configured below.",
     "lockedSectionTitle": "Core Locked Fields (Always Visible & Required)",
     "lockedClinicLabel": "Clinic Core (4)",
     "lockedStaffLabel": "Staff Core (3)",
+    "lockedPatientLabel": "Patient Statutory Core (3)",
     "clinicSectionTitle": "Clinic Extension Fields (4)",
     "staffSectionTitle": "Staff Extension Fields (6)",
+    "patientSectionTitle": "Patient Demographics & Clinical Background (10)",
     "colField": "Field",
     "colVisible": "Visible",
     "colRequired": "Required Rule",
@@ -45,6 +47,11 @@
       "email": "Staff Email",
       "roles": "Staff Roles"
     },
+    "lockedPatientFieldNames": {
+      "name": "Patient Name",
+      "gender": "Patient Gender",
+      "birthDate": "Date of Birth"
+    },
     "managedFieldNames": {
       "responsible_doctor_name": "Responsible Physician",
       "institution_code": "Medical Institution Code",
@@ -56,17 +63,36 @@
       "employee_code": "Employee Code",
       "phone": "Phone",
       "notes": "Notes"
+    },
+    "patientManagedFieldNames": {
+      "phone": "Phone Number",
+      "address": "Address",
+      "identity_document": "ID Type & Number",
+      "emergency_contact": "Emergency Contact",
+      "notes": "Patient Notes",
+      "past_medical_history": "Past Medical History",
+      "surgical_history": "Surgical History",
+      "current_medications": "External Medications",
+      "family_social_history": "Family & Social History",
+      "special_notes": "Special Notes (TOCC)"
     }
   },
   "policies": {
     "title": "High-Privilege Security Policies (Clinic Owner Only)",
-    "description": "Configure clinic-wide login methods with E3/E4/E5 anti-lockout guards and transactional serialization.",
+    "description": "Configure clinic-wide login security, outpatient check-in workflow mode, and clinical Vital Signs override policies.",
     "metricsActiveOwners": "Active Clinic Owners",
     "metricsBadgedOwners": "Active Owners with Bound Badge",
     "allowPasswordLogin": "Allow Email & Password Login",
     "allowPasswordLoginDesc": "When disabled, general staff cannot use passwords (only a Clinic Owner in a 24h platform rescue window may enter).",
     "allowBadgeLogin": "Allow Staff Badge Tap Login",
     "allowBadgeLoginDesc": "When enabled, staff can sign in immediately with a USB badge reader.",
+    "outpatientSectionTitle": "Outpatient Workflow & Clinical Policies (Phase 1.2)",
+    "outpatientWorkflowMode": "Outpatient Workflow Mode",
+    "outpatientWorkflowModeDesc": "Defaults to strict separation of check-in and consultation; solo clinics may allow skipping check-in to start consultation directly.",
+    "workflowStrictSeparated": "Strict Separation (Default: Scheduled → Checked-In / Waiting → In Consultation)",
+    "workflowAllowSkipCheckin": "Allow Skipping Check-In (Start Consultation Directly from Scheduled)",
+    "allowDoctorEditVitalSigns": "Allow Physicians to Edit Existing Vital Signs Directly Without '+'",
+    "allowDoctorEditVitalSignsDesc": "Disabled by default (all staff append measurements via '+'). When enabled, only physicians may edit existing entries with full audit trail.",
     "e4Warning": "At least one active Clinic Owner must have a bound staff badge before disabling password login (E4).",
     "saveSuccess": "Security policies updated and recorded in audit logs."
   }

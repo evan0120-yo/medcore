@@ -176,11 +176,15 @@ export function PermissionMatrixEditor({
                         <div className="flex flex-wrap items-center gap-1">
                           <code className="text-[10px] text-muted-foreground">{item.code}</code>
                           <Badge
-                            variant={item.implementedIn === "1.1" ? "success" : "secondary"}
+                            variant={
+                              item.implementedIn === "1.1" || item.implementedIn === "1.2"
+                                ? "success"
+                                : "secondary"
+                            }
                             className="px-1.5 py-0 text-[10px]"
                           >
-                            {item.implementedIn === "1.1"
-                              ? t("permissions.stageActive")
+                            {item.implementedIn === "1.1" || item.implementedIn === "1.2"
+                              ? t("permissions.stageActive", { stage: item.implementedIn })
                               : t("permissions.stagePlanned", { stage: item.implementedIn })}
                           </Badge>
                           {item.isOwnerRestricted && (

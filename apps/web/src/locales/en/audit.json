@@ -45,6 +45,10 @@
     "STAFF_PASSWORD_RESET": "Staff Temporary Password Reset",
     "STAFF_BADGE_BOUND": "Staff Badge Bound",
     "STAFF_BADGE_REPLACED": "Staff Badge Replaced",
-    "STAFF_BADGE_UNBOUND": "Staff Badge Unbound"
+    "STAFF_BADGE_UNBOUND": "Staff Badge Unbound",
+    "PATIENT_CREATED": "Patient Record Created",
+    "PATIENT_UPDATED": "Patient Demographics Updated",
+    "PATIENT_CLINICAL_BACKGROUND_UPDATED": "Clinical Background & External Medications Updated",
+    "PATIENT_ALLERGY_UPDATED": "Patient Allergies & Clinical Alerts Updated"
   }
 }

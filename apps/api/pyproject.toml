@@ -156,6 +156,7 @@ source_modules = [
     "medhub_api.modules.audit",
     "medhub_api.modules.auth",
     "medhub_api.modules.platform",
+    "medhub_api.modules.patient",
 ]
 forbidden_modules = [
     "medhub_api.modules.clinic.services.commands",
@@ -210,6 +211,7 @@ source_modules = [
     "medhub_api.modules.audit",
     "medhub_api.modules.auth",
     "medhub_api.modules.platform",
+    "medhub_api.modules.patient",
 ]
 forbidden_modules = [
     "medhub_api.modules.staff.services.commands",
@@ -264,6 +266,7 @@ source_modules = [
     "medhub_api.modules.staff",
     "medhub_api.modules.auth",
     "medhub_api.modules.platform",
+    "medhub_api.modules.patient",
 ]
 forbidden_modules = [
     "medhub_api.modules.audit.services.commands",
@@ -306,7 +309,7 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "auth.guards 嚴格零依賴 audit、platform 與 clinic（防循環匯入）"
+name = "auth.guards 嚴格零依賴 audit、platform、clinic 與 patient（防循環匯入）"
 type = "forbidden"
 source_modules = [
     "medhub_api.modules.auth.guards",
@@ -315,6 +318,7 @@ forbidden_modules = [
     "medhub_api.modules.audit",
     "medhub_api.modules.platform",
     "medhub_api.modules.clinic",
+    "medhub_api.modules.patient",
 ]
 
 [[tool.importlinter.contracts]]
@@ -327,13 +331,14 @@ source_modules = [
     "medhub_api.modules.staff",
     "medhub_api.modules.audit",
     "medhub_api.modules.platform",
+    "medhub_api.modules.patient",
 ]
 forbidden_modules = [
     "medhub_api.modules.auth.services.commands",
     "medhub_api.modules.auth.repositories",
 ]
 
-# 8. platform 模組單向分層、禁跳層與跨 Boundary 封裝契約（01_02/D-01）
+# 8. platform 模組單向分層、禁跳層、跨 Boundary 封裝與零臨床契約（01_02/D-01、02_01/D-01）
 # 未來新增臨床模組（registration / encounter / order / execution / pharmacy）時，
 # 必須同步加入 platform 禁止依賴所有臨床模組的 forbidden 契約，從程式碼層永久落實零臨床權限。
 [[tool.importlinter.contracts]]
@@ -357,6 +362,16 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
+name = "platform 嚴格零依賴臨床模組（patient）"
+type = "forbidden"
+source_modules = [
+    "medhub_api.modules.platform",
+]
+forbidden_modules = [
+    "medhub_api.modules.patient",
+]
+
+[[tool.importlinter.contracts]]
 name = "跨模組禁止存取 platform 內部實作"
 type = "forbidden"
 allow_indirect_imports = true
@@ -366,8 +381,64 @@ source_modules = [
     "medhub_api.modules.staff",
     "medhub_api.modules.audit",
     "medhub_api.modules.auth",
+    "medhub_api.modules.patient",
 ]
 forbidden_modules = [
     "medhub_api.modules.platform.services.commands",
+]
+
+# 9. patient 模組單向四層分層、禁跳層與跨 Boundary 封裝契約（02_01/D-01）
+[[tool.importlinter.contracts]]
+name = "patient 模組單向四層分層"
+type = "layers"
+layers = [
+    "medhub_api.modules.patient.controllers",
+    "medhub_api.modules.patient.use_cases",
+    "medhub_api.modules.patient.services",
+    "medhub_api.modules.patient.repositories",
+    "medhub_api.modules.patient.models",
+]
+
+[[tool.importlinter.contracts]]
+name = "patient Controller 禁止跳層"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = [
+    "medhub_api.modules.patient.controllers",
+]
+forbidden_modules = [
+    "medhub_api.modules.patient.services",
+    "medhub_api.modules.patient.repositories",
+    "medhub_api.modules.patient.models",
+]
+
+[[tool.importlinter.contracts]]
+name = "patient UseCase 禁止跳過 Service 直呼 Repository 或 Model"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = [
+    "medhub_api.modules.patient.use_cases",
+]
+forbidden_modules = [
+    "medhub_api.modules.patient.repositories",
+    "medhub_api.modules.patient.models",
+]
+
+[[tool.importlinter.contracts]]
+name = "跨模組禁止存取 patient 內部實作"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = [
+    "medhub_api.modules.health",
+    "medhub_api.modules.clinic",
+    "medhub_api.modules.staff",
+    "medhub_api.modules.audit",
+    "medhub_api.modules.auth",
+    "medhub_api.modules.platform",
+]
+forbidden_modules = [
+    "medhub_api.modules.patient.services.commands",
+    "medhub_api.modules.patient.repositories",
+    "medhub_api.modules.patient.models",
 ]
 

@@ -17,6 +17,7 @@ from medhub_api.modules.auth.controllers.auth_controller import router as auth_r
 from medhub_api.modules.auth.controllers.profile_controller import router as profile_router
 from medhub_api.modules.clinic.controllers.clinic_controller import router as clinic_router
 from medhub_api.modules.health.controllers.health_controller import router as health_router
+from medhub_api.modules.patient.controllers.patient_controller import router as patient_router
 from medhub_api.modules.platform.controllers.platform_controller import router as platform_router
 from medhub_api.modules.staff.controllers.staff_controller import router as staff_router
 
@@ -70,6 +71,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(audit_router, prefix=resolved_settings.api_prefix)
     application.include_router(clinic_router, prefix=resolved_settings.api_prefix)
     application.include_router(staff_router, prefix=resolved_settings.api_prefix)
+    application.include_router(patient_router, prefix=resolved_settings.api_prefix)
 
     return application
 

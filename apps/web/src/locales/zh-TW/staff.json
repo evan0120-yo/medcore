@@ -71,7 +71,7 @@
     "statusDefaultOff": "角色預設關閉",
     "statusGranted": "個人額外開啟 (GRANT)",
     "statusDenied": "個人明確關閉 (DENY)",
-    "stageActive": "1.1 已啟用",
+    "stageActive": "{{stage}} 已啟用",
     "stagePlanned": "{{stage}} 預配置",
     "badgeOwnerRestricted": "🔒 最高敏感",
     "badgeStatutory": "⚖️ 法定醫事職責",
@@ -82,7 +82,7 @@
     "groups": {
       "CLINIC_ADMIN": "診所行政與安全（1.1）",
       "REGISTRATION": "掛號與候診（1.2）",
-      "ENCOUNTER": "初評與門診看診（1.3）",
+      "ENCOUNTER": "初評與門診看診（1.2 / 1.3）",
       "ORDER": "醫囑與護理執行（1.4）",
       "PHARMACY": "處方與藥局發藥（1.5）"
     },
@@ -100,7 +100,8 @@
       "QUEUE_MANAGE": "操作候診叫號與診間排序",
       "CLINIC_SCHEDULE_MANAGE": "管理醫師看診班表與診次",
       "CLINICAL_BACKGROUND_EDIT": "編輯護理初評、生命徵象與臨床背景",
-      "ALLERGY_EDIT": "維護病人過敏史與用藥警示",
+      "ALLERGY_READ": "展開檢視防窺過敏史與重大臨床註記（唯讀）",
+      "ALLERGY_EDIT": "維護病人過敏史、軟解除與重大臨床註記",
       "ENCOUNTER_READ": "查閱門診看診紀錄與病歷",
       "ENCOUNTER_WRITE": "撰寫與簽署門診病歷（法定醫師職責）",
       "ORDER_CREATE": "開立與取消臨床醫囑（法定醫師職責）",

@@ -4,7 +4,7 @@ import os
 from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import cast
 from uuid import UUID, uuid4
 
@@ -47,6 +47,32 @@ from medhub_api.modules.clinic.repositories.clinic_field_setting_repository impo
     FieldSettingUpsertRow,
 )
 from medhub_api.modules.clinic.repositories.clinic_repository import ClinicRepository
+from medhub_api.modules.patient.dependencies import (
+    get_clinic_chart_sequence_repository,
+    get_patient_allergy_repository,
+    get_patient_clinical_background_repository,
+    get_patient_repository,
+)
+from medhub_api.modules.patient.enums.patient_enums import AllergyItemStatus
+from medhub_api.modules.patient.models.patient_allergy_log_model import PatientAllergyLogModel
+from medhub_api.modules.patient.models.patient_allergy_model import PatientAllergyModel
+from medhub_api.modules.patient.models.patient_clinical_background_model import (
+    PatientClinicalBackgroundModel,
+)
+from medhub_api.modules.patient.models.patient_external_medication_model import (
+    PatientExternalMedicationModel,
+)
+from medhub_api.modules.patient.models.patient_model import PatientModel
+from medhub_api.modules.patient.repositories.clinic_chart_sequence_repository import (
+    ClinicChartSequenceRepository,
+)
+from medhub_api.modules.patient.repositories.patient_allergy_repository import (
+    PatientAllergyRepository,
+)
+from medhub_api.modules.patient.repositories.patient_clinical_background_repository import (
+    PatientClinicalBackgroundRepository,
+)
+from medhub_api.modules.patient.repositories.patient_repository import PatientRepository
 from medhub_api.modules.staff.dependencies import (
     get_user_credential_repository,
     get_user_permission_override_repository,
@@ -190,6 +216,18 @@ class InMemoryDbState:
         default_factory=list[UserPermissionOverrideModel]
     )
     audit_logs: list[AuditLogModel] = field(default_factory=list[AuditLogModel])
+    clinic_chart_sequences: dict[UUID, int] = field(default_factory=dict[UUID, int])
+    patients: list[PatientModel] = field(default_factory=list[PatientModel])
+    patient_clinical_backgrounds: list[PatientClinicalBackgroundModel] = field(
+        default_factory=list[PatientClinicalBackgroundModel]
+    )
+    patient_external_medications: list[PatientExternalMedicationModel] = field(
+        default_factory=list[PatientExternalMedicationModel]
+    )
+    patient_allergies: list[PatientAllergyModel] = field(default_factory=list[PatientAllergyModel])
+    patient_allergy_logs: list[PatientAllergyLogModel] = field(
+        default_factory=list[PatientAllergyLogModel]
+    )
     clinic_row_locks: dict[UUID, asyncio.Lock] = field(default_factory=dict[UUID, asyncio.Lock])
 
 
@@ -210,6 +248,12 @@ def _snapshot_state(state: InMemoryDbState) -> tuple[object, ...]:
         copy.deepcopy(state.user_credentials),
         copy.deepcopy(state.user_permission_overrides),
         copy.deepcopy(state.audit_logs),
+        copy.deepcopy(state.clinic_chart_sequences),
+        copy.deepcopy(state.patients),
+        copy.deepcopy(state.patient_clinical_backgrounds),
+        copy.deepcopy(state.patient_external_medications),
+        copy.deepcopy(state.patient_allergies),
+        copy.deepcopy(state.patient_allergy_logs),
     )
 
 
@@ -222,6 +266,12 @@ def _restore_state(state: InMemoryDbState, snapshot: tuple[object, ...]) -> None
         state.user_credentials,
         state.user_permission_overrides,
         state.audit_logs,
+        state.clinic_chart_sequences,
+        state.patients,
+        state.patient_clinical_backgrounds,
+        state.patient_external_medications,
+        state.patient_allergies,
+        state.patient_allergy_logs,
     ) = cast(
         tuple[
             list[ClinicModel],
@@ -231,6 +281,12 @@ def _restore_state(state: InMemoryDbState, snapshot: tuple[object, ...]) -> None
             list[UserCredentialModel],
             list[UserPermissionOverrideModel],
             list[AuditLogModel],
+            dict[UUID, int],
+            list[PatientModel],
+            list[PatientClinicalBackgroundModel],
+            list[PatientExternalMedicationModel],
+            list[PatientAllergyModel],
+            list[PatientAllergyLogModel],
         ],
         snapshot,
     )
@@ -313,6 +369,8 @@ class InMemoryClinicRepository(ClinicRepository):
         practice_license_number: str | None = None,
         allow_password_login: bool = True,
         allow_badge_login: bool = True,
+        outpatient_workflow_mode: str = "STRICT_SEPARATED",
+        allow_doctor_edit_vital_signs: bool = False,
     ) -> ClinicModel:
         _ = session
         now = datetime.now(UTC)
@@ -328,6 +386,8 @@ class InMemoryClinicRepository(ClinicRepository):
             practice_license_number=practice_license_number,
             allow_password_login=allow_password_login,
             allow_badge_login=allow_badge_login,
+            outpatient_workflow_mode=outpatient_workflow_mode,
+            allow_doctor_edit_vital_signs=allow_doctor_edit_vital_signs,
             created_at=now,
             updated_at=now,
         )
@@ -367,10 +427,16 @@ class InMemoryClinicRepository(ClinicRepository):
         clinic: ClinicModel,
         allow_password_login: bool,
         allow_badge_login: bool,
+        outpatient_workflow_mode: str | None = None,
+        allow_doctor_edit_vital_signs: bool | None = None,
     ) -> ClinicModel:
         _ = session
         clinic.allow_password_login = allow_password_login
         clinic.allow_badge_login = allow_badge_login
+        if outpatient_workflow_mode is not None:
+            clinic.outpatient_workflow_mode = outpatient_workflow_mode
+        if allow_doctor_edit_vital_signs is not None:
+            clinic.allow_doctor_edit_vital_signs = allow_doctor_edit_vital_signs
         clinic.updated_at = datetime.now(UTC)
         return clinic
 
@@ -411,7 +477,7 @@ class InMemoryClinicFieldSettingRepository(ClinicFieldSettingRepository):
                     scope=defn.scope.value,
                     field_key=defn.field_key,
                     is_visible=True,
-                    is_required=False,
+                    is_required=defn.default_is_required,
                     required_roles=[],
                     created_at=now,
                     updated_at=now,
@@ -1024,6 +1090,503 @@ class InMemoryAuditRepository(AuditRepository):
         return filtered[start : start + page_size], total
 
 
+class InMemoryClinicChartSequenceRepository(ClinicChartSequenceRepository):
+    def __init__(self, state: InMemoryDbState) -> None:
+        self._state = state
+
+    async def ensure_for_clinic(self, session: AsyncSession, *, clinic_id: UUID) -> None:
+        _ = session
+        self._state.clinic_chart_sequences.setdefault(clinic_id, 1)
+
+    async def allocate_next_number(self, session: AsyncSession, *, clinic_id: UUID) -> int:
+        _ = session
+        current = self._state.clinic_chart_sequences.get(clinic_id, 1)
+        self._state.clinic_chart_sequences[clinic_id] = current + 1
+        return current
+
+
+class InMemoryPatientRepository(PatientRepository):
+    def __init__(self, state: InMemoryDbState) -> None:
+        self._state = state
+
+    async def get_by_id(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        patient_id: UUID,
+    ) -> PatientModel | None:
+        _ = session
+        return next(
+            (p for p in self._state.patients if p.clinic_id == clinic_id and p.id == patient_id),
+            None,
+        )
+
+    async def find_by_document(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        id_type: str,
+        id_number: str,
+        exclude_patient_id: UUID | None = None,
+    ) -> PatientModel | None:
+        _ = session
+        return next(
+            (
+                p
+                for p in self._state.patients
+                if p.clinic_id == clinic_id
+                and p.id_type == id_type
+                and p.id_number == id_number
+                and (exclude_patient_id is None or p.id != exclude_patient_id)
+            ),
+            None,
+        )
+
+    async def find_potential_duplicates(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        name: str,
+        birth_date: date,
+        phone: str | None,
+    ) -> list[PatientModel]:
+        _ = session
+        lower_name = name.lower()
+        matches = [
+            p
+            for p in self._state.patients
+            if p.clinic_id == clinic_id
+            and p.name.lower() == lower_name
+            and (p.birth_date == birth_date or (phone is not None and p.phone == phone))
+        ]
+        matches.sort(key=lambda item: item.created_at)
+        return matches[:10]
+
+    async def list_paginated(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        keyword: str | None = None,
+        page: int = 1,
+        page_size: int = 20,
+    ) -> tuple[list[PatientModel], int]:
+        _ = session
+        filtered = [p for p in self._state.patients if p.clinic_id == clinic_id]
+        if keyword is not None and keyword.strip():
+            needle = keyword.strip().lower()
+            filtered = [
+                p
+                for p in filtered
+                if needle in p.name.lower()
+                or (p.phone is not None and needle in p.phone.lower())
+                or (p.id_number is not None and needle in p.id_number.lower())
+                or needle in p.birth_date.isoformat().lower()
+                or needle in p.chart_no.lower()
+            ]
+        filtered.sort(key=lambda item: (item.created_at, item.chart_no), reverse=True)
+        total = len(filtered)
+        start = (page - 1) * page_size
+        return filtered[start : start + page_size], total
+
+    async def create(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        chart_no: str,
+        name: str,
+        gender: str,
+        birth_date: date,
+        phone: str | None,
+        address: str | None,
+        id_type: str,
+        id_number: str | None,
+        emergency_contact_name: str | None,
+        emergency_contact_relation: str | None,
+        emergency_contact_phone: str | None,
+        notes: str | None,
+        allergy_status: str = "NOT_ASSESSED",
+        major_clinical_notes: str | None = None,
+        allergy_updated_by_id: UUID | None = None,
+        allergy_updated_by_name: str | None = None,
+        allergy_updated_at: datetime | None = None,
+    ) -> PatientModel:
+        _ = session
+        now = datetime.now(UTC)
+        patient = PatientModel(
+            id=uuid4(),
+            clinic_id=clinic_id,
+            chart_no=chart_no,
+            name=name,
+            gender=gender,
+            birth_date=birth_date,
+            phone=phone,
+            address=address,
+            id_type=id_type,
+            id_number=id_number,
+            emergency_contact_name=emergency_contact_name,
+            emergency_contact_relation=emergency_contact_relation,
+            emergency_contact_phone=emergency_contact_phone,
+            notes=notes,
+            allergy_status=allergy_status,
+            major_clinical_notes=major_clinical_notes,
+            allergy_updated_by_id=allergy_updated_by_id,
+            allergy_updated_by_name=allergy_updated_by_name,
+            allergy_updated_at=allergy_updated_at,
+            created_at=now,
+            updated_at=now,
+        )
+        self._state.patients.append(patient)
+        return patient
+
+    async def update_admin_profile(
+        self,
+        session: AsyncSession,
+        *,
+        patient: PatientModel,
+        name: str,
+        gender: str,
+        birth_date: date,
+        phone: str | None,
+        address: str | None,
+        id_type: str,
+        id_number: str | None,
+        emergency_contact_name: str | None,
+        emergency_contact_relation: str | None,
+        emergency_contact_phone: str | None,
+        notes: str | None,
+    ) -> PatientModel:
+        _ = session
+        patient.name = name
+        patient.gender = gender
+        patient.birth_date = birth_date
+        patient.phone = phone
+        patient.address = address
+        patient.id_type = id_type
+        patient.id_number = id_number
+        patient.emergency_contact_name = emergency_contact_name
+        patient.emergency_contact_relation = emergency_contact_relation
+        patient.emergency_contact_phone = emergency_contact_phone
+        patient.notes = notes
+        patient.updated_at = datetime.now(UTC)
+        return patient
+
+    async def update_allergy_header(
+        self,
+        session: AsyncSession,
+        *,
+        patient: PatientModel,
+        allergy_status: str,
+        major_clinical_notes: str | None,
+        updated_by_id: UUID,
+        updated_by_name: str,
+    ) -> PatientModel:
+        _ = session
+        now = datetime.now(UTC)
+        patient.allergy_status = allergy_status
+        patient.major_clinical_notes = major_clinical_notes
+        patient.allergy_updated_by_id = updated_by_id
+        patient.allergy_updated_by_name = updated_by_name
+        patient.allergy_updated_at = now
+        patient.updated_at = now
+        return patient
+
+
+class InMemoryPatientClinicalBackgroundRepository(PatientClinicalBackgroundRepository):
+    def __init__(self, state: InMemoryDbState) -> None:
+        self._state = state
+
+    async def get_background_by_patient_id(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        patient_id: UUID,
+    ) -> PatientClinicalBackgroundModel | None:
+        _ = session
+        return next(
+            (
+                bg
+                for bg in self._state.patient_clinical_backgrounds
+                if bg.clinic_id == clinic_id and bg.patient_id == patient_id
+            ),
+            None,
+        )
+
+    async def upsert_background(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        patient_id: UUID,
+        past_medical_history: str | None,
+        surgical_history: str | None,
+        family_social_history: str | None,
+        special_notes: str | None,
+        updated_by_id: UUID,
+        updated_by_name: str,
+    ) -> PatientClinicalBackgroundModel:
+        existing = await self.get_background_by_patient_id(
+            session, clinic_id=clinic_id, patient_id=patient_id
+        )
+        now = datetime.now(UTC)
+        if existing is not None:
+            existing.past_medical_history = past_medical_history
+            existing.surgical_history = surgical_history
+            existing.family_social_history = family_social_history
+            existing.special_notes = special_notes
+            existing.updated_by_id = updated_by_id
+            existing.updated_by_name = updated_by_name
+            existing.updated_at = now
+            return existing
+        model = PatientClinicalBackgroundModel(
+            patient_id=patient_id,
+            clinic_id=clinic_id,
+            past_medical_history=past_medical_history,
+            surgical_history=surgical_history,
+            family_social_history=family_social_history,
+            special_notes=special_notes,
+            updated_by_id=updated_by_id,
+            updated_by_name=updated_by_name,
+            created_at=now,
+            updated_at=now,
+        )
+        self._state.patient_clinical_backgrounds.append(model)
+        return model
+
+    async def list_external_medications(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        patient_id: UUID,
+    ) -> list[PatientExternalMedicationModel]:
+        _ = session
+        items = [
+            m
+            for m in self._state.patient_external_medications
+            if m.clinic_id == clinic_id and m.patient_id == patient_id
+        ]
+        items.sort(key=lambda item: (not item.is_active, item.created_at))
+        return items
+
+    async def create_external_medication(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        patient_id: UUID,
+        source_institution_name: str | None,
+        medication_text: str,
+        dosage_note: str | None,
+        source_type: str,
+        is_active: bool,
+        updated_by_id: UUID,
+        updated_by_name: str,
+    ) -> PatientExternalMedicationModel:
+        _ = session
+        now = datetime.now(UTC)
+        model = PatientExternalMedicationModel(
+            id=uuid4(),
+            clinic_id=clinic_id,
+            patient_id=patient_id,
+            source_institution_name=source_institution_name,
+            medication_text=medication_text,
+            dosage_note=dosage_note,
+            source_type=source_type,
+            source_clinic_id=None,
+            is_active=is_active,
+            updated_by_id=updated_by_id,
+            updated_by_name=updated_by_name,
+            created_at=now,
+            updated_at=now,
+        )
+        self._state.patient_external_medications.append(model)
+        return model
+
+    async def update_external_medication(
+        self,
+        session: AsyncSession,
+        *,
+        medication: PatientExternalMedicationModel,
+        source_institution_name: str | None,
+        medication_text: str,
+        dosage_note: str | None,
+        is_active: bool,
+        updated_by_id: UUID,
+        updated_by_name: str,
+    ) -> PatientExternalMedicationModel:
+        _ = session
+        medication.source_institution_name = source_institution_name
+        medication.medication_text = medication_text
+        medication.dosage_note = dosage_note
+        medication.is_active = is_active
+        medication.updated_by_id = updated_by_id
+        medication.updated_by_name = updated_by_name
+        medication.updated_at = datetime.now(UTC)
+        return medication
+
+    async def deactivate_external_medication(
+        self,
+        session: AsyncSession,
+        *,
+        medication: PatientExternalMedicationModel,
+        updated_by_id: UUID,
+        updated_by_name: str,
+    ) -> PatientExternalMedicationModel:
+        _ = session
+        medication.is_active = False
+        medication.updated_by_id = updated_by_id
+        medication.updated_by_name = updated_by_name
+        medication.updated_at = datetime.now(UTC)
+        return medication
+
+
+class InMemoryPatientAllergyRepository(PatientAllergyRepository):
+    def __init__(self, state: InMemoryDbState) -> None:
+        self._state = state
+
+    async def list_items_by_patient(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        patient_id: UUID,
+    ) -> list[PatientAllergyModel]:
+        _ = session
+        items = [
+            it
+            for it in self._state.patient_allergies
+            if it.clinic_id == clinic_id and it.patient_id == patient_id
+        ]
+        items.sort(key=lambda item: item.created_at)
+        return items
+
+    async def create_item(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        patient_id: UUID,
+        substance: str,
+        category: str,
+        reaction: str | None,
+        severity: str,
+        note: str | None,
+        created_by_id: UUID,
+        created_by_name: str,
+    ) -> PatientAllergyModel:
+        _ = session
+        now = datetime.now(UTC)
+        model = PatientAllergyModel(
+            id=uuid4(),
+            clinic_id=clinic_id,
+            patient_id=patient_id,
+            substance=substance,
+            category=category,
+            reaction=reaction,
+            severity=severity,
+            note=note,
+            status=AllergyItemStatus.ACTIVE.value,
+            created_by_id=created_by_id,
+            created_by_name=created_by_name,
+            removed_by_id=None,
+            removed_by_name=None,
+            removed_at=None,
+            removal_reason=None,
+            created_at=now,
+            updated_at=now,
+        )
+        self._state.patient_allergies.append(model)
+        return model
+
+    async def update_active_item(
+        self,
+        session: AsyncSession,
+        *,
+        item: PatientAllergyModel,
+        substance: str,
+        category: str,
+        reaction: str | None,
+        severity: str,
+        note: str | None,
+    ) -> PatientAllergyModel:
+        _ = session
+        item.substance = substance
+        item.category = category
+        item.reaction = reaction
+        item.severity = severity
+        item.note = note
+        item.updated_at = datetime.now(UTC)
+        return item
+
+    async def mark_item_removed(
+        self,
+        session: AsyncSession,
+        *,
+        item: PatientAllergyModel,
+        removed_by_id: UUID,
+        removed_by_name: str,
+        removal_reason: str | None,
+    ) -> PatientAllergyModel:
+        _ = session
+        now = datetime.now(UTC)
+        item.status = AllergyItemStatus.REMOVED.value
+        item.removed_by_id = removed_by_id
+        item.removed_by_name = removed_by_name
+        item.removed_at = now
+        item.removal_reason = removal_reason
+        item.updated_at = now
+        return item
+
+    async def list_logs_by_patient(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        patient_id: UUID,
+    ) -> list[PatientAllergyLogModel]:
+        _ = session
+        logs = [
+            log
+            for log in self._state.patient_allergy_logs
+            if log.clinic_id == clinic_id and log.patient_id == patient_id
+        ]
+        logs.sort(key=lambda item: item.created_at, reverse=True)
+        return logs
+
+    async def create_log(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        patient_id: UUID,
+        actor_user_id: UUID,
+        actor_display_name: str,
+        action_type: str,
+        before_snapshot: dict[str, object],
+        after_snapshot: dict[str, object],
+    ) -> PatientAllergyLogModel:
+        _ = session
+        log = PatientAllergyLogModel(
+            id=uuid4(),
+            clinic_id=clinic_id,
+            patient_id=patient_id,
+            actor_user_id=actor_user_id,
+            actor_display_name=actor_display_name,
+            action_type=action_type,
+            before_snapshot=before_snapshot,
+            after_snapshot=after_snapshot,
+            created_at=datetime.now(UTC),
+        )
+        self._state.patient_allergy_logs.append(log)
+        return log
+
+
 class AuthIntegrationHarness:
     """整合測試輔助工具：預設免外部容器獨立運行，設 MEDHUB_TEST_DATABASE_URL 時直接打真實 PG+Redis。"""
 
@@ -1215,7 +1778,10 @@ async def create_auth_integration_harness() -> AuthIntegrationHarness:
         async with engine.begin() as conn:
             await conn.execute(
                 text(
-                    "TRUNCATE TABLE audit_logs, user_permission_overrides, "
+                    "TRUNCATE TABLE patient_allergy_logs, patient_allergies, "
+                    "patient_external_medications, patient_clinical_backgrounds, "
+                    "patients, clinic_chart_sequences, "
+                    "audit_logs, user_permission_overrides, "
                     "clinic_field_settings, user_credentials, user_roles, users, clinics "
                     "RESTART IDENTITY CASCADE"
                 )
@@ -1267,6 +1833,10 @@ async def create_auth_integration_harness() -> AuthIntegrationHarness:
     cred_repo = InMemoryUserCredentialRepository(state)
     override_repo = InMemoryUserPermissionOverrideRepository(state)
     audit_repo = InMemoryAuditRepository(state)
+    chart_seq_repo = InMemoryClinicChartSequenceRepository(state)
+    patient_repo = InMemoryPatientRepository(state)
+    clinical_bg_repo = InMemoryPatientClinicalBackgroundRepository(state)
+    allergy_repo = InMemoryPatientAllergyRepository(state)
 
     password_hasher = PasswordHasher()
     async with uow.transaction() as session:
@@ -1278,6 +1848,7 @@ async def create_auth_integration_harness() -> AuthIntegrationHarness:
             default_locale=Locale.ZH_TW.value,
         )
         await field_setting_repo.ensure_defaults_for_clinic(session, clinic_id=clinic.id)
+        await chart_seq_repo.ensure_for_clinic(session, clinic_id=clinic.id)
         platform_hash = await password_hasher.hash_password(platform_password)
         await user_repo.create(
             session,
@@ -1302,6 +1873,10 @@ async def create_auth_integration_harness() -> AuthIntegrationHarness:
     app.dependency_overrides[get_user_credential_repository] = lambda: cred_repo
     app.dependency_overrides[get_user_permission_override_repository] = lambda: override_repo
     app.dependency_overrides[get_audit_repository] = lambda: audit_repo
+    app.dependency_overrides[get_clinic_chart_sequence_repository] = lambda: chart_seq_repo
+    app.dependency_overrides[get_patient_repository] = lambda: patient_repo
+    app.dependency_overrides[get_patient_clinical_background_repository] = lambda: clinical_bg_repo
+    app.dependency_overrides[get_patient_allergy_repository] = lambda: allergy_repo
 
     return AuthIntegrationHarness(
         app=app,

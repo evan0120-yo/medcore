@@ -46,7 +46,7 @@ class ClinicFieldSettingRepository:
         *,
         clinic_id: UUID,
     ) -> list[ClinicFieldSettingModel]:
-        """冪等補齊指定診所缺漏之預設 10 列欄位規則（全顯示、選填）。"""
+        """冪等補齊指定診所缺漏之預設 20 列欄位規則（CLINIC 4 + STAFF 6 + PATIENT 10，phone/address 預設必填）。"""
         existing_rows = await self.list_by_clinic(session, clinic_id=clinic_id)
         existing_keys = {(row.scope, row.field_key) for row in existing_rows}
         created: list[ClinicFieldSettingModel] = []
@@ -58,7 +58,7 @@ class ClinicFieldSettingRepository:
                     scope=defn.scope.value,
                     field_key=defn.field_key,
                     is_visible=True,
-                    is_required=False,
+                    is_required=defn.default_is_required,
                     required_roles=[],
                 )
                 session.add(model)

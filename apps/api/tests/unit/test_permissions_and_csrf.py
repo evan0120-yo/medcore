@@ -69,12 +69,31 @@ def test_permission_resolver_union_overrides_and_scope_isolation() -> None:
     assert Permission.PLATFORM_OWNER_MANAGE not in reception_with_overrides
 
 
-# 測試原因／保護點：鎖定後端單一權威 PermissionCatalog 涵蓋大 Phase 1 五大模組共 24 項細粒度診所權限、4 項最高敏感鎖定與 5 項法定醫事職責標記，避免前後端權限目錄缺漏漂移。
-# 開發文件出處：docs/prd/phase1_單一診所上線/done/01_診所底座與帳號權限/dev/pending/03_診所設定權限微調與員工管理/開發文件.md §資料模型 #5、§測試與驗收條件 #3
+# 測試原因／保護點：鎖定後端單一權威 PermissionCatalog 涵蓋大 Phase 1 五大模組共 25 項細粒度診所權限（含 02_01 新增 ALLERGY_READ 且 CLINICAL_BACKGROUND_EDIT／ALLERGY_EDIT 升為 1.2）、4 項最高敏感鎖定與 5 項法定醫事職責標記，避免前後端權限目錄缺漏漂移。
+# 開發文件出處：docs/prd/phase1_單一診所上線/done/02_掛號與候診/dev/pending/01_後台政策欄位擴充與病人臨床主檔/開發文件.md §目標與範圍 #2、§測試與驗收條件 #3（對齊 02_01/D-07）
 def test_permission_catalog_completeness_and_metadata() -> None:
     entries = PermissionCatalog.list_entries()
-    assert len(entries) == 24
-    assert len(CLINIC_PERMISSIONS) == 24
+    assert len(entries) == 25
+    assert len(CLINIC_PERMISSIONS) == 25
+
+    by_code = {entry.code: entry for entry in entries}
+    assert by_code[Permission.ALLERGY_READ].implemented_in == "1.2"
+    assert set(by_code[Permission.ALLERGY_READ].default_roles) == {
+        ClinicRole.DOCTOR,
+        ClinicRole.NURSE,
+        ClinicRole.PHARMACIST,
+    }
+    assert by_code[Permission.CLINICAL_BACKGROUND_EDIT].implemented_in == "1.2"
+    assert by_code[Permission.ALLERGY_EDIT].implemented_in == "1.2"
+
+    # 驗證負責人 GRANT: ALLERGY_READ 給櫃檯人員後僅獲得唯讀檢視能力、仍不具 ALLERGY_EDIT
+    reception_granted_allergy_read = PermissionResolver.resolve(
+        AccountScope.CLINIC,
+        [ClinicRole.RECEPTIONIST],
+        overrides=[(Permission.ALLERGY_READ, PermissionOverrideEffect.GRANT)],
+    )
+    assert Permission.ALLERGY_READ in reception_granted_allergy_read
+    assert Permission.ALLERGY_EDIT not in reception_granted_allergy_read
 
     groups = {entry.group for entry in entries}
     assert groups == {
