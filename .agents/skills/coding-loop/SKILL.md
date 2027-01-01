@@ -111,7 +111,7 @@ loop_count = 1 .. 8
      - 若 push 因遠端更新而被拒：執行 `git pull --no-rebase origin staging`（若有程式碼變動重跑一次 Build + 測試確認綠燈）再 `git push origin staging`。
   6. 刪除已合併的本地功能分支：
      - `git branch -d feat/<任務鍵>`
-  7. 回報已合併推上 `origin/staging`；若所屬 PRD 的全部開發包皆已進 `dev/done/`，溫馨提醒使用者可依自身節奏手動觸發 `review-html` 生成審查 HTML，確認 OK 後再手動觸發 `release-main` 推進 `main`。
+  7. 回報已合併推上 `origin/staging`；若所屬 PRD 的全部開發包皆已進 `dev/done/`，溫馨提醒使用者可依自身節奏在 `staging` 依序手動觸發 `review-html`（產出 `Review.html` 審查）→ `sync文件`（同步 `專案API現況.md`）→ 更新 `專案API現況.html` → 最後由 `release-main` 單向發布至 `main`。
 
 ### 4C. 失敗收尾（超過 8 次或規格矛盾，同樣嚴禁 `commit` / `push`）
 1. 在目標任務包內撰寫 `失敗報告.md`，清楚記錄：
@@ -139,4 +139,4 @@ loop_count = 1 .. 8
 - **`4. Schema 變更樹`**（有改表才列，同樣套紅綠燈與依據）
 - **`5. 閉環驗證與真實啟動實測摘要`**（Loop 次數、實跑 Build／Test 指令與結果、**真實啟動服務／Docker 容器與實打端點／瀏覽器畫面驗證結果**、新增測試檔案清單、PRD 級 `CodeReview.md` 落檔路徑），最後**明確提示**：
   - 本包目前停在主工作區分支 `feat/<任務鍵>`，**尚未 `commit`、尚未 `merge`、尚未 `push` 至 `staging`**，請先透過 Review 按鈕掃碼檢視完整 diff，確認沒問題再指示提交合併至 `staging`；
-  - 待整份 PRD 於 `staging` 全數完成後，可手動觸發 `review-html` 生成互動審查 HTML，確認 OK 再手動觸發 `release-main` 推上 `main`（以及後續手動觸發 `sync文件` 同步 `docs/api-state/專案API現況.md`）。
+  - 待整份 PRD 於 `staging` 全數完成後，可依序於 `staging` 手動觸發 `review-html`（`Review.html` 審查）→ `sync文件`（同步 `docs/api-state/專案API現況.md`）→ 更新 `專案API現況.html`，全部確認 OK 再由 `release-main` 單向發布至 `main`。

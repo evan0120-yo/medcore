@@ -4,7 +4,7 @@
 - **核實狀態**：`✅ 實作核實版（已對照固定版本程式碼驗證；01_01、01_02、01_03 全數實作核實並已合併歸檔）`
 - **已收錄開發任務包**：`01_01`（✅ 實作核實並已歸檔 `dev/done/`）、`01_02`（✅ 實作核實並已歸檔 `dev/done/`）、`01_03`（✅ 實作核實並已歸檔 `dev/done/`）
 - **最新更新日期**：2026-12-30（對齊 `staging @ 50f4ff3` 呼叫分層連續覆蓋與 `⚠️ 缺少依據` 體檢，與 `Review.html` 100% 同步）
-- **同步至 `docs/api-state/專案API現況.md` 狀態**：⏳ 尚未同步（待整份 PRD 提測通過後由 `sync-docs` 手動同步）
+- **同步至 `docs/api-state/專案API現況.md` 狀態**：✅ 已於 2027-01-01 同步至 `docs/api-state/專案API現況.md`
 
 ---
 
@@ -148,7 +148,7 @@
    └─ 🟢 新增｜[UseCase] 回傳 200 LoginOptionsResponseDto（camelCase） (get_login_options_query_use_case.py:L16–22) [01_02/D-10][01_01/D-06]
 ```
 
-### 03｜POST /api/v1/auth/login/password — 診所帳號密碼登入（🟢 新增｜✅ `01_02` 實作核實）
+### 03｜POST /api/v1/auth/login/password — 診所帳號密碼登入（🟢 新增｜✅ `01_02`、`01_03` 實作核實）
 - **操作位置**：診所登入頁 `/login`（帳密頁籤，或僅卡模式下之折疊 E6 救援入口）
 - **真實入口**：`POST /api/v1/auth/login/password`（`modules/auth/controllers/auth_controller.py` → `login_with_password_use_case.py` → `ClinicQueryService` / `StaffQueryService` / `SessionCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`{ email, password }`；成功回 `200` + `CurrentUserResponseDto` 並設 `HttpOnly` `medhub_session` Cookie；關閉帳密且非救援回 `403 PASSWORD_LOGIN_DISABLED`；帳號不存在／停用／未設密／密錯統一回 `401 INVALID_CREDENTIALS`。
@@ -170,7 +170,7 @@
 └─ 🟢 新增｜[Controller] 寫入 HttpOnly/SameSite=Lax medhub_session Cookie 並回傳 200 CurrentUserResponseDto（camelCase） (auth_controller.py:L86–87)
 ```
 
-### 04｜POST /api/v1/auth/login/badge — 診所員工卡純刷卡登入（🟢 新增｜✅ `01_02` 實作核實）
+### 04｜POST /api/v1/auth/login/badge — 診所員工卡純刷卡登入（🟢 新增｜✅ `01_02`、`01_03` 實作核實）
 - **操作位置**：診所登入頁 `/login`（員工卡純刷卡面板，USB 刷卡機掃入 Enter 即送出）
 - **真實入口**：`POST /api/v1/auth/login/badge`（`modules/auth/controllers/auth_controller.py` → `login_with_badge_use_case.py` → `ClinicQueryService` / `StaffQueryService.verify_badge_credential` / `SessionCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`{ badgeCode }`；成功回 `200` + `CurrentUserResponseDto` 並設 `HttpOnly` Cookie；關閉刷卡回 `403 BADGE_LOGIN_DISABLED`；查無有效綁定卡或已停用回 `401 INVALID_BADGE_CREDENTIAL`。
@@ -247,7 +247,7 @@
 └─ 🟢 新增｜[Controller] 清除 medhub_session Cookie 並回傳 200 { ok: true, revokedCount } (auth_controller.py:L157–158)
 ```
 
-### 08｜POST /api/v1/me/change-password — 自行／首登強制改密（🟢 新增｜✅ `01_02` 實作核實）
+### 08｜POST /api/v1/me/change-password — 自行／首登強制改密（🟢 新增｜✅ `01_02`、`01_03` 實作核實）
 - **操作位置**：首次／重設後強制改密頁 `/force-change-password`，或個人設定頁 `/settings/profile`「修改密碼」表單
 - **真實入口**：`POST /api/v1/me/change-password`（`modules/auth/controllers/profile_controller.py` → `change_own_password_use_case.py` → `UpdateUserPasswordUseCase` / `WriteAuditLogUseCase` / `RevokeAllUserSessionsUseCase` / `SessionCommandService`）
 - **輸入／回傳摘要**：`{ currentPassword, newPassword }`；成功回 `200` + `CurrentUserResponseDto` 並以 `Set-Cookie` 寫入輪換後全新 Session；規則不符回 `400`（`PASSWORD_TOO_SHORT` / `PASSWORD_NOT_SET` / `CURRENT_PASSWORD_INCORRECT` / `PASSWORD_SAME_AS_TEMPORARY`）。
@@ -372,7 +372,7 @@
    └─ 🟢 新增｜[UseCase] 回傳 200 RescueClinicOwnerResponseDto（含僅顯示一次之 temporaryPassword 與 rescueExpiresAt，camelCase） (platform_rescue_clinic_owner_use_case.py:L126–130) [01_02/D-17][01_02/D-20][01_01/D-06]
 ```
 
-### 14｜GET /api/v1/audit-logs — 唯讀查詢安全稽核紀錄（🟢 新增｜✅ `01_02` 實作核實）
+### 14｜GET /api/v1/audit-logs — 唯讀查詢安全稽核紀錄（🟢 新增｜✅ `01_02`、`01_03` 實作核實）
 - **操作位置**：安全稽核唯讀查詢頁 `/audit-logs`（`apps/web/src/features/audit/pages/AuditLogsPage.tsx`）載入或篩選查詢
 - **真實入口**：`GET /api/v1/audit-logs`（`modules/audit/controllers/audit_controller.py` → `list_audit_logs_query_use_case.py` → `AuditQueryService` → `AuditRepository`）
 - **輸入／回傳摘要**：Query 參數 `from`、`to`、`actorUserId`、`eventType`、`page`（預設 1）、`pageSize`（預設 20、上限 100）；回傳 `200` + `AuditLogListResponseDto`；無權限角色回 `403 FORBIDDEN`。

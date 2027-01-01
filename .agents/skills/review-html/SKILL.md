@@ -8,8 +8,8 @@ description: MedHub 互動探索審查 HTML 手動生成與驗證技能。僅在
 **語言規則：除專有名詞、程式碼識別字、檔名、路徑、API 名稱與技術關鍵字外，對話與 HTML 業務敘述一律使用繁體中文。**
 
 > 本技能將兩份 HTML 權威規格文件——[互動探索HTML概念與原則.md](../../../docs/references/互動探索HTML概念與原則.md)（概念與原則）與 [互動探索HTML詳細設計.md](../../../docs/references/互動探索HTML詳細設計.md)（區塊、互動、元件與視覺詳細設計），以及 [.agents/skills/code-review/SKILL.md](../code-review/SKILL.md) 落地為標準執行程序，服務兩大獨立情境：
-> 1. **單一 PRD 變更審查版（預設，`Review.html`）**：於 `staging` 完成該 PRD 全部開發包後手動生成，讓使用者一眼檢閱「這份 PRD 改了什麼」、核對每段程式碼與決策依據是否齊全；確認 OK 後再由使用者主動觸發 `release-main` 推進 `main`。
-> 2. **全專案現況版（`專案API現況.html`）**：全專案唯一一份最新現況全景，依「業務功能大類」呈現已實作進度與後續規劃，拔除增刪改紅綠燈並保留紫色共用與右側決策演進分頁。
+> 1. **單一 PRD 變更審查版（預設，`Review.html`）**：於 `staging` 完成該 PRD 全部開發包後手動生成，讓使用者一眼檢閱「這份 PRD 改了什麼」、核對每段程式碼與決策依據是否齊全；確認 OK 後再於 `staging` 執行 `sync-docs` 同步至 `專案API現況.md`。
+> 2. **全專案現況版（`專案API現況.html`）**：全專案唯一一份最新現況全景，於 `staging` 完成 `sync-docs` 更新 `專案API現況.md` 後手動產出／更新，依「業務功能大類」呈現已實作進度與後續規劃，拔除增刪改紅綠燈並保留紫色共用與右側決策演進分頁；雙版皆於 `staging` 確認無誤後，再由使用者主動觸發 `release-main` 單向發布至 `main`。
 
 ---
 
@@ -48,7 +48,7 @@ description: MedHub 互動探索審查 HTML 手動生成與驗證技能。僅在
    - 掃描該 PRD 的 `dev/{draft,pending,done,failed}/`：若有開發包尚未歸檔 `done/`，主動向使用者揭露收錄邊界。
    - 掃描所有開發包的 `決策紀錄.md`：若有任何 `⏳ 未審核`、`擬由 D-xx 取代` 或**非 `[Controller]`** 之程式碼實作節點查無明文依據，主動列出並於 HTML 醒目標示 `⚠️ 決策依據（未審核）` 或 `⚠️ 缺少依據`（不代補編理由、不湊無關 `D-xx`；`[Controller]` 層因屬薄 HTTP 轉接全面免掛技術決策依據與缺口標記，仍保留對應之綠色 `PRD 依據`）。
 2. **全專案現況版健檢**：
-   - 檢查 `docs/api-state/專案API現況.md` 與各 PRD 實作狀態；若尚有已完成 PRD 未經 `sync-docs` 同步，向使用者說明目前基準版本（正式版或 `staging` 試產預覽）後依指示產出。
+   - 檢查 `docs/api-state/專案API現況.md` 與各 PRD 實作狀態；標準順序為先於 `staging` 跑完 `sync-docs` 再依最新 `專案API現況.md` 產出正式版，若尚有已完成 PRD 未經 `sync-docs` 同步，必先主動提醒使用者確認要先補跑 `sync-docs` 還是先出試產預覽。
    - 讀取 `PROJECT_PLAN.md` 與 `docs/prd/` 確認所有未開發業務功能大類的真實規劃落點（大 Phase／PRD 編號或排程未定）。
 
 ### 步驟 3：零重工沿用邏輯樹 ＋ 依詳細設計組裝單檔 HTML
