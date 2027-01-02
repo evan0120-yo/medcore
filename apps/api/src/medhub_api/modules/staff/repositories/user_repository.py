@@ -114,6 +114,43 @@ class UserRepository:
         result = await session.execute(stmt)
         return list(result.scalars().all())
 
+    async def list_active_clinic_users(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+    ) -> list[UserModel]:
+        """查詢指定診所全部啟用中之 CLINIC 員工（供能力驅動之可開診主診人員篩選，對齊 02_02/D-04）。"""
+        stmt = (
+            select(UserModel)
+            .where(
+                UserModel.account_scope == AccountScope.CLINIC.value,
+                UserModel.clinic_id == clinic_id,
+                UserModel.is_active.is_(True),
+            )
+            .order_by(UserModel.created_at.asc(), UserModel.id.asc())
+        )
+        result = await session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_clinic_users_by_ids(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        user_ids: list[UUID],
+    ) -> list[UserModel]:
+        """依 ID 清單批次查詢本診所員工（含已停用帳號，供週表範本顯示名稱與失格警示）。"""
+        if not user_ids:
+            return []
+        stmt = select(UserModel).where(
+            UserModel.account_scope == AccountScope.CLINIC.value,
+            UserModel.clinic_id == clinic_id,
+            UserModel.id.in_(user_ids),
+        )
+        result = await session.execute(stmt)
+        return list(result.scalars().all())
+
     async def count_active_owners(
         self,
         session: AsyncSession,

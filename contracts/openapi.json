@@ -72,6 +72,87 @@
         "title": "AppEnv",
         "type": "string"
       },
+      "ApplyWeeklyTemplatesRequestDto": {
+        "description": "一鍵冪等套用週表範本請求（單次上限 90 天）。",
+        "properties": {
+          "endDate": {
+            "format": "date",
+            "title": "Enddate",
+            "type": "string"
+          },
+          "startDate": {
+            "format": "date",
+            "title": "Startdate",
+            "type": "string"
+          }
+        },
+        "required": [
+          "startDate",
+          "endDate"
+        ],
+        "title": "ApplyWeeklyTemplatesRequestDto",
+        "type": "object"
+      },
+      "ApplyWeeklyTemplatesResponseDto": {
+        "description": "週表一鍵冪等套用摘要回應（對齊 02_02/D-06、TC-029）。",
+        "properties": {
+          "createdCount": {
+            "title": "Createdcount",
+            "type": "integer"
+          },
+          "createdSessions": {
+            "items": {
+              "$ref": "#/components/schemas/ClinicSessionDto"
+            },
+            "title": "Createdsessions",
+            "type": "array"
+          },
+          "endDate": {
+            "format": "date",
+            "title": "Enddate",
+            "type": "string"
+          },
+          "practitionerOverlapWarnings": {
+            "items": {
+              "$ref": "#/components/schemas/PractitionerOverlapWarningDto"
+            },
+            "title": "Practitioneroverlapwarnings",
+            "type": "array"
+          },
+          "skippedInactiveCount": {
+            "title": "Skippedinactivecount",
+            "type": "integer"
+          },
+          "skippedItems": {
+            "items": {
+              "$ref": "#/components/schemas/SkippedWeeklyTemplateItemDto"
+            },
+            "title": "Skippeditems",
+            "type": "array"
+          },
+          "skippedOverlapCount": {
+            "title": "Skippedoverlapcount",
+            "type": "integer"
+          },
+          "startDate": {
+            "format": "date",
+            "title": "Startdate",
+            "type": "string"
+          }
+        },
+        "required": [
+          "startDate",
+          "endDate",
+          "createdCount",
+          "skippedOverlapCount",
+          "skippedInactiveCount",
+          "createdSessions",
+          "skippedItems",
+          "practitionerOverlapWarnings"
+        ],
+        "title": "ApplyWeeklyTemplatesResponseDto",
+        "type": "object"
+      },
       "AuditActorScope": {
         "description": "稽核操作者來源層級（匿名涵蓋登入失敗且查無帳號情境）。",
         "enum": [
@@ -109,7 +190,19 @@
           "PATIENT_CREATED",
           "PATIENT_UPDATED",
           "PATIENT_CLINICAL_BACKGROUND_UPDATED",
-          "PATIENT_ALLERGY_UPDATED"
+          "PATIENT_ALLERGY_UPDATED",
+          "SCHEDULE_ROOM_CREATED",
+          "SCHEDULE_ROOM_UPDATED",
+          "SCHEDULE_SHIFT_TEMPLATE_CREATED",
+          "SCHEDULE_SHIFT_TEMPLATE_UPDATED",
+          "SCHEDULE_WEEKLY_TEMPLATE_CREATED",
+          "SCHEDULE_WEEKLY_TEMPLATE_UPDATED",
+          "SCHEDULE_WEEKLY_TEMPLATE_DELETED",
+          "SCHEDULE_WEEKLY_TEMPLATE_APPLIED",
+          "SCHEDULE_SESSION_CREATED",
+          "SCHEDULE_SESSION_UPDATED",
+          "SCHEDULE_SESSION_SUBSTITUTED",
+          "SCHEDULE_SESSION_SUSPENDED"
         ],
         "title": "AuditEventType",
         "type": "string"
@@ -527,6 +620,311 @@
         "title": "ClinicRole",
         "type": "string"
       },
+      "ClinicRoomDto": {
+        "description": "單一診間資料（對齊 02_02/D-02）。",
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "isActive": {
+            "title": "Isactive",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "roomCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roomcode"
+          },
+          "sortOrder": {
+            "title": "Sortorder",
+            "type": "integer"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "title": "Updatedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "roomCode",
+          "description",
+          "sortOrder",
+          "isActive",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "ClinicRoomDto",
+        "type": "object"
+      },
+      "ClinicRoomListResponseDto": {
+        "description": "診間清單回應。",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ClinicRoomDto"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ClinicRoomListResponseDto",
+        "type": "object"
+      },
+      "ClinicSessionDto": {
+        "description": "單一門診診次（全歷史快照欄位 ＋ 狀態機 ＋ 預留發號計數）。",
+        "properties": {
+          "closedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closedat"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "endTime": {
+            "title": "Endtime",
+            "type": "string"
+          },
+          "endsAt": {
+            "format": "date-time",
+            "title": "Endsat",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "maxQuota": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxquota"
+          },
+          "nextSequenceNo": {
+            "title": "Nextsequenceno",
+            "type": "integer"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "practitionerId": {
+            "format": "uuid",
+            "title": "Practitionerid",
+            "type": "string"
+          },
+          "practitionerNameSnapshot": {
+            "title": "Practitionernamesnapshot",
+            "type": "string"
+          },
+          "practitionerRoleSnapshot": {
+            "title": "Practitionerrolesnapshot",
+            "type": "string"
+          },
+          "roomId": {
+            "format": "uuid",
+            "title": "Roomid",
+            "type": "string"
+          },
+          "roomNameSnapshot": {
+            "title": "Roomnamesnapshot",
+            "type": "string"
+          },
+          "sessionDate": {
+            "format": "date",
+            "title": "Sessiondate",
+            "type": "string"
+          },
+          "shiftNameSnapshot": {
+            "title": "Shiftnamesnapshot",
+            "type": "string"
+          },
+          "shiftTemplateId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shifttemplateid"
+          },
+          "sourceWeeklyTemplateId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourceweeklytemplateid"
+          },
+          "startTime": {
+            "title": "Starttime",
+            "type": "string"
+          },
+          "startsAt": {
+            "format": "date-time",
+            "title": "Startsat",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SessionStatus"
+          },
+          "suspendReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suspendreason"
+          },
+          "suspendedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suspendedat"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "title": "Updatedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sessionDate",
+          "roomId",
+          "roomNameSnapshot",
+          "shiftTemplateId",
+          "shiftNameSnapshot",
+          "startTime",
+          "endTime",
+          "startsAt",
+          "endsAt",
+          "practitionerId",
+          "practitionerNameSnapshot",
+          "practitionerRoleSnapshot",
+          "maxQuota",
+          "nextSequenceNo",
+          "status",
+          "sourceWeeklyTemplateId",
+          "notes",
+          "suspendedAt",
+          "suspendReason",
+          "closedAt",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "ClinicSessionDto",
+        "type": "object"
+      },
+      "ClinicSessionListResponseDto": {
+        "description": "門診診次清單回應。",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ClinicSessionDto"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ClinicSessionListResponseDto",
+        "type": "object"
+      },
+      "ClinicSessionMutationResponseDto": {
+        "description": "開診／代診回應（含同主診跨診間軟提示）。",
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/ClinicSessionDto"
+          },
+          "practitionerOverlapWarnings": {
+            "items": {
+              "$ref": "#/components/schemas/PractitionerOverlapWarningDto"
+            },
+            "title": "Practitioneroverlapwarnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "item",
+          "practitionerOverlapWarnings"
+        ],
+        "title": "ClinicSessionMutationResponseDto",
+        "type": "object"
+      },
       "CreateClinicOwnerRequestDto": {
         "description": "平台管理員建立診所負責人請求 DTO。",
         "properties": {
@@ -687,6 +1085,202 @@
         "title": "CreatePatientRequestDto",
         "type": "object"
       },
+      "CreateRoomRequestDto": {
+        "description": "新增診間請求。",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "roomCode": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roomcode"
+          },
+          "sortOrder": {
+            "default": 0,
+            "maximum": 9999.0,
+            "minimum": 0.0,
+            "title": "Sortorder",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "CreateRoomRequestDto",
+        "type": "object"
+      },
+      "CreateSessionRequestDto": {
+        "description": "開設單一門診診次請求（支援套用班別模板或完全臨時自訂時段）。",
+        "properties": {
+          "endTime": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endtime"
+          },
+          "maxQuota": {
+            "anyOf": [
+              {
+                "maximum": 9999.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxquota"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "practitionerId": {
+            "format": "uuid",
+            "title": "Practitionerid",
+            "type": "string"
+          },
+          "roomId": {
+            "format": "uuid",
+            "title": "Roomid",
+            "type": "string"
+          },
+          "sessionDate": {
+            "format": "date",
+            "title": "Sessiondate",
+            "type": "string"
+          },
+          "shiftName": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shiftname"
+          },
+          "shiftTemplateId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shifttemplateid"
+          },
+          "startTime": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starttime"
+          }
+        },
+        "required": [
+          "sessionDate",
+          "roomId",
+          "practitionerId"
+        ],
+        "title": "CreateSessionRequestDto",
+        "type": "object"
+      },
+      "CreateShiftTemplateRequestDto": {
+        "description": "新增自訂動態班別請求。",
+        "properties": {
+          "endTime": {
+            "format": "time",
+            "title": "Endtime",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "overlapPriority": {
+            "anyOf": [
+              {
+                "maximum": 999.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overlappriority"
+          },
+          "sortOrder": {
+            "default": 0,
+            "maximum": 9999.0,
+            "minimum": 0.0,
+            "title": "Sortorder",
+            "type": "integer"
+          },
+          "startTime": {
+            "format": "time",
+            "title": "Starttime",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "startTime",
+          "endTime"
+        ],
+        "title": "CreateShiftTemplateRequestDto",
+        "type": "object"
+      },
       "CreateStaffRequestDto": {
         "description": "建立員工帳號請求 DTO（含選配現場綁卡與 Hybrid RBAC 覆寫，對齊 API #10）。",
         "properties": {
@@ -833,6 +1427,65 @@
           "temporaryPassword"
         ],
         "title": "CreateStaffResponseDto",
+        "type": "object"
+      },
+      "CreateWeeklyTemplateRequestDto": {
+        "description": "新增每週固定門診範本規則請求。",
+        "properties": {
+          "dayOfWeek": {
+            "maximum": 7.0,
+            "minimum": 1.0,
+            "title": "Dayofweek",
+            "type": "integer"
+          },
+          "defaultMaxQuota": {
+            "anyOf": [
+              {
+                "maximum": 9999.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defaultmaxquota"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "practitionerId": {
+            "format": "uuid",
+            "title": "Practitionerid",
+            "type": "string"
+          },
+          "roomId": {
+            "format": "uuid",
+            "title": "Roomid",
+            "type": "string"
+          },
+          "shiftTemplateId": {
+            "format": "uuid",
+            "title": "Shifttemplateid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dayOfWeek",
+          "shiftTemplateId",
+          "roomId",
+          "practitionerId"
+        ],
+        "title": "CreateWeeklyTemplateRequestDto",
         "type": "object"
       },
       "CurrentUserResponseDto": {
@@ -2260,6 +2913,75 @@
         "title": "PlatformLoginRequestDto",
         "type": "object"
       },
+      "PractitionerOverlapWarningDto": {
+        "description": "同主診人員同時段跨多診間之溫和軟提示項目（絕不硬阻擋，對齊 02_02/D-05）。",
+        "properties": {
+          "conflictingEndTime": {
+            "title": "Conflictingendtime",
+            "type": "string"
+          },
+          "conflictingId": {
+            "format": "uuid",
+            "title": "Conflictingid",
+            "type": "string"
+          },
+          "conflictingRoomName": {
+            "title": "Conflictingroomname",
+            "type": "string"
+          },
+          "conflictingShiftName": {
+            "title": "Conflictingshiftname",
+            "type": "string"
+          },
+          "conflictingStartTime": {
+            "title": "Conflictingstarttime",
+            "type": "string"
+          },
+          "dayOfWeek": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dayofweek"
+          },
+          "practitionerId": {
+            "format": "uuid",
+            "title": "Practitionerid",
+            "type": "string"
+          },
+          "practitionerName": {
+            "title": "Practitionername",
+            "type": "string"
+          },
+          "targetDate": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targetdate"
+          }
+        },
+        "required": [
+          "practitionerId",
+          "practitionerName",
+          "conflictingRoomName",
+          "conflictingShiftName",
+          "conflictingStartTime",
+          "conflictingEndTime",
+          "conflictingId"
+        ],
+        "title": "PractitionerOverlapWarningDto",
+        "type": "object"
+      },
       "RemovePatientAllergyItemDto": {
         "description": "軟解除既有效過敏項目之原因明細 DTO（對齊 02_01/D-06）。",
         "properties": {
@@ -2350,6 +3072,330 @@
           "revokedSessionCount"
         ],
         "title": "ResetStaffPasswordResponseDto",
+        "type": "object"
+      },
+      "SchedulablePractitionerItemDto": {
+        "description": "可開診主診人員選單項目（由 ENCOUNTER_WRITE 驅動，對齊 02_02/D-04）。",
+        "properties": {
+          "displayName": {
+            "title": "Displayname",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "jobTitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jobtitle"
+          },
+          "primaryRole": {
+            "$ref": "#/components/schemas/ClinicRole"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/ClinicRole"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "primaryRole",
+          "roles",
+          "jobTitle"
+        ],
+        "title": "SchedulablePractitionerItemDto",
+        "type": "object"
+      },
+      "SchedulablePractitionerListResponseDto": {
+        "description": "可開診主診人員選單回應。",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SchedulablePractitionerItemDto"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "SchedulablePractitionerListResponseDto",
+        "type": "object"
+      },
+      "SessionStatus": {
+        "description": "門診診次生命週期狀態（對齊 02_02/D-07，預留 02_04 軟關機狀態）。",
+        "enum": [
+          "OPEN",
+          "CLOSED_FOR_NEW",
+          "SUSPENDED"
+        ],
+        "title": "SessionStatus",
+        "type": "string"
+      },
+      "ShiftOverlapGroupDto": {
+        "description": "真正半開區間 [start, end) 交錯之啟用班別群組（對齊 02_02/D-03）。",
+        "properties": {
+          "memberIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Memberids",
+            "type": "array"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/ShiftOverlapMemberDto"
+            },
+            "title": "Members",
+            "type": "array"
+          }
+        },
+        "required": [
+          "memberIds",
+          "members"
+        ],
+        "title": "ShiftOverlapGroupDto",
+        "type": "object"
+      },
+      "ShiftOverlapMemberDto": {
+        "description": "時間交錯群組內單一班別摘要。",
+        "properties": {
+          "endTime": {
+            "title": "Endtime",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "overlapPriority": {
+            "title": "Overlappriority",
+            "type": "integer"
+          },
+          "startTime": {
+            "title": "Starttime",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "startTime",
+          "endTime",
+          "overlapPriority"
+        ],
+        "title": "ShiftOverlapMemberDto",
+        "type": "object"
+      },
+      "ShiftOverlapPriorityItemDto": {
+        "description": "批次更新交錯優先序單筆項目。",
+        "properties": {
+          "overlapPriority": {
+            "maximum": 999.0,
+            "minimum": 1.0,
+            "title": "Overlappriority",
+            "type": "integer"
+          },
+          "shiftTemplateId": {
+            "format": "uuid",
+            "title": "Shifttemplateid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shiftTemplateId",
+          "overlapPriority"
+        ],
+        "title": "ShiftOverlapPriorityItemDto",
+        "type": "object"
+      },
+      "ShiftTemplateDto": {
+        "description": "單一動態班別時段模板。",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "endTime": {
+            "title": "Endtime",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "isActive": {
+            "title": "Isactive",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "overlapPriority": {
+            "title": "Overlappriority",
+            "type": "integer"
+          },
+          "sortOrder": {
+            "title": "Sortorder",
+            "type": "integer"
+          },
+          "startTime": {
+            "title": "Starttime",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "title": "Updatedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "startTime",
+          "endTime",
+          "overlapPriority",
+          "sortOrder",
+          "isActive",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "ShiftTemplateDto",
+        "type": "object"
+      },
+      "ShiftTemplateListResponseDto": {
+        "description": "班別清單與交錯群組回應。",
+        "properties": {
+          "hasOverlaps": {
+            "title": "Hasoverlaps",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ShiftTemplateDto"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "overlapGroups": {
+            "items": {
+              "$ref": "#/components/schemas/ShiftOverlapGroupDto"
+            },
+            "title": "Overlapgroups",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "hasOverlaps",
+          "overlapGroups"
+        ],
+        "title": "ShiftTemplateListResponseDto",
+        "type": "object"
+      },
+      "ShiftTemplateMutationResponseDto": {
+        "description": "新增／編輯班別後回傳單筆結果與最新交錯群組。",
+        "properties": {
+          "hasOverlaps": {
+            "title": "Hasoverlaps",
+            "type": "boolean"
+          },
+          "item": {
+            "$ref": "#/components/schemas/ShiftTemplateDto"
+          },
+          "overlapGroups": {
+            "items": {
+              "$ref": "#/components/schemas/ShiftOverlapGroupDto"
+            },
+            "title": "Overlapgroups",
+            "type": "array"
+          }
+        },
+        "required": [
+          "item",
+          "hasOverlaps",
+          "overlapGroups"
+        ],
+        "title": "ShiftTemplateMutationResponseDto",
+        "type": "object"
+      },
+      "SkippedWeeklyTemplateItemDto": {
+        "description": "週表一鍵套用時跳過單筆之明細。",
+        "properties": {
+          "dayOfWeek": {
+            "title": "Dayofweek",
+            "type": "integer"
+          },
+          "practitionerName": {
+            "title": "Practitionername",
+            "type": "string"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/WeeklyTemplateApplySkipReason"
+          },
+          "roomName": {
+            "title": "Roomname",
+            "type": "string"
+          },
+          "sessionDate": {
+            "format": "date",
+            "title": "Sessiondate",
+            "type": "string"
+          },
+          "shiftName": {
+            "title": "Shiftname",
+            "type": "string"
+          },
+          "weeklyTemplateId": {
+            "format": "uuid",
+            "title": "Weeklytemplateid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionDate",
+          "dayOfWeek",
+          "weeklyTemplateId",
+          "roomName",
+          "shiftName",
+          "practitionerName",
+          "reason"
+        ],
+        "title": "SkippedWeeklyTemplateItemDto",
         "type": "object"
       },
       "StaffDetailResponseDto": {
@@ -2692,6 +3738,52 @@
           "pageSize"
         ],
         "title": "StaffListResponseDto",
+        "type": "object"
+      },
+      "SubstituteSessionPractitionerRequestDto": {
+        "description": "整診代診請求（更換當班主診人員）。",
+        "properties": {
+          "practitionerId": {
+            "format": "uuid",
+            "title": "Practitionerid",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "practitionerId"
+        ],
+        "title": "SubstituteSessionPractitionerRequestDto",
+        "type": "object"
+      },
+      "SuspendSessionRequestDto": {
+        "description": "停診請求（轉 SUSPENDED 並釋放同診間排他鎖）。",
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "title": "SuspendSessionRequestDto",
         "type": "object"
       },
       "UpdateClinicFieldSettingsRequestDto": {
@@ -3110,6 +4202,205 @@
         "title": "UpdatePatientRequestDto",
         "type": "object"
       },
+      "UpdateRoomRequestDto": {
+        "description": "編輯或軟停用／重新啟用診間請求（支援 model_fields_set 傳 null 清空簡碼／說明）。",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "isActive": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isactive"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "roomCode": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roomcode"
+          },
+          "sortOrder": {
+            "anyOf": [
+              {
+                "maximum": 9999.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sortorder"
+          }
+        },
+        "title": "UpdateRoomRequestDto",
+        "type": "object"
+      },
+      "UpdateSessionRequestDto": {
+        "description": "編輯 OPEN 診次之名額上限（可傳 null 改不限額）與備註請求。",
+        "properties": {
+          "maxQuota": {
+            "anyOf": [
+              {
+                "maximum": 9999.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxquota"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "title": "UpdateSessionRequestDto",
+        "type": "object"
+      },
+      "UpdateShiftOverlapPrioritiesRequestDto": {
+        "description": "批次原子更新交錯班別優先序請求（支援 1 ↔ 2 一鍵互換）。",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ShiftOverlapPriorityItemDto"
+            },
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "UpdateShiftOverlapPrioritiesRequestDto",
+        "type": "object"
+      },
+      "UpdateShiftTemplateRequestDto": {
+        "description": "編輯或軟停用／重啟班別模板請求（絕不影響既有歷史診次 E11）。",
+        "properties": {
+          "endTime": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endtime"
+          },
+          "isActive": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isactive"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "overlapPriority": {
+            "anyOf": [
+              {
+                "maximum": 999.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overlappriority"
+          },
+          "sortOrder": {
+            "anyOf": [
+              {
+                "maximum": 9999.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sortorder"
+          },
+          "startTime": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starttime"
+          }
+        },
+        "title": "UpdateShiftTemplateRequestDto",
+        "type": "object"
+      },
       "UpdateStaffRequestDto": {
         "description": "編輯員工資料、角色與個人權限覆寫請求 DTO（對齊 API #11）。",
         "properties": {
@@ -3226,6 +4517,98 @@
           "roles"
         ],
         "title": "UpdateStaffRequestDto",
+        "type": "object"
+      },
+      "UpdateWeeklyTemplateRequestDto": {
+        "description": "編輯每週固定門診範本規則請求（支援 model_fields_set 傳 null 清空名額上限與備註）。",
+        "properties": {
+          "dayOfWeek": {
+            "anyOf": [
+              {
+                "maximum": 7.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dayofweek"
+          },
+          "defaultMaxQuota": {
+            "anyOf": [
+              {
+                "maximum": 9999.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defaultmaxquota"
+          },
+          "isActive": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isactive"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "practitionerId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Practitionerid"
+          },
+          "roomId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roomid"
+          },
+          "shiftTemplateId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shifttemplateid"
+          }
+        },
+        "title": "UpdateWeeklyTemplateRequestDto",
         "type": "object"
       },
       "UpsertExternalMedicationItemDto": {
@@ -3383,6 +4766,179 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "WeeklyScheduleTemplateDto": {
+        "description": "單條每週固定門診表範本規則（附關聯項目啟用狀態與 hasInactiveReference 警示）。",
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "dayOfWeek": {
+            "title": "Dayofweek",
+            "type": "integer"
+          },
+          "defaultMaxQuota": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defaultmaxquota"
+          },
+          "hasInactiveReference": {
+            "title": "Hasinactivereference",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "isActive": {
+            "title": "Isactive",
+            "type": "boolean"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "practitionerId": {
+            "format": "uuid",
+            "title": "Practitionerid",
+            "type": "string"
+          },
+          "practitionerIsEligible": {
+            "title": "Practitioneriseligible",
+            "type": "boolean"
+          },
+          "practitionerName": {
+            "title": "Practitionername",
+            "type": "string"
+          },
+          "roomId": {
+            "format": "uuid",
+            "title": "Roomid",
+            "type": "string"
+          },
+          "roomIsActive": {
+            "title": "Roomisactive",
+            "type": "boolean"
+          },
+          "roomName": {
+            "title": "Roomname",
+            "type": "string"
+          },
+          "shiftEndTime": {
+            "title": "Shiftendtime",
+            "type": "string"
+          },
+          "shiftIsActive": {
+            "title": "Shiftisactive",
+            "type": "boolean"
+          },
+          "shiftName": {
+            "title": "Shiftname",
+            "type": "string"
+          },
+          "shiftStartTime": {
+            "title": "Shiftstarttime",
+            "type": "string"
+          },
+          "shiftTemplateId": {
+            "format": "uuid",
+            "title": "Shifttemplateid",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "title": "Updatedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "dayOfWeek",
+          "shiftTemplateId",
+          "shiftName",
+          "shiftStartTime",
+          "shiftEndTime",
+          "shiftIsActive",
+          "roomId",
+          "roomName",
+          "roomIsActive",
+          "practitionerId",
+          "practitionerName",
+          "practitionerIsEligible",
+          "defaultMaxQuota",
+          "notes",
+          "isActive",
+          "hasInactiveReference",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "WeeklyScheduleTemplateDto",
+        "type": "object"
+      },
+      "WeeklyScheduleTemplateListResponseDto": {
+        "description": "每週固定門診表範本清單回應。",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WeeklyScheduleTemplateDto"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "WeeklyScheduleTemplateListResponseDto",
+        "type": "object"
+      },
+      "WeeklyScheduleTemplateMutationResponseDto": {
+        "description": "新增／編輯週表規則回應（含同主診跨診間軟提示）。",
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/WeeklyScheduleTemplateDto"
+          },
+          "practitionerOverlapWarnings": {
+            "items": {
+              "$ref": "#/components/schemas/PractitionerOverlapWarningDto"
+            },
+            "title": "Practitioneroverlapwarnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "item",
+          "practitionerOverlapWarnings"
+        ],
+        "title": "WeeklyScheduleTemplateMutationResponseDto",
+        "type": "object"
+      },
+      "WeeklyTemplateApplySkipReason": {
+        "description": "週表範本一鍵套用跳過原因（對齊 02_02/D-06、TC-029）。",
+        "enum": [
+          "OVERLAP",
+          "INACTIVE_ROOM",
+          "INACTIVE_SHIFT",
+          "INELIGIBLE_PRACTITIONER"
+        ],
+        "title": "WeeklyTemplateApplySkipReason",
+        "type": "string"
       }
     }
   },
@@ -4520,6 +6076,827 @@
         "summary": "E6 緊急救援診所負責人（重設臨時密碼＋開啟 24h 個人帳密通道）",
         "tags": [
           "platform"
+        ]
+      }
+    },
+    "/api/v1/schedule/practitioners": {
+      "get": {
+        "operationId": "list_practitioners_api_v1_schedule_practitioners_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchedulablePractitionerListResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "查詢本診所可開診主診人員清單（ENCOUNTER_WRITE 能力驅動）",
+        "tags": [
+          "schedule"
+        ]
+      }
+    },
+    "/api/v1/schedule/rooms": {
+      "get": {
+        "operationId": "list_rooms_api_v1_schedule_rooms_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "includeInactive",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Includeinactive",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicRoomListResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "查詢本診所診間清單",
+        "tags": [
+          "schedule"
+        ]
+      },
+      "post": {
+        "operationId": "create_room_api_v1_schedule_rooms_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRoomRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicRoomDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "新增診間",
+        "tags": [
+          "schedule"
+        ]
+      }
+    },
+    "/api/v1/schedule/rooms/{room_id}": {
+      "patch": {
+        "operationId": "update_room_api_v1_schedule_rooms__room_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "room_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Room Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRoomRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicRoomDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "編輯或軟停用／重新啟用診間",
+        "tags": [
+          "schedule"
+        ]
+      }
+    },
+    "/api/v1/schedule/sessions": {
+      "get": {
+        "operationId": "list_sessions_api_v1_schedule_sessions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startDate",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Startdate",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Enddate",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "roomId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Roomid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "practitionerId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Practitionerid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/SessionStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicSessionListResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "查詢門診診次清單（含歷史快照）",
+        "tags": [
+          "schedule"
+        ]
+      },
+      "post": {
+        "operationId": "create_session_api_v1_schedule_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSessionRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicSessionMutationResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "開設單一門診診次",
+        "tags": [
+          "schedule"
+        ]
+      }
+    },
+    "/api/v1/schedule/sessions/{session_id}": {
+      "patch": {
+        "operationId": "update_session_api_v1_schedule_sessions__session_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSessionRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicSessionDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "編輯 OPEN 診次名額上限與備註",
+        "tags": [
+          "schedule"
+        ]
+      }
+    },
+    "/api/v1/schedule/sessions/{session_id}/substitute": {
+      "post": {
+        "operationId": "substitute_session_practitioner_api_v1_schedule_sessions__session_id__substitute_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubstituteSessionPractitionerRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicSessionMutationResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "整診代診（更換當班主診人員）",
+        "tags": [
+          "schedule"
+        ]
+      }
+    },
+    "/api/v1/schedule/sessions/{session_id}/suspend": {
+      "post": {
+        "operationId": "suspend_session_api_v1_schedule_sessions__session_id__suspend_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuspendSessionRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicSessionDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "停診（轉 SUSPENDED 並釋放同診間排他鎖）",
+        "tags": [
+          "schedule"
+        ]
+      }
+    },
+    "/api/v1/schedule/shift-templates": {
+      "get": {
+        "operationId": "list_shift_templates_api_v1_schedule_shift_templates_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "includeInactive",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Includeinactive",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftTemplateListResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "查詢動態班別與半開區間交錯群組",
+        "tags": [
+          "schedule"
+        ]
+      },
+      "post": {
+        "operationId": "create_shift_template_api_v1_schedule_shift_templates_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateShiftTemplateRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftTemplateMutationResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "新增自訂動態班別",
+        "tags": [
+          "schedule"
+        ]
+      }
+    },
+    "/api/v1/schedule/shift-templates/overlap-priorities": {
+      "put": {
+        "operationId": "update_shift_overlap_priorities_api_v1_schedule_shift_templates_overlap_priorities_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateShiftOverlapPrioritiesRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftTemplateListResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "批次原子更新交錯班別派單優先序",
+        "tags": [
+          "schedule"
+        ]
+      }
+    },
+    "/api/v1/schedule/shift-templates/{shift_template_id}": {
+      "patch": {
+        "operationId": "update_shift_template_api_v1_schedule_shift_templates__shift_template_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shift_template_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Shift Template Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateShiftTemplateRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftTemplateMutationResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "編輯或軟停用／重新啟用班別模板",
+        "tags": [
+          "schedule"
+        ]
+      }
+    },
+    "/api/v1/schedule/weekly-templates": {
+      "get": {
+        "operationId": "list_weekly_templates_api_v1_schedule_weekly_templates_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyScheduleTemplateListResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "查詢每週固定門診表範本",
+        "tags": [
+          "schedule"
+        ]
+      },
+      "post": {
+        "operationId": "create_weekly_template_api_v1_schedule_weekly_templates_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWeeklyTemplateRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyScheduleTemplateMutationResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "新增每週固定門診範本規則",
+        "tags": [
+          "schedule"
+        ]
+      }
+    },
+    "/api/v1/schedule/weekly-templates/apply": {
+      "post": {
+        "operationId": "apply_weekly_templates_api_v1_schedule_weekly_templates_apply_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyWeeklyTemplatesRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplyWeeklyTemplatesResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "一鍵冪等套用週表範本產生指定區間診次",
+        "tags": [
+          "schedule"
+        ]
+      }
+    },
+    "/api/v1/schedule/weekly-templates/{template_id}": {
+      "delete": {
+        "operationId": "delete_weekly_template_api_v1_schedule_weekly_templates__template_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Template Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "移除每週固定門診範本規則",
+        "tags": [
+          "schedule"
+        ]
+      },
+      "patch": {
+        "operationId": "update_weekly_template_api_v1_schedule_weekly_templates__template_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Template Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWeeklyTemplateRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyScheduleTemplateMutationResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "編輯或切換每週固定門診範本規則",
+        "tags": [
+          "schedule"
         ]
       }
     },

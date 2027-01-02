@@ -28,6 +28,18 @@ from medhub_api.modules.patient.models.patient_external_medication_model import 
     PatientExternalMedicationModel as _PatientExternalMedicationModel,
 )
 from medhub_api.modules.patient.models.patient_model import PatientModel as _PatientModel
+from medhub_api.modules.schedule.models.clinic_room_model import (
+    ClinicRoomModel as _ClinicRoomModel,
+)
+from medhub_api.modules.schedule.models.clinic_session_model import (
+    ClinicSessionModel as _ClinicSessionModel,
+)
+from medhub_api.modules.schedule.models.shift_template_model import (
+    ShiftTemplateModel as _ShiftTemplateModel,
+)
+from medhub_api.modules.schedule.models.weekly_schedule_template_model import (
+    WeeklyScheduleTemplateModel as _WeeklyScheduleTemplateModel,
+)
 from medhub_api.modules.staff.models.user_credential_model import (
     UserCredentialModel as _UserCredentialModel,
 )
@@ -42,15 +54,19 @@ _ = (
     _ClinicChartSequenceModel,
     _ClinicFieldSettingModel,
     _ClinicModel,
+    _ClinicRoomModel,
+    _ClinicSessionModel,
     _PatientAllergyLogModel,
     _PatientAllergyModel,
     _PatientClinicalBackgroundModel,
     _PatientExternalMedicationModel,
     _PatientModel,
+    _ShiftTemplateModel,
     _UserCredentialModel,
     _UserModel,
     _UserPermissionOverrideModel,
     _UserRoleModel,
+    _WeeklyScheduleTemplateModel,
 )
 
 config = context.config

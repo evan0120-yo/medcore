@@ -6,6 +6,7 @@
   "nav": {
     "dashboard": "Dashboard",
     "patients": "Patients",
+    "schedule": "Schedule",
     "clinicSettings": "Clinic Settings",
     "staffManagement": "Staff",
     "profile": "My Profile",
@@ -137,6 +138,20 @@
       "potentialDuplicate": "Existing patient(s) with the same name and birth date or phone were found (E2).",
       "allergyItemsRequired": "At least one active allergy entry is required when status is Has Allergy.",
       "allergyStatusConflict": "Active allergy entries cannot be submitted when status is NKDA or Not Assessed."
+    },
+    "schedule": {
+      "roomNameDuplicate": "An active room with this name already exists in this clinic.",
+      "roomInactive": "The selected room is inactive. Please choose an active room.",
+      "shiftNameDuplicate": "An active shift template with this name already exists in this clinic.",
+      "shiftInactive": "The selected shift template is inactive. Please choose an active shift.",
+      "invalidTimeRange": "Invalid time range: end time must be strictly later than start time.",
+      "shiftOverlapPriorityConflict": "Overlapping shifts cannot share the same overlap priority number. Please assign distinct values.",
+      "practitionerNotEligible": "The selected staff member is inactive or lacks practitioner eligibility (ENCOUNTER_WRITE).",
+      "weeklyTemplateDuplicate": "An active weekly template rule already exists for this day, shift, and room.",
+      "dateRangeInvalid": "Invalid date range: end date cannot precede start date and span cannot exceed 90 days.",
+      "roomTimeConflict": "This room already has an overlapping non-suspended session during the selected time window.",
+      "sessionSuspended": "This session is already suspended and cannot be edited, substituted, or suspended again.",
+      "sessionClosed": "This session is closed for new registrations and cannot perform this action."
     },
     "platform": {
       "targetNotActiveOwner": "Target account must be an active Clinic Owner of this clinic."

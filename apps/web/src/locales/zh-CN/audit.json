@@ -49,6 +49,18 @@
     "PATIENT_CREATED": "创建患者主档",
     "PATIENT_UPDATED": "更新患者行政基本资料",
     "PATIENT_CLINICAL_BACKGROUND_UPDATED": "更新初诊健康背景与他院用药",
-    "PATIENT_ALLERGY_UPDATED": "维护患者过敏史与重大临床注记"
+    "PATIENT_ALLERGY_UPDATED": "维护患者过敏史与重大临床注记",
+    "SCHEDULE_ROOM_CREATED": "新增诊间",
+    "SCHEDULE_ROOM_UPDATED": "更新／切换诊间状态",
+    "SCHEDULE_SHIFT_TEMPLATE_CREATED": "新增自定义动态班别",
+    "SCHEDULE_SHIFT_TEMPLATE_UPDATED": "更新班别模板或交错优先级",
+    "SCHEDULE_WEEKLY_TEMPLATE_CREATED": "新增每周固定门诊范本",
+    "SCHEDULE_WEEKLY_TEMPLATE_UPDATED": "更新每周固定门诊范本",
+    "SCHEDULE_WEEKLY_TEMPLATE_DELETED": "移除每周固定门诊范本",
+    "SCHEDULE_WEEKLY_TEMPLATE_APPLIED": "一键套用周表范本创建诊次",
+    "SCHEDULE_SESSION_CREATED": "开设门诊诊次",
+    "SCHEDULE_SESSION_UPDATED": "更新诊次名额或备注",
+    "SCHEDULE_SESSION_SUBSTITUTED": "整诊代诊更换当班主诊人员",
+    "SCHEDULE_SESSION_SUSPENDED": "门诊诊次停诊"
   }
 }

@@ -20,7 +20,9 @@ from medhub_api.modules.staff.dto.staff_dto import (
     BadgeSummaryDto,
     BadgeVerificationResultDto,
     ClinicOwnerSummaryDto,
+    SchedulablePractitionerDto,
     StaffAuthSnapshotDto,
+    StaffPractitionerStatusDto,
 )
 from medhub_api.modules.staff.dto.staff_management_dto import (
     PermissionCatalogItemDto,
@@ -557,3 +559,155 @@ class StaffQueryService:
             badge_display_hint=badge.display_hint if badge is not None else None,
             actor_permissions=actor_permissions,
         )
+
+    @staticmethod
+    def _pick_primary_clinical_role(roles: Sequence[ClinicRole]) -> ClinicRole:
+        """挑選代表性主要臨床角色（優先臨床主診角色，不寫死僅限醫師，對齊 02_02/D-04）。"""
+        priority = (
+            ClinicRole.DOCTOR,
+            ClinicRole.NURSE,
+            ClinicRole.PHARMACIST,
+            ClinicRole.CLINIC_OWNER,
+            ClinicRole.ADMIN,
+            ClinicRole.RECEPTIONIST,
+        )
+        role_set = set(roles)
+        for candidate in priority:
+            if candidate in role_set:
+                return candidate
+        return roles[0] if roles else ClinicRole.DOCTOR
+
+    async def list_schedulable_practitioners(
+        self,
+        *,
+        clinic_id: UUID,
+        session: AsyncSession | None = None,
+    ) -> list[SchedulablePractitionerDto]:
+        """查詢本診所可擔任開診主診人員之啟用員工清單（由有效 Hybrid RBAC 能力 ENCOUNTER_WRITE 驅動，對齊 02_02/D-04）。"""
+        if session is not None:
+            return await self._load_schedulable_practitioners(session, clinic_id)
+        async with self._uow.read_session(clinic_id=clinic_id) as read_session:
+            return await self._load_schedulable_practitioners(read_session, clinic_id)
+
+    async def _load_schedulable_practitioners(
+        self,
+        session: AsyncSession,
+        clinic_id: UUID,
+    ) -> list[SchedulablePractitionerDto]:
+        users = await self._user_repository.list_active_clinic_users(session, clinic_id=clinic_id)
+        if not users:
+            return []
+        user_ids = [user.id for user in users]
+        roles_map = await self._user_role_repository.list_roles_by_user_ids(session, user_ids)
+        overrides_map = await self._override_repository.list_by_user_ids(session, user_ids)
+
+        result: list[SchedulablePractitionerDto] = []
+        for user in users:
+            user_roles = sorted(set(roles_map.get(user.id, [])), key=lambda r: r.value)
+            effective = PermissionResolver.resolve(
+                AccountScope.CLINIC,
+                user_roles,
+                overrides_map.get(user.id, []),
+            )
+            if Permission.ENCOUNTER_WRITE not in effective:
+                continue
+            result.append(
+                SchedulablePractitionerDto(
+                    id=user.id,
+                    display_name=user.display_name,
+                    primary_role=self._pick_primary_clinical_role(user_roles),
+                    roles=tuple(user_roles),
+                    job_title=user.job_title,
+                )
+            )
+        return result
+
+    async def get_schedulable_practitioner(
+        self,
+        *,
+        clinic_id: UUID,
+        user_id: UUID,
+        session: AsyncSession | None = None,
+    ) -> SchedulablePractitionerDto | None:
+        """檢核單一員工是否為本診所啟用中且具備 ENCOUNTER_WRITE 能力之合格主診人員（對齊 02_02/D-04）。"""
+        if session is not None:
+            return await self._load_schedulable_practitioner(session, clinic_id, user_id)
+        async with self._uow.read_session(clinic_id=clinic_id) as read_session:
+            return await self._load_schedulable_practitioner(read_session, clinic_id, user_id)
+
+    async def _load_schedulable_practitioner(
+        self,
+        session: AsyncSession,
+        clinic_id: UUID,
+        user_id: UUID,
+    ) -> SchedulablePractitionerDto | None:
+        user = await self._user_repository.get_clinic_user_by_id(
+            session, clinic_id=clinic_id, user_id=user_id
+        )
+        if user is None or not user.is_active:
+            return None
+        user_roles = sorted(
+            set(await self._user_role_repository.list_roles_by_user_id(session, user.id)),
+            key=lambda r: r.value,
+        )
+        overrides = await self._override_repository.list_by_user_id(session, user.id)
+        effective = PermissionResolver.resolve(AccountScope.CLINIC, user_roles, overrides)
+        if Permission.ENCOUNTER_WRITE not in effective:
+            return None
+        return SchedulablePractitionerDto(
+            id=user.id,
+            display_name=user.display_name,
+            primary_role=self._pick_primary_clinical_role(user_roles),
+            roles=tuple(user_roles),
+            job_title=user.job_title,
+        )
+
+    async def list_practitioner_statuses_by_ids(
+        self,
+        *,
+        clinic_id: UUID,
+        user_ids: Sequence[UUID],
+        session: AsyncSession | None = None,
+    ) -> dict[UUID, StaffPractitionerStatusDto]:
+        """批次查詢多位員工現行啟用與 ENCOUNTER_WRITE 資格狀態（供週表範本呈現失格／停用警示）。"""
+        unique_ids = list(dict.fromkeys(user_ids))
+        if not unique_ids:
+            return {}
+        if session is not None:
+            return await self._load_practitioner_statuses(session, clinic_id, unique_ids)
+        async with self._uow.read_session(clinic_id=clinic_id) as read_session:
+            return await self._load_practitioner_statuses(read_session, clinic_id, unique_ids)
+
+    async def _load_practitioner_statuses(
+        self,
+        session: AsyncSession,
+        clinic_id: UUID,
+        user_ids: list[UUID],
+    ) -> dict[UUID, StaffPractitionerStatusDto]:
+        users = await self._user_repository.list_clinic_users_by_ids(
+            session, clinic_id=clinic_id, user_ids=user_ids
+        )
+        if not users:
+            return {}
+        found_ids = [user.id for user in users]
+        roles_map = await self._user_role_repository.list_roles_by_user_ids(session, found_ids)
+        overrides_map = await self._override_repository.list_by_user_ids(session, found_ids)
+
+        result: dict[UUID, StaffPractitionerStatusDto] = {}
+        for user in users:
+            user_roles = sorted(set(roles_map.get(user.id, [])), key=lambda r: r.value)
+            effective = PermissionResolver.resolve(
+                AccountScope.CLINIC,
+                user_roles,
+                overrides_map.get(user.id, []),
+            )
+            result[user.id] = StaffPractitionerStatusDto(
+                id=user.id,
+                display_name=user.display_name,
+                is_active=user.is_active,
+                is_eligible=user.is_active and (Permission.ENCOUNTER_WRITE in effective),
+                primary_role=self._pick_primary_clinical_role(user_roles),
+                roles=tuple(user_roles),
+                job_title=user.job_title,
+            )
+        return result

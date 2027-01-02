@@ -6,6 +6,7 @@
   "nav": {
     "dashboard": "诊所工作台",
     "patients": "患者主档",
+    "schedule": "排班管理",
     "clinicSettings": "诊所设置",
     "staffManagement": "员工管理",
     "profile": "个人设置",
@@ -137,6 +138,20 @@
       "potentialDuplicate": "系统检测到本诊所已有相同姓名与生日或电话的既有患者，请确认是否为同一人（E2）。",
       "allergyItemsRequired": "选择「有过敏史」时，请至少保留 1 条有效过敏原项目。",
       "allergyStatusConflict": "选择「无已知过敏」或「尚未评估」时，不可同时提交有效过敏原项目。"
+    },
+    "schedule": {
+      "roomNameDuplicate": "本诊所已存在相同名称的启用中诊间，请更换名称。",
+      "roomInactive": "所选诊间目前已停用，请选择其他启用中的诊间。",
+      "shiftNameDuplicate": "本诊所已存在相同名称的启用中班别，请更换名称。",
+      "shiftInactive": "所选班别模板目前已停用，请选择其他启用中的班别。",
+      "invalidTimeRange": "时间区间无效：结束时间必须晚于开始时间。",
+      "shiftOverlapPriorityConflict": "时间交错的班别之间不可设置相同的交错派单优先级数字，请调整为不同数值。",
+      "practitionerNotEligible": "所选人员目前未启用或未具备开诊主诊资格（ENCOUNTER_WRITE）。",
+      "weeklyTemplateDuplicate": "相同星期、班别与诊间已存在启用中的周表范本规则。",
+      "dateRangeInvalid": "日期区间无效：结束日期不可早于开始日期，且单次不可超过 90 天。",
+      "roomTimeConflict": "该诊间于所选时间区间已有其他未停诊诊次，不可重叠开诊。",
+      "sessionSuspended": "此诊次已停诊，无法执行编辑、代诊或重复停诊。",
+      "sessionClosed": "此诊次已停止新挂号（软关机），无法执行此操作。"
     },
     "platform": {
       "targetNotActiveOwner": "目标账号必须为本诊所启用中的诊所负责人。"

@@ -49,6 +49,18 @@
     "PATIENT_CREATED": "建立病人主檔",
     "PATIENT_UPDATED": "更新病人行政基本資料",
     "PATIENT_CLINICAL_BACKGROUND_UPDATED": "更新初診健康背景與他院用藥",
-    "PATIENT_ALLERGY_UPDATED": "維護病人過敏史與重大臨床註記"
+    "PATIENT_ALLERGY_UPDATED": "維護病人過敏史與重大臨床註記",
+    "SCHEDULE_ROOM_CREATED": "新增診間",
+    "SCHEDULE_ROOM_UPDATED": "更新／切換診間狀態",
+    "SCHEDULE_SHIFT_TEMPLATE_CREATED": "新增自訂動態班別",
+    "SCHEDULE_SHIFT_TEMPLATE_UPDATED": "更新班別模板或交錯優先序",
+    "SCHEDULE_WEEKLY_TEMPLATE_CREATED": "新增每週固定門診範本",
+    "SCHEDULE_WEEKLY_TEMPLATE_UPDATED": "更新每週固定門診範本",
+    "SCHEDULE_WEEKLY_TEMPLATE_DELETED": "移除每週固定門診範本",
+    "SCHEDULE_WEEKLY_TEMPLATE_APPLIED": "一鍵套用週表範本建立診次",
+    "SCHEDULE_SESSION_CREATED": "開設門診診次",
+    "SCHEDULE_SESSION_UPDATED": "更新診次名額或備註",
+    "SCHEDULE_SESSION_SUBSTITUTED": "整診代診更換當班主診人員",
+    "SCHEDULE_SESSION_SUSPENDED": "門診診次停診"
   }
 }

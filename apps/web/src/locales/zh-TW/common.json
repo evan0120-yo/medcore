@@ -6,6 +6,7 @@
   "nav": {
     "dashboard": "診所工作台",
     "patients": "病人主檔",
+    "schedule": "排班管理",
     "clinicSettings": "診所設定",
     "staffManagement": "員工管理",
     "profile": "個人設定",
@@ -137,6 +138,20 @@
       "potentialDuplicate": "系統偵測到本診所已有相同姓名與生日或電話的既有病人，請確認是否為同一人（E2）。",
       "allergyItemsRequired": "選擇「有過敏史」時，請至少保留 1 筆有效過敏原項目。",
       "allergyStatusConflict": "選擇「無已知過敏」或「尚未評估」時，不可同時傳入有效過敏原項目。"
+    },
+    "schedule": {
+      "roomNameDuplicate": "本診所已存在相同名稱的啟用中診間，請更換名稱。",
+      "roomInactive": "所選診間目前已停用，請選擇其他啟用中之診間。",
+      "shiftNameDuplicate": "本診所已存在相同名稱的啟用中班別，請更換名稱。",
+      "shiftInactive": "所選班別模板目前已停用，請選擇其他啟用中之班別。",
+      "invalidTimeRange": "時間區間無效：結束時間必須晚於開始時間。",
+      "shiftOverlapPriorityConflict": "時間交錯的班別之間不可設定相同的交錯派單優先序數字，請調整為不同數值。",
+      "practitionerNotEligible": "所選人員目前未啟用或未具備開診主診資格（ENCOUNTER_WRITE）。",
+      "weeklyTemplateDuplicate": "相同星期、班別與診間已存在啟用中之週表範本規則。",
+      "dateRangeInvalid": "日期區間無效：結束日期不可早於開始日期，且單次不可超過 90 天。",
+      "roomTimeConflict": "該診間於所選時間區間已有其他未停診診次，不可重疊開診。",
+      "sessionSuspended": "此診次已停診，無法執行編輯、代診或重複停診。",
+      "sessionClosed": "此診次已停止新掛號（軟關機），無法執行此操作。"
     },
     "platform": {
       "targetNotActiveOwner": "目標帳號必須為本診所啟用中之診所負責人。"
