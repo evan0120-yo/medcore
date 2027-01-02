@@ -6,6 +6,7 @@
   "nav": {
     "dashboard": "診所工作台",
     "patients": "病人主檔",
+    "registrations": "掛號作業",
     "schedule": "排班管理",
     "clinicSettings": "診所設定",
     "staffManagement": "員工管理",
@@ -151,7 +152,21 @@
       "dateRangeInvalid": "日期區間無效：結束日期不可早於開始日期，且單次不可超過 90 天。",
       "roomTimeConflict": "該診間於所選時間區間已有其他未停診診次，不可重疊開診。",
       "sessionSuspended": "此診次已停診，無法執行編輯、代診或重複停診。",
+      "sessionSuspending": "此診次正處於停診收尾中（看診完目前病患即停診），無法執行編輯、代診或重複停診。",
+      "sessionHasActiveConsultation": "此診次仍有看診中病患，請確認是否轉為停診收尾模式（看診完目前病患後自動停診）。",
       "sessionClosed": "此診次已停止新掛號（軟關機），無法執行此操作。"
+    },
+    "registration": {
+      "dateRangeInvalid": "日期區間無效：結束日期不可早於開始日期，且單次不可超過 90 天。",
+      "appointmentTimeNotAllowed": "現場掛號不可填寫精確預約時間。",
+      "appointmentTimeOutOfRange": "預約時間必須落於該門診診次的開診時段內（含開始時間、不含結束時間）。",
+      "sessionNotOpen": "目標門診診次目前未開放掛號（可能已停診、停診收尾中或已停止新掛號）。",
+      "pastSessionNotAllowed": "不可對過去日期的歷史門診新建掛號或改掛轉入。",
+      "duplicateInSession": "此病患在同一門診診次已有有效掛號，不可重複掛號。",
+      "sessionFull": "此門診診次名額已滿，如需超額加號請二次確認。",
+      "sameSessionReschedule": "不可改掛至原本相同的門診診次，請改選其他開放掛號之診次。",
+      "inConsultationLocked": "此掛號已進入看診中，禁止改掛或退掛。",
+      "terminalState": "此掛號已為結案終態（已完診、已退掛或爽約），無法再執行改掛或退掛。"
     },
     "platform": {
       "targetNotActiveOwner": "目標帳號必須為本診所啟用中之診所負責人。"

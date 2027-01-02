@@ -30,6 +30,11 @@ export function AppShell() {
     user.accountScope === "CLINIC";
 
   const canReadPatients = isClinicActiveUser && user.permissions.includes("PATIENT_READ");
+  const canAccessRegistrations =
+    isClinicActiveUser &&
+    (user.permissions.includes("REGISTRATION_MANAGE") ||
+      user.permissions.includes("QUEUE_MANAGE") ||
+      user.permissions.includes("CLINIC_SCHEDULE_MANAGE"));
   const canManageSchedule =
     isClinicActiveUser && user.permissions.includes("CLINIC_SCHEDULE_MANAGE");
 
@@ -90,6 +95,18 @@ export function AppShell() {
                         }`}
                       >
                         {t("nav.patients")}
+                      </Link>
+                    )}
+                    {canAccessRegistrations && (
+                      <Link
+                        to="/registrations"
+                        className={`rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors ${
+                          isNavActive("/registrations")
+                            ? "bg-secondary text-foreground"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {t("nav.registrations")}
                       </Link>
                     )}
                     {canManageSchedule && (

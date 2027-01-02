@@ -28,6 +28,12 @@ from medhub_api.modules.patient.models.patient_external_medication_model import 
     PatientExternalMedicationModel as _PatientExternalMedicationModel,
 )
 from medhub_api.modules.patient.models.patient_model import PatientModel as _PatientModel
+from medhub_api.modules.registration.models.registration_model import (
+    RegistrationModel as _RegistrationModel,
+)
+from medhub_api.modules.registration.models.registration_reschedule_log_model import (
+    RegistrationRescheduleLogModel as _RegistrationRescheduleLogModel,
+)
 from medhub_api.modules.schedule.models.clinic_room_model import (
     ClinicRoomModel as _ClinicRoomModel,
 )
@@ -61,6 +67,8 @@ _ = (
     _PatientClinicalBackgroundModel,
     _PatientExternalMedicationModel,
     _PatientModel,
+    _RegistrationModel,
+    _RegistrationRescheduleLogModel,
     _ShiftTemplateModel,
     _UserCredentialModel,
     _UserModel,

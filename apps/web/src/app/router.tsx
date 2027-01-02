@@ -12,6 +12,7 @@ import { PatientDetailPage } from "@/features/patients/pages/PatientDetailPage";
 import { PatientsPage } from "@/features/patients/pages/PatientsPage";
 import { PlatformConsolePage } from "@/features/platform/pages/PlatformConsolePage";
 import { PlatformLoginPage } from "@/features/platform/pages/PlatformLoginPage";
+import { RegistrationsPage } from "@/features/registrations/pages/RegistrationsPage";
 import { ScheduleManagementPage } from "@/features/schedule/pages/ScheduleManagementPage";
 import { StaffManagementPage } from "@/features/staff/pages/StaffManagementPage";
 import { SystemStatusPage } from "@/features/system/pages/SystemStatusPage";
@@ -75,6 +76,24 @@ export const appRouter = createBrowserRouter([
           {
             path: "patients/:patientId",
             element: <PatientDetailPage />,
+          },
+        ],
+      },
+      {
+        element: (
+          <RequireAuth
+            requiredScope="CLINIC"
+            requiredAnyPermissions={[
+              "REGISTRATION_MANAGE",
+              "QUEUE_MANAGE",
+              "CLINIC_SCHEDULE_MANAGE",
+            ]}
+          />
+        ),
+        children: [
+          {
+            path: "registrations",
+            element: <RegistrationsPage />,
           },
         ],
       },

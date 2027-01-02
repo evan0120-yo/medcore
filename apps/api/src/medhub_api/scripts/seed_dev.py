@@ -34,6 +34,15 @@ from medhub_api.modules.patient.repositories.patient_allergy_repository import (
 )
 from medhub_api.modules.patient.repositories.patient_repository import PatientRepository
 from medhub_api.modules.patient.services.commands.patient_command_service import format_chart_no
+from medhub_api.modules.registration.enums.registration_enums import (
+    QUEUE_RANK_STEP,
+    RegistrationStatus,
+    RegistrationType,
+    VisitType,
+)
+from medhub_api.modules.registration.repositories.registration_repository import (
+    RegistrationRepository,
+)
 from medhub_api.modules.schedule.enums.schedule_enums import TAIPEI_TZ
 from medhub_api.modules.schedule.repositories.clinic_room_repository import ClinicRoomRepository
 from medhub_api.modules.schedule.repositories.clinic_session_repository import (
@@ -264,6 +273,7 @@ class DevSeedSummary:
     created_rooms: int = 0
     created_shift_templates: int = 0
     created_sessions: int = 0
+    created_registrations: int = 0
 
 
 async def run_dev_seed(
@@ -281,8 +291,9 @@ async def run_dev_seed(
     room_repo: ClinicRoomRepository | None = None,
     shift_template_repo: ShiftTemplateRepository | None = None,
     session_repo: ClinicSessionRepository | None = None,
+    registration_repo: RegistrationRepository | None = None,
 ) -> DevSeedSummary:
-    """開發／提測環境示範資料冪等 Seed（嚴格阻擋 APP_ENV=production，對齊 01_03/D-15、02_01/D-11、02_02 T-08）。"""
+    """開發／提測環境示範資料冪等 Seed（嚴格阻擋 APP_ENV=production，對齊 01_03/D-15、02_01/D-11、02_02 T-08、02_03/D-11）。"""
     resolved_settings = settings or get_settings()
 
     # 1. 強制阻擋正式環境（APP_ENV=production 立即拋出 RuntimeError）
@@ -302,6 +313,7 @@ async def run_dev_seed(
     resolved_room_repo = room_repo or ClinicRoomRepository()
     resolved_shift_repo = shift_template_repo or ShiftTemplateRepository()
     resolved_session_repo = session_repo or ClinicSessionRepository()
+    resolved_registration_repo = registration_repo or RegistrationRepository()
 
     password_hasher = PasswordHasher()
     credential_hasher = CredentialHasher(secret=resolved_settings.credential_hash_secret)
@@ -315,6 +327,7 @@ async def run_dev_seed(
     created_rooms = 0
     created_shift_templates = 0
     created_sessions = 0
+    created_registrations = 0
 
     try:
         async with resolved_uow.transaction() as session:
@@ -429,6 +442,7 @@ async def run_dev_seed(
                         created_badges += 1
 
             # 4. 冪等建立 4 筆示範病人（涵蓋身分證、無證件 E2、外籍護照與防窺過敏史，不重耗病歷號）
+            patients_by_name: dict[str, UUID] = {}
             for p_spec in DEMO_PATIENT_SPECS:
                 existing_patient = None
                 if p_spec.id_type != PatientIdType.NONE and p_spec.id_number is not None:
@@ -458,6 +472,7 @@ async def run_dev_seed(
 
                 if existing_patient is not None:
                     existing_patients += 1
+                    patients_by_name[existing_patient.name] = existing_patient.id
                     continue
 
                 next_no = await resolved_chart_seq_repo.allocate_next_number(
@@ -489,6 +504,7 @@ async def run_dev_seed(
                     allergy_updated_by_name=seed_actor_name if has_allergy_seed else None,
                     allergy_updated_at=now_utc if has_allergy_seed else None,
                 )
+                patients_by_name[patient.name] = patient.id
                 if p_spec.allergies and seed_actor_id is not None:
                     created_items: list[PatientAllergyModel] = []
                     for allergy_spec in p_spec.allergies:
@@ -550,6 +566,10 @@ async def run_dev_seed(
                 (item for item in all_shifts if item.code == "MORNING"),
                 all_shifts[0] if all_shifts else None,
             )
+            evening_shift = next(
+                (item for item in all_shifts if item.code == "EVENING"),
+                all_shifts[-1] if all_shifts else None,
+            )
 
             existing_rooms = await resolved_room_repo.list_by_clinic(
                 session, clinic_id=clinic.id, include_inactive=True
@@ -572,16 +592,20 @@ async def run_dev_seed(
                     created_rooms += 1
                 room_objs.append(room)
 
+            today_taipei = datetime.now(TAIPEI_TZ).date()
+            yesterday_taipei = today_taipei - timedelta(days=1)
+            day_after_tomorrow_taipei = today_taipei + timedelta(days=2)
+            owner_dr = doctor_users.get("owner.dr@medhub.local")
+            second_dr = doctor_users.get("doctor@medhub.local") or owner_dr
+
             # 昨日早診歷史診次（1 診 王明德、2 診 陳建宏，固定 08:30-12:00 快照，供 E11 TC-027 與 TC-034 驗證）
+            yesterday_room1_session = None
             if morning_shift is not None and len(room_objs) >= 2:
-                yesterday_taipei = datetime.now(TAIPEI_TZ).date() - timedelta(days=1)
-                owner_dr = doctor_users.get("owner.dr@medhub.local")
-                second_dr = doctor_users.get("doctor@medhub.local")
                 history_pairs = [
                     (room_objs[0], owner_dr),
-                    (room_objs[1], second_dr or owner_dr),
+                    (room_objs[1], second_dr),
                 ]
-                for room_obj, prac_pair in history_pairs:
+                for idx, (room_obj, prac_pair) in enumerate(history_pairs):
                     if prac_pair is None:
                         continue
                     prac_id_obj, prac_name = prac_pair
@@ -596,8 +620,10 @@ async def run_dev_seed(
                         ends_at=ends_at,
                     )
                     if existing_overlap:
+                        if idx == 0:
+                            yesterday_room1_session = existing_overlap[0]
                         continue
-                    await resolved_session_repo.create(
+                    created_hist = await resolved_session_repo.create(
                         session,
                         clinic_id=clinic.id,
                         session_date=yesterday_taipei,
@@ -617,6 +643,256 @@ async def run_dev_seed(
                         notes="示範昨日歷史門診（供 E11 與軟停用快照驗證）",
                     )
                     created_sessions += 1
+                    if idx == 0:
+                        yesterday_room1_session = created_hist
+
+            # 6. 冪等補齊 02_03 示範掛號與後天晚診診次（刻意置於 today+2 晚診，與 02_02 所有 E2E 零衝突，對齊 02_03/D-11）
+            lin_id = patients_by_name.get("林志明")
+            wang_id = patients_by_name.get("王小明")
+            chen_mei_id = patients_by_name.get("陳小美")
+            alex_id = patients_by_name.get("Alexander Montgomery-Smith")
+            now_utc = datetime.now(UTC)
+
+            # 6a. 昨日 1 診早診：林志明 1 筆已完成歷史就診（供 TC-038 自動判定複診）
+            if yesterday_room1_session is not None and lin_id is not None and owner_dr is not None:
+                existing_lin = await resolved_registration_repo.find_active_by_session_and_patient(
+                    session,
+                    clinic_id=clinic.id,
+                    session_id=yesterday_room1_session.id,
+                    patient_id=lin_id,
+                )
+                if existing_lin is None:
+                    seq_no = await resolved_session_repo.increment_sequence_no(
+                        session, clinic_session=yesterday_room1_session
+                    )
+                    await resolved_registration_repo.create(
+                        session,
+                        clinic_id=clinic.id,
+                        session_id=yesterday_room1_session.id,
+                        patient_id=lin_id,
+                        sequence_no=seq_no,
+                        queue_rank=seq_no * QUEUE_RANK_STEP,
+                        registration_type=RegistrationType.APPOINTMENT.value,
+                        status=RegistrationStatus.COMPLETED.value,
+                        appointment_time=None,
+                        is_overbooked=False,
+                        notes="示範昨日已完診紀錄（供 TC-038 複診判定）",
+                        created_by_user_id=seed_actor_id,
+                        created_by_name_snapshot=seed_actor_name,
+                        checked_in_at=yesterday_room1_session.starts_at,
+                        actual_practitioner_id=owner_dr[0],
+                        actual_practitioner_name_snapshot=owner_dr[1],
+                        actual_practitioner_role_snapshot=ClinicRole.DOCTOR.value,
+                        visit_type_snapshot=VisitType.FIRST_VISIT.value,
+                        consultation_started_at=yesterday_room1_session.starts_at,
+                        completed_at=yesterday_room1_session.ends_at,
+                    )
+                    created_registrations += 1
+
+            # 6b. 後天晚診（1 診代診示範：1 已完成＋1 已預約，供 TC-030；2 診看診中停診收尾示範：1 看診中＋1 已預約，供 SUSPENDING）
+            if (
+                evening_shift is not None
+                and len(room_objs) >= 2
+                and owner_dr is not None
+                and second_dr is not None
+            ):
+                ev_starts, ev_ends = build_taipei_timestamps(
+                    day_after_tomorrow_taipei, evening_shift.start_time, evening_shift.end_time
+                )
+
+                # 後天 1 診晚診（王明德）
+                r1_existing = await resolved_session_repo.find_overlapping_in_room(
+                    session,
+                    clinic_id=clinic.id,
+                    room_id=room_objs[0].id,
+                    starts_at=ev_starts,
+                    ends_at=ev_ends,
+                )
+                if r1_existing:
+                    demo_sub_session = r1_existing[0]
+                else:
+                    demo_sub_session = await resolved_session_repo.create(
+                        session,
+                        clinic_id=clinic.id,
+                        session_date=day_after_tomorrow_taipei,
+                        room_id=room_objs[0].id,
+                        room_name_snapshot=room_objs[0].name,
+                        shift_template_id=evening_shift.id,
+                        shift_name_snapshot=evening_shift.name,
+                        start_time=evening_shift.start_time,
+                        end_time=evening_shift.end_time,
+                        starts_at=ev_starts,
+                        ends_at=ev_ends,
+                        practitioner_id=owner_dr[0],
+                        practitioner_name_snapshot=owner_dr[1],
+                        practitioner_role_snapshot=ClinicRole.DOCTOR.value,
+                        max_quota=30,
+                        source_weekly_template_id=None,
+                        notes="示範後天晚診（含已完診＋未看診，供 TC-030 代診驗證）",
+                    )
+                    created_sessions += 1
+
+                if lin_id is not None:
+                    ex_lin_sub = (
+                        await resolved_registration_repo.find_active_by_session_and_patient(
+                            session,
+                            clinic_id=clinic.id,
+                            session_id=demo_sub_session.id,
+                            patient_id=lin_id,
+                        )
+                    )
+                    if ex_lin_sub is None:
+                        seq_no = await resolved_session_repo.increment_sequence_no(
+                            session, clinic_session=demo_sub_session
+                        )
+                        await resolved_registration_repo.create(
+                            session,
+                            clinic_id=clinic.id,
+                            session_id=demo_sub_session.id,
+                            patient_id=lin_id,
+                            sequence_no=seq_no,
+                            queue_rank=seq_no * QUEUE_RANK_STEP,
+                            registration_type=RegistrationType.APPOINTMENT.value,
+                            status=RegistrationStatus.COMPLETED.value,
+                            appointment_time=None,
+                            is_overbooked=False,
+                            notes="示範已完成歷史（代診不覆寫主診）",
+                            created_by_user_id=seed_actor_id,
+                            created_by_name_snapshot=seed_actor_name,
+                            checked_in_at=now_utc,
+                            actual_practitioner_id=owner_dr[0],
+                            actual_practitioner_name_snapshot=owner_dr[1],
+                            actual_practitioner_role_snapshot=ClinicRole.DOCTOR.value,
+                            visit_type_snapshot=VisitType.RETURN_VISIT.value,
+                            consultation_started_at=now_utc,
+                            completed_at=now_utc,
+                        )
+                        created_registrations += 1
+
+                if wang_id is not None:
+                    ex_wang_sub = (
+                        await resolved_registration_repo.find_active_by_session_and_patient(
+                            session,
+                            clinic_id=clinic.id,
+                            session_id=demo_sub_session.id,
+                            patient_id=wang_id,
+                        )
+                    )
+                    if ex_wang_sub is None:
+                        seq_no = await resolved_session_repo.increment_sequence_no(
+                            session, clinic_session=demo_sub_session
+                        )
+                        await resolved_registration_repo.create(
+                            session,
+                            clinic_id=clinic.id,
+                            session_id=demo_sub_session.id,
+                            patient_id=wang_id,
+                            sequence_no=seq_no,
+                            queue_rank=seq_no * QUEUE_RANK_STEP,
+                            registration_type=RegistrationType.APPOINTMENT.value,
+                            status=RegistrationStatus.BOOKED.value,
+                            appointment_time=None,
+                            is_overbooked=False,
+                            notes="示範未看診掛號（代診自動跟隨新醫師）",
+                            created_by_user_id=seed_actor_id,
+                            created_by_name_snapshot=seed_actor_name,
+                            checked_in_at=None,
+                        )
+                        created_registrations += 1
+
+                # 後天 2 診晚診（陳建宏，含 1 筆 IN_CONSULTATION＋1 筆 BOOKED，供 SUSPENDING 優雅停診驗證）
+                r2_existing = await resolved_session_repo.find_overlapping_in_room(
+                    session,
+                    clinic_id=clinic.id,
+                    room_id=room_objs[1].id,
+                    starts_at=ev_starts,
+                    ends_at=ev_ends,
+                )
+                if r2_existing:
+                    demo_drain_session = r2_existing[0]
+                else:
+                    demo_drain_session = await resolved_session_repo.create(
+                        session,
+                        clinic_id=clinic.id,
+                        session_date=day_after_tomorrow_taipei,
+                        room_id=room_objs[1].id,
+                        room_name_snapshot=room_objs[1].name,
+                        shift_template_id=evening_shift.id,
+                        shift_name_snapshot=evening_shift.name,
+                        start_time=evening_shift.start_time,
+                        end_time=evening_shift.end_time,
+                        starts_at=ev_starts,
+                        ends_at=ev_ends,
+                        practitioner_id=second_dr[0],
+                        practitioner_name_snapshot=second_dr[1],
+                        practitioner_role_snapshot=ClinicRole.DOCTOR.value,
+                        max_quota=30,
+                        source_weekly_template_id=None,
+                        notes="示範後天晚診（含看診中病患，供 SUSPENDING 優雅停診收尾驗證）",
+                    )
+                    created_sessions += 1
+
+                if chen_mei_id is not None:
+                    ex_chen = await resolved_registration_repo.find_active_by_session_and_patient(
+                        session,
+                        clinic_id=clinic.id,
+                        session_id=demo_drain_session.id,
+                        patient_id=chen_mei_id,
+                    )
+                    if ex_chen is None:
+                        seq_no = await resolved_session_repo.increment_sequence_no(
+                            session, clinic_session=demo_drain_session
+                        )
+                        await resolved_registration_repo.create(
+                            session,
+                            clinic_id=clinic.id,
+                            session_id=demo_drain_session.id,
+                            patient_id=chen_mei_id,
+                            sequence_no=seq_no,
+                            queue_rank=seq_no * QUEUE_RANK_STEP,
+                            registration_type=RegistrationType.WALK_IN.value,
+                            status=RegistrationStatus.IN_CONSULTATION.value,
+                            appointment_time=None,
+                            is_overbooked=False,
+                            notes="示範看診中病患（供停診跳窗二次確認與 SUSPENDING 驗證）",
+                            created_by_user_id=seed_actor_id,
+                            created_by_name_snapshot=seed_actor_name,
+                            checked_in_at=now_utc,
+                            actual_practitioner_id=second_dr[0],
+                            actual_practitioner_name_snapshot=second_dr[1],
+                            actual_practitioner_role_snapshot=ClinicRole.DOCTOR.value,
+                            consultation_started_at=now_utc,
+                        )
+                        created_registrations += 1
+
+                if alex_id is not None:
+                    ex_alex = await resolved_registration_repo.find_active_by_session_and_patient(
+                        session,
+                        clinic_id=clinic.id,
+                        session_id=demo_drain_session.id,
+                        patient_id=alex_id,
+                    )
+                    if ex_alex is None:
+                        seq_no = await resolved_session_repo.increment_sequence_no(
+                            session, clinic_session=demo_drain_session
+                        )
+                        await resolved_registration_repo.create(
+                            session,
+                            clinic_id=clinic.id,
+                            session_id=demo_drain_session.id,
+                            patient_id=alex_id,
+                            sequence_no=seq_no,
+                            queue_rank=seq_no * QUEUE_RANK_STEP,
+                            registration_type=RegistrationType.APPOINTMENT.value,
+                            status=RegistrationStatus.BOOKED.value,
+                            appointment_time=None,
+                            is_overbooked=False,
+                            notes="示範待診預約（停診時自動轉 SUSPENDED_PENDING_RESCHEDULE）",
+                            created_by_user_id=seed_actor_id,
+                            created_by_name_snapshot=seed_actor_name,
+                            checked_in_at=None,
+                        )
+                        created_registrations += 1
     finally:
         if engine is not None:
             await engine.dispose()
@@ -626,7 +902,8 @@ async def run_dev_seed(
         f"（created_users={created_users}, existing_users={existing_users}, "
         f"created_badges={created_badges}, created_patients={created_patients}, "
         f"existing_patients={existing_patients}, created_rooms={created_rooms}, "
-        f"created_shift_templates={created_shift_templates}, created_sessions={created_sessions}）。"
+        f"created_shift_templates={created_shift_templates}, created_sessions={created_sessions}, "
+        f"created_registrations={created_registrations}）。"
     )
     return DevSeedSummary(
         created_users=created_users,
@@ -637,6 +914,7 @@ async def run_dev_seed(
         created_rooms=created_rooms,
         created_shift_templates=created_shift_templates,
         created_sessions=created_sessions,
+        created_registrations=created_registrations,
     )
 
 

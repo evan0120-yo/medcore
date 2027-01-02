@@ -19,12 +19,18 @@ from medhub_api.modules.clinic.controllers.clinic_controller import router as cl
 from medhub_api.modules.health.controllers.health_controller import router as health_router
 from medhub_api.modules.patient.controllers.patient_controller import router as patient_router
 from medhub_api.modules.platform.controllers.platform_controller import router as platform_router
+from medhub_api.modules.registration.controllers.registration_controller import (
+    router as registration_router,
+)
+from medhub_api.modules.registration.ports.registration_session_lifecycle_adapter import (
+    create_registration_session_lifecycle_port,
+)
 from medhub_api.modules.schedule.controllers.schedule_controller import router as schedule_router
 from medhub_api.modules.staff.controllers.staff_controller import router as staff_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
-    """FastAPI 應用程式工廠：初始化 lifespan（DB／Redis）、CORS、CSRF、TraceId 與業務路由。"""
+    """FastAPI 應用程式工廠：初始化 lifespan（DB／Redis）、CORS、CSRF、TraceId、Port 注入與業務路由。"""
     resolved_settings = settings or get_settings()
 
     @asynccontextmanager
@@ -50,6 +56,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     application.state.settings = resolved_settings
+    # 依賴反轉 Port 啟動即注入 app.state（避開測試清除 dependency_overrides 誤傷，維持 schedule 零匯入 registration，對齊 02_03/D-01）
+    application.state.session_registration_lifecycle_port = (
+        create_registration_session_lifecycle_port()
+    )
 
     # 中介軟體註冊順序（後加入者包在外層）：TraceIdMiddleware（最外）→ CORSMiddleware → CsrfHeaderMiddleware（最內）
     # 確保即便 CSRF 攔截 403，外層仍會附上 CORS Header 與 X-Trace-Id
@@ -74,6 +84,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(staff_router, prefix=resolved_settings.api_prefix)
     application.include_router(patient_router, prefix=resolved_settings.api_prefix)
     application.include_router(schedule_router, prefix=resolved_settings.api_prefix)
+    application.include_router(registration_router, prefix=resolved_settings.api_prefix)
 
     return application
 

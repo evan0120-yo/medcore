@@ -16,9 +16,9 @@ function collectLeafKeys(obj: Record<string, unknown>, prefix = ""): string[] {
 }
 
 describe("三語系鍵值完整對齊驗證", () => {
-  // 測試原因／保護點：防止 en / zh-TW / zh-CN 各模組 namespace（common/auth/platform/audit/clinic/staff/patients/schedule）語系檔發生漏翻或鍵值結構漂移，確保三語系切換零缺字。
-  // 開發文件出處：docs/prd/phase1_單一診所上線/done/02_掛號與候診/dev/pending/02_診間班別與門診排班/開發文件.md §開發與自測追蹤清單 T-09
-  it("所有支援語系之各 namespace（common/auth/platform/audit/clinic/staff/patients/schedule）鍵值集合必須 100% 一致", () => {
+  // 測試原因／保護點：防止 en / zh-TW / zh-CN 各模組 namespace（common/auth/platform/audit/clinic/staff/patients/schedule/registrations）語系檔發生漏翻或鍵值結構漂移，確保三語系切換零缺字。
+  // 開發文件出處：docs/prd/phase1_單一診所上線/done/02_掛號與候診/dev/pending/03_雙軌掛號原子改掛與排班連動/開發文件.md §開發與自測追蹤清單 T-07
+  it("所有支援語系之各 namespace（common/auth/platform/audit/clinic/staff/patients/schedule/registrations）鍵值集合必須 100% 一致", () => {
     const baseLocale = SUPPORTED_LOCALES[0];
     const baseNamespaces = Object.keys(i18nResources[baseLocale]).sort();
 
@@ -29,6 +29,7 @@ describe("三語系鍵值完整對齊驗證", () => {
       "common",
       "patients",
       "platform",
+      "registrations",
       "schedule",
       "staff",
     ]);

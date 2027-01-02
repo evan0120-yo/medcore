@@ -6,6 +6,7 @@
   "nav": {
     "dashboard": "诊所工作台",
     "patients": "患者主档",
+    "registrations": "挂号作业",
     "schedule": "排班管理",
     "clinicSettings": "诊所设置",
     "staffManagement": "员工管理",
@@ -151,7 +152,21 @@
       "dateRangeInvalid": "日期区间无效：结束日期不可早于开始日期，且单次不可超过 90 天。",
       "roomTimeConflict": "该诊间于所选时间区间已有其他未停诊诊次，不可重叠开诊。",
       "sessionSuspended": "此诊次已停诊，无法执行编辑、代诊或重复停诊。",
+      "sessionSuspending": "此诊次正处于停诊收尾中（看完当前患者即停诊），无法执行编辑、代诊或重复停诊。",
+      "sessionHasActiveConsultation": "此诊次仍有看诊中患者，请确认是否转为停诊收尾模式（看完当前患者后自动停诊）。",
       "sessionClosed": "此诊次已停止新挂号（软关机），无法执行此操作。"
+    },
+    "registration": {
+      "dateRangeInvalid": "日期区间无效：结束日期不可早于开始日期，且单次不可超过 90 天。",
+      "appointmentTimeNotAllowed": "现场挂号不可填写精确预约时间。",
+      "appointmentTimeOutOfRange": "预约时间必须落于该门诊诊次的开诊时段内（含开始时间、不含结束时间）。",
+      "sessionNotOpen": "目标门诊诊次目前未开放挂号（可能已停诊、停诊收尾中或已停止新挂号）。",
+      "pastSessionNotAllowed": "不可对过去日期的历史门诊新建挂号或改挂转入。",
+      "duplicateInSession": "此患者在同一门诊诊次已有有效挂号，不可重复挂号。",
+      "sessionFull": "此门诊诊次名额已满，如需超额加号请二次确认。",
+      "sameSessionReschedule": "不可改挂至原本相同的门诊诊次，请改选其他开放挂号之诊次。",
+      "inConsultationLocked": "此挂号已进入看诊中，禁止改挂或退挂。",
+      "terminalState": "此挂号已为结案终态（已完诊、已退挂或爽约），无法再执行改挂或退挂。"
     },
     "platform": {
       "targetNotActiveOwner": "目标账号必须为本诊所启用中的诊所负责人。"

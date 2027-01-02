@@ -61,6 +61,9 @@
     "SCHEDULE_SESSION_CREATED": "开设门诊诊次",
     "SCHEDULE_SESSION_UPDATED": "更新诊次名额或备注",
     "SCHEDULE_SESSION_SUBSTITUTED": "整诊代诊更换当班主诊人员",
-    "SCHEDULE_SESSION_SUSPENDED": "门诊诊次停诊"
+    "SCHEDULE_SESSION_SUSPENDED": "门诊诊次停诊",
+    "REGISTRATION_CREATED": "创建挂号",
+    "REGISTRATION_RESCHEDULED": "单笔跨诊次改挂",
+    "REGISTRATION_CANCELLED": "退号（取消挂号）"
   }
 }

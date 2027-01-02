@@ -45,6 +45,7 @@ from medhub_api.modules.schedule.dto.schedule_dto import (
     ShiftTemplateMutationResponseDto,
     SubstituteSessionPractitionerRequestDto,
     SuspendSessionRequestDto,
+    SuspendSessionResponseDto,
     UpdateRoomRequestDto,
     UpdateSessionRequestDto,
     UpdateShiftOverlapPrioritiesRequestDto,
@@ -524,8 +525,8 @@ async def substitute_session_practitioner(
 
 @router.post(
     "/sessions/{session_id}/suspend",
-    response_model=ClinicSessionDto,
-    summary="停診（轉 SUSPENDED 並釋放同診間排他鎖）",
+    response_model=SuspendSessionResponseDto,
+    summary="停診或優雅停診收尾（依策略轉 SUSPENDED/SUSPENDING 並同交易將未進診間預約轉暫停待改約）",
 )
 async def suspend_session(
     session_id: UUID,
@@ -540,5 +541,5 @@ async def suspend_session(
         ),
     ],
     use_case: Annotated[SuspendSessionUseCase, Depends(get_suspend_session_use_case)],
-) -> ClinicSessionDto:
+) -> SuspendSessionResponseDto:
     return await use_case.execute(auth_context, session_id, payload)

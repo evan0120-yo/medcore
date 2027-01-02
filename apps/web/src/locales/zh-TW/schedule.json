@@ -20,6 +20,7 @@
   },
   "status": {
     "OPEN": "開放掛號",
+    "SUSPENDING": "看診完目前病患停診",
     "CLOSED_FOR_NEW": "已停止新掛號",
     "SUSPENDED": "已停診"
   },
@@ -136,7 +137,14 @@
     "createdNotice": "已開設門診診次。",
     "updatedNotice": "已更新診次名額與備註。",
     "substitutedNotice": "已完成整診代診並記錄安全稽核。",
+    "substitutedLinkedNotice": "已完成整診代診（已自動連動 {{count}} 筆未進診間掛號；既有看診中與已完診紀錄維持原主診人員）並記錄安全稽核。",
     "suspendedNotice": "已完成停診（原時段已釋放，可另開補診）並記錄安全稽核。",
+    "suspendedWithAffectedNotice": "已完成停診（共 {{affected}} 筆未進診間掛號已轉入「停診待改約聯絡清單」，原時段已釋放供補診）。",
+    "suspendingNotice": "已啟動停診收尾模式（目前有 {{inConsultation}} 筆看診中病患，外顯為「看診完目前病患停診」；共 {{affected}} 筆未進診間掛號已轉入「停診待改約聯絡清單」，待看診中歸零後自動轉正式停診並釋放診間）。",
+    "goToPendingReschedule": "前往停診待改約聯絡清單",
+    "activeConsultationConfirmTitle": "此診次目前仍有 {{inConsultation}} 位病患看診中",
+    "activeConsultationConfirmBody": "確認停診後，本診次將先轉為「看診完目前病患停診（停診收尾中）」並保留診間排他鎖；{{pending}} 位尚未進診間病患將立即轉入「停診待改約聯絡清單」，{{completed}} 筆歷史已完診紀錄維持原狀。待看診中病患離診後系統將自動完成正式停診。",
+    "activeConsultationConfirmButton": "確認停診（看診完目前病患後停診）",
     "editQuotaAction": "編輯名額",
     "substituteAction": "整診代診",
     "suspendAction": "停診",

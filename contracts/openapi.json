@@ -202,7 +202,10 @@
           "SCHEDULE_SESSION_CREATED",
           "SCHEDULE_SESSION_UPDATED",
           "SCHEDULE_SESSION_SUBSTITUTED",
-          "SCHEDULE_SESSION_SUSPENDED"
+          "SCHEDULE_SESSION_SUSPENDED",
+          "REGISTRATION_CREATED",
+          "REGISTRATION_RESCHEDULED",
+          "REGISTRATION_CANCELLED"
         ],
         "title": "AuditEventType",
         "type": "string"
@@ -385,6 +388,25 @@
           "badgeCode"
         ],
         "title": "BindStaffBadgeRequestDto",
+        "type": "object"
+      },
+      "CancelRegistrationRequestDto": {
+        "description": "看診前留痕退掛請求（對齊 02_03 API #8、TC-036、TC-040、TC-042）。",
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "title": "CancelRegistrationRequestDto",
         "type": "object"
       },
       "ChangePasswordRequestDto": {
@@ -905,10 +927,15 @@
         "type": "object"
       },
       "ClinicSessionMutationResponseDto": {
-        "description": "開診／代診回應（含同主診跨診間軟提示）。",
+        "description": "開診／代診回應（含同主診跨診間軟提示與代診自然連動未看診掛號數，對齊 02_02/D-05、02_03/D-02）。",
         "properties": {
           "item": {
             "$ref": "#/components/schemas/ClinicSessionDto"
+          },
+          "linkedUnconsultedCount": {
+            "default": 0,
+            "title": "Linkedunconsultedcount",
+            "type": "integer"
           },
           "practitionerOverlapWarnings": {
             "items": {
@@ -1083,6 +1110,60 @@
           "birthDate"
         ],
         "title": "CreatePatientRequestDto",
+        "type": "object"
+      },
+      "CreateRegistrationRequestDto": {
+        "description": "雙軌建立掛號請求（預約／現場，對齊 02_03 API #6、TC-035～038、TC-042、TC-044）。",
+        "properties": {
+          "allowOverbook": {
+            "default": false,
+            "title": "Allowoverbook",
+            "type": "boolean"
+          },
+          "appointmentTime": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appointmenttime"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "patientId": {
+            "format": "uuid",
+            "title": "Patientid",
+            "type": "string"
+          },
+          "registrationType": {
+            "$ref": "#/components/schemas/RegistrationType"
+          },
+          "sessionId": {
+            "format": "uuid",
+            "title": "Sessionid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "patientId",
+          "sessionId",
+          "registrationType"
+        ],
+        "title": "CreateRegistrationRequestDto",
         "type": "object"
       },
       "CreateRoomRequestDto": {
@@ -2982,6 +3063,633 @@
         "title": "PractitionerOverlapWarningDto",
         "type": "object"
       },
+      "RegistrationDetailResponseDto": {
+        "description": "單筆掛號詳情回應（含改掛軌跡與登入者前端能力顯隱旗標，對齊 02_03 API #5、TC-017）。",
+        "properties": {
+          "canEditAllergies": {
+            "title": "Caneditallergies",
+            "type": "boolean"
+          },
+          "canEditClinicalBackground": {
+            "title": "Caneditclinicalbackground",
+            "type": "boolean"
+          },
+          "canManageRegistration": {
+            "title": "Canmanageregistration",
+            "type": "boolean"
+          },
+          "canViewAllergies": {
+            "title": "Canviewallergies",
+            "type": "boolean"
+          },
+          "canViewClinicalBackground": {
+            "title": "Canviewclinicalbackground",
+            "type": "boolean"
+          },
+          "item": {
+            "$ref": "#/components/schemas/RegistrationItemDto"
+          },
+          "rescheduleLogs": {
+            "items": {
+              "$ref": "#/components/schemas/RegistrationRescheduleLogDto"
+            },
+            "title": "Reschedulelogs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "item",
+          "rescheduleLogs",
+          "canManageRegistration",
+          "canViewClinicalBackground",
+          "canEditClinicalBackground",
+          "canViewAllergies",
+          "canEditAllergies"
+        ],
+        "title": "RegistrationDetailResponseDto",
+        "type": "object"
+      },
+      "RegistrationItemDto": {
+        "description": "單筆掛號項目 DTO（嚴守防窺零明文、含初／複診策略判定與動態／鎖定生效主診，對齊 02_03 API #4）。",
+        "properties": {
+          "appointmentTime": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appointmenttime"
+          },
+          "cancelReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelreason"
+          },
+          "cancelledAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelledat"
+          },
+          "checkedInAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkedinat"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "effectivePractitionerId": {
+            "format": "uuid",
+            "title": "Effectivepractitionerid",
+            "type": "string"
+          },
+          "effectivePractitionerName": {
+            "title": "Effectivepractitionername",
+            "type": "string"
+          },
+          "effectivePractitionerRole": {
+            "title": "Effectivepractitionerrole",
+            "type": "string"
+          },
+          "endTime": {
+            "title": "Endtime",
+            "type": "string"
+          },
+          "hasClinicalAlert": {
+            "title": "Hasclinicalalert",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "isOverbooked": {
+            "title": "Isoverbooked",
+            "type": "boolean"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "patientAllergyStatus": {
+            "$ref": "#/components/schemas/AllergyStatus"
+          },
+          "patientBirthDate": {
+            "format": "date",
+            "title": "Patientbirthdate",
+            "type": "string"
+          },
+          "patientChartNo": {
+            "title": "Patientchartno",
+            "type": "string"
+          },
+          "patientGender": {
+            "$ref": "#/components/schemas/PatientGender"
+          },
+          "patientId": {
+            "format": "uuid",
+            "title": "Patientid",
+            "type": "string"
+          },
+          "patientName": {
+            "title": "Patientname",
+            "type": "string"
+          },
+          "patientPhone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patientphone"
+          },
+          "practitionerLocked": {
+            "title": "Practitionerlocked",
+            "type": "boolean"
+          },
+          "queueRank": {
+            "title": "Queuerank",
+            "type": "integer"
+          },
+          "registrationType": {
+            "$ref": "#/components/schemas/RegistrationType"
+          },
+          "roomId": {
+            "format": "uuid",
+            "title": "Roomid",
+            "type": "string"
+          },
+          "roomNameSnapshot": {
+            "title": "Roomnamesnapshot",
+            "type": "string"
+          },
+          "sequenceNo": {
+            "title": "Sequenceno",
+            "type": "integer"
+          },
+          "sessionDate": {
+            "format": "date",
+            "title": "Sessiondate",
+            "type": "string"
+          },
+          "sessionId": {
+            "format": "uuid",
+            "title": "Sessionid",
+            "type": "string"
+          },
+          "sessionStatus": {
+            "$ref": "#/components/schemas/SessionStatus"
+          },
+          "sessionSuspendReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sessionsuspendreason"
+          },
+          "shiftNameSnapshot": {
+            "title": "Shiftnamesnapshot",
+            "type": "string"
+          },
+          "startTime": {
+            "title": "Starttime",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RegistrationStatus"
+          },
+          "suspendedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suspendedat"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "title": "Updatedat",
+            "type": "string"
+          },
+          "visitType": {
+            "$ref": "#/components/schemas/VisitType"
+          }
+        },
+        "required": [
+          "id",
+          "sessionId",
+          "sequenceNo",
+          "queueRank",
+          "registrationType",
+          "status",
+          "appointmentTime",
+          "isOverbooked",
+          "visitType",
+          "notes",
+          "patientId",
+          "patientChartNo",
+          "patientName",
+          "patientGender",
+          "patientBirthDate",
+          "patientPhone",
+          "hasClinicalAlert",
+          "patientAllergyStatus",
+          "sessionDate",
+          "roomId",
+          "roomNameSnapshot",
+          "shiftNameSnapshot",
+          "startTime",
+          "endTime",
+          "sessionStatus",
+          "sessionSuspendReason",
+          "effectivePractitionerId",
+          "effectivePractitionerName",
+          "effectivePractitionerRole",
+          "practitionerLocked",
+          "checkedInAt",
+          "suspendedAt",
+          "cancelledAt",
+          "cancelReason",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "RegistrationItemDto",
+        "type": "object"
+      },
+      "RegistrationListResponseDto": {
+        "description": "掛號清單／停診待改約聯絡清單回應。",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RegistrationItemDto"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "RegistrationListResponseDto",
+        "type": "object"
+      },
+      "RegistrationRescheduleLogDto": {
+        "description": "單筆改掛歷史軌跡項目 DTO（對齊 02_03/D-06、TC-039、TC-040）。",
+        "properties": {
+          "actorNameSnapshot": {
+            "title": "Actornamesnapshot",
+            "type": "string"
+          },
+          "actorUserId": {
+            "format": "uuid",
+            "title": "Actoruserid",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "fromSequenceNo": {
+            "title": "Fromsequenceno",
+            "type": "integer"
+          },
+          "fromSessionId": {
+            "format": "uuid",
+            "title": "Fromsessionid",
+            "type": "string"
+          },
+          "fromSessionSummarySnapshot": {
+            "title": "Fromsessionsummarysnapshot",
+            "type": "string"
+          },
+          "fromStatus": {
+            "$ref": "#/components/schemas/RegistrationStatus"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "isOverbooked": {
+            "title": "Isoverbooked",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "toSequenceNo": {
+            "title": "Tosequenceno",
+            "type": "integer"
+          },
+          "toSessionId": {
+            "format": "uuid",
+            "title": "Tosessionid",
+            "type": "string"
+          },
+          "toSessionSummarySnapshot": {
+            "title": "Tosessionsummarysnapshot",
+            "type": "string"
+          },
+          "toStatus": {
+            "$ref": "#/components/schemas/RegistrationStatus"
+          }
+        },
+        "required": [
+          "id",
+          "fromSessionId",
+          "fromSequenceNo",
+          "fromStatus",
+          "fromSessionSummarySnapshot",
+          "toSessionId",
+          "toSequenceNo",
+          "toStatus",
+          "toSessionSummarySnapshot",
+          "isOverbooked",
+          "reason",
+          "actorUserId",
+          "actorNameSnapshot",
+          "createdAt"
+        ],
+        "title": "RegistrationRescheduleLogDto",
+        "type": "object"
+      },
+      "RegistrationSessionListResponseDto": {
+        "description": "掛號用診次即時名額摘要清單回應。",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RegistrationSessionSummaryDto"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "RegistrationSessionListResponseDto",
+        "type": "object"
+      },
+      "RegistrationSessionSummaryDto": {
+        "description": "掛號用診次即時名額摘要 DTO（含有效掛號數、剩餘名額、滿額旗標與收尾計數，對齊 02_03 API #3）。",
+        "properties": {
+          "activeCount": {
+            "title": "Activecount",
+            "type": "integer"
+          },
+          "completedCount": {
+            "title": "Completedcount",
+            "type": "integer"
+          },
+          "endTime": {
+            "title": "Endtime",
+            "type": "string"
+          },
+          "endsAt": {
+            "format": "date-time",
+            "title": "Endsat",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "inConsultationCount": {
+            "title": "Inconsultationcount",
+            "type": "integer"
+          },
+          "isFull": {
+            "title": "Isfull",
+            "type": "boolean"
+          },
+          "maxQuota": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxquota"
+          },
+          "nextSequenceNo": {
+            "title": "Nextsequenceno",
+            "type": "integer"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "pendingRescheduleCount": {
+            "title": "Pendingreschedulecount",
+            "type": "integer"
+          },
+          "practitionerId": {
+            "format": "uuid",
+            "title": "Practitionerid",
+            "type": "string"
+          },
+          "practitionerNameSnapshot": {
+            "title": "Practitionernamesnapshot",
+            "type": "string"
+          },
+          "practitionerRoleSnapshot": {
+            "title": "Practitionerrolesnapshot",
+            "type": "string"
+          },
+          "remainingQuota": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remainingquota"
+          },
+          "roomId": {
+            "format": "uuid",
+            "title": "Roomid",
+            "type": "string"
+          },
+          "roomNameSnapshot": {
+            "title": "Roomnamesnapshot",
+            "type": "string"
+          },
+          "sessionDate": {
+            "format": "date",
+            "title": "Sessiondate",
+            "type": "string"
+          },
+          "shiftNameSnapshot": {
+            "title": "Shiftnamesnapshot",
+            "type": "string"
+          },
+          "shiftTemplateId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shifttemplateid"
+          },
+          "startTime": {
+            "title": "Starttime",
+            "type": "string"
+          },
+          "startsAt": {
+            "format": "date-time",
+            "title": "Startsat",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SessionStatus"
+          },
+          "suspendReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suspendreason"
+          },
+          "suspendedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suspendedat"
+          }
+        },
+        "required": [
+          "id",
+          "sessionDate",
+          "roomId",
+          "roomNameSnapshot",
+          "shiftTemplateId",
+          "shiftNameSnapshot",
+          "startTime",
+          "endTime",
+          "startsAt",
+          "endsAt",
+          "practitionerId",
+          "practitionerNameSnapshot",
+          "practitionerRoleSnapshot",
+          "maxQuota",
+          "nextSequenceNo",
+          "status",
+          "notes",
+          "suspendedAt",
+          "suspendReason",
+          "activeCount",
+          "remainingQuota",
+          "isFull",
+          "pendingRescheduleCount",
+          "inConsultationCount",
+          "completedCount"
+        ],
+        "title": "RegistrationSessionSummaryDto",
+        "type": "object"
+      },
+      "RegistrationStatus": {
+        "description": "掛號完整 8 態狀態機（一次鋪齊 02_03 與 02_04 候診／軟關機，對齊 02_03/D-02）。",
+        "enum": [
+          "BOOKED",
+          "SUSPENDED_PENDING_RESCHEDULE",
+          "CHECKED_IN",
+          "SKIPPED",
+          "IN_CONSULTATION",
+          "COMPLETED",
+          "CANCELLED",
+          "NO_SHOW"
+        ],
+        "title": "RegistrationStatus",
+        "type": "string"
+      },
+      "RegistrationType": {
+        "description": "雙軌掛號類型（對齊 02_03/D-02、TC-035）。",
+        "enum": [
+          "APPOINTMENT",
+          "WALK_IN"
+        ],
+        "title": "RegistrationType",
+        "type": "string"
+      },
       "RemovePatientAllergyItemDto": {
         "description": "軟解除既有效過敏項目之原因明細 DTO（對齊 02_01/D-06）。",
         "properties": {
@@ -3007,6 +3715,50 @@
           "itemId"
         ],
         "title": "RemovePatientAllergyItemDto",
+        "type": "object"
+      },
+      "RescheduleRegistrationRequestDto": {
+        "description": "單筆併發原子跨診次改掛／停診待改約改約請求（對齊 02_03 API #7、TC-039～042）。",
+        "properties": {
+          "allowOverbook": {
+            "default": false,
+            "title": "Allowoverbook",
+            "type": "boolean"
+          },
+          "appointmentTime": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appointmenttime"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "targetSessionId": {
+            "format": "uuid",
+            "title": "Targetsessionid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "targetSessionId"
+        ],
+        "title": "RescheduleRegistrationRequestDto",
         "type": "object"
       },
       "RescueClinicOwnerRequestDto": {
@@ -3136,9 +3888,10 @@
         "type": "object"
       },
       "SessionStatus": {
-        "description": "門診診次生命週期狀態（對齊 02_02/D-07，預留 02_04 軟關機狀態）。",
+        "description": "門診診次生命週期狀態（對齊 02_02/D-07、02_03/D-03，預留 02_04 軟關機狀態）。",
         "enum": [
           "OPEN",
+          "SUSPENDING",
           "CLOSED_FOR_NEW",
           "SUSPENDED"
         ],
@@ -3768,8 +4521,13 @@
         "type": "object"
       },
       "SuspendSessionRequestDto": {
-        "description": "停診請求（轉 SUSPENDED 並釋放同診間排他鎖）。",
+        "description": "停診請求（有看診中病患時須帶 confirmWithActiveConsultation=true 轉 SUSPENDING 收尾，對齊 02_03/D-03）。",
         "properties": {
+          "confirmWithActiveConsultation": {
+            "default": false,
+            "title": "Confirmwithactiveconsultation",
+            "type": "boolean"
+          },
           "reason": {
             "anyOf": [
               {
@@ -3784,6 +4542,29 @@
           }
         },
         "title": "SuspendSessionRequestDto",
+        "type": "object"
+      },
+      "SuspendSessionResponseDto": {
+        "description": "診次停診／優雅停診收尾回應（含受影響轉待改約筆數與看診中筆數，對齊 02_03/D-03、TC-031）。",
+        "properties": {
+          "affectedRegistrationCount": {
+            "title": "Affectedregistrationcount",
+            "type": "integer"
+          },
+          "inConsultationCount": {
+            "title": "Inconsultationcount",
+            "type": "integer"
+          },
+          "item": {
+            "$ref": "#/components/schemas/ClinicSessionDto"
+          }
+        },
+        "required": [
+          "item",
+          "affectedRegistrationCount",
+          "inConsultationCount"
+        ],
+        "title": "SuspendSessionResponseDto",
         "type": "object"
       },
       "UpdateClinicFieldSettingsRequestDto": {
@@ -4766,6 +5547,15 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "VisitType": {
+        "description": "初診／複診判定結果（由 VisitTypeClassifierPolicy 策略層產出，對齊 02_03/D-05、TC-038）。",
+        "enum": [
+          "FIRST_VISIT",
+          "RETURN_VISIT"
+        ],
+        "title": "VisitType",
+        "type": "string"
       },
       "WeeklyScheduleTemplateDto": {
         "description": "單條每週固定門診表範本規則（附關聯項目啟用狀態與 hasInactiveReference 警示）。",
@@ -6079,6 +6869,447 @@
         ]
       }
     },
+    "/api/v1/registrations": {
+      "get": {
+        "operationId": "list_registrations_api_v1_registrations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sessionId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sessionid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "patientId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Patientid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Startdate"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Enddate"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "keyword",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Keyword"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationListResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "查詢掛號清單／停診待改約聯絡清單",
+        "tags": [
+          "registration"
+        ]
+      },
+      "post": {
+        "operationId": "create_registration_api_v1_registrations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRegistrationRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationItemDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "雙軌建立掛號（預約／現場，含額滿加號與原子發號）",
+        "tags": [
+          "registration"
+        ]
+      }
+    },
+    "/api/v1/registrations/sessions": {
+      "get": {
+        "operationId": "list_registration_sessions_api_v1_registrations_sessions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startDate",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Startdate"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Enddate"
+            }
+          },
+          {
+            "in": "query",
+            "name": "roomId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Roomid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "practitionerId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Practitionerid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/SessionStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationSessionListResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "查詢掛號用門診診次即時名額摘要",
+        "tags": [
+          "registration"
+        ]
+      }
+    },
+    "/api/v1/registrations/{registration_id}": {
+      "get": {
+        "operationId": "get_registration_detail_api_v1_registrations__registration_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "registration_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Registration Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationDetailResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "取得單筆掛號詳情、改掛歷史軌跡與前端能力旗標",
+        "tags": [
+          "registration"
+        ]
+      }
+    },
+    "/api/v1/registrations/{registration_id}/cancel": {
+      "post": {
+        "operationId": "cancel_registration_api_v1_registrations__registration_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "registration_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Registration Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelRegistrationRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationItemDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "看診前留痕退掛（禁硬刪、原診次號序永不回填）",
+        "tags": [
+          "registration"
+        ]
+      }
+    },
+    "/api/v1/registrations/{registration_id}/reschedule": {
+      "post": {
+        "operationId": "reschedule_registration_api_v1_registrations__registration_id__reschedule_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "registration_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Registration Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RescheduleRegistrationRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationDetailResponseDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "單筆併發原子跨診次改掛／停診待改約改約",
+        "tags": [
+          "registration"
+        ]
+      }
+    },
     "/api/v1/schedule/practitioners": {
       "get": {
         "operationId": "list_practitioners_api_v1_schedule_practitioners_get",
@@ -6513,7 +7744,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ClinicSessionDto"
+                  "$ref": "#/components/schemas/SuspendSessionResponseDto"
                 }
               }
             },
@@ -6530,7 +7761,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "停診（轉 SUSPENDED 並釋放同診間排他鎖）",
+        "summary": "停診或優雅停診收尾（依策略轉 SUSPENDED/SUSPENDING 並同交易將未進診間預約轉暫停待改約）",
         "tags": [
           "schedule"
         ]

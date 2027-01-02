@@ -20,6 +20,7 @@
   },
   "status": {
     "OPEN": "开放挂号",
+    "SUSPENDING": "看完当前患者停诊",
     "CLOSED_FOR_NEW": "已停止新挂号",
     "SUSPENDED": "已停诊"
   },
@@ -136,7 +137,14 @@
     "createdNotice": "已开设门诊诊次。",
     "updatedNotice": "已更新诊次名额与备注。",
     "substitutedNotice": "已完成整诊代诊并记录安全审计。",
+    "substitutedLinkedNotice": "已完成整诊代诊（已自动联动 {{count}} 条未进诊间挂号；既有看诊中与已完诊记录维持原主诊人员）并记录安全审计。",
     "suspendedNotice": "已完成停诊（原时段已释放，可另开补诊）并记录安全审计。",
+    "suspendedWithAffectedNotice": "已完成停诊（共 {{affected}} 条未进诊间挂号已转入「停诊待改约联系清单」，原时段已释放供补诊）。",
+    "suspendingNotice": "已启动停诊收尾模式（目前有 {{inConsultation}} 条看诊中患者，外显为「看完当前患者停诊」；共 {{affected}} 条未进诊间挂号已转入「停诊待改约联系清单」，待看诊中归零后自动转正式停诊并释放诊间）。",
+    "goToPendingReschedule": "前往停诊待改约联系清单",
+    "activeConsultationConfirmTitle": "此诊次目前仍有 {{inConsultation}} 位患者看诊中",
+    "activeConsultationConfirmBody": "确认停诊后，本诊次将先转为「看完当前患者停诊（停诊收尾中）」并保留诊间排他锁；{{pending}} 位尚未进诊间患者将立即转入「停诊待改约联系清单」，{{completed}} 条历史已完诊记录维持原状。待看诊中患者离诊后系统将自动完成正式停诊。",
+    "activeConsultationConfirmButton": "确认停诊（看完当前患者后停诊）",
     "editQuotaAction": "编辑名额",
     "substituteAction": "整诊代诊",
     "suspendAction": "停诊",

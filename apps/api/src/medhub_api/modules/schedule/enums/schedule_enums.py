@@ -8,9 +8,10 @@ MAX_SCHEDULE_DATE_RANGE_DAYS = 90
 
 
 class SessionStatus(StrEnum):
-    """門診診次生命週期狀態（對齊 02_02/D-07，預留 02_04 軟關機狀態）。"""
+    """門診診次生命週期狀態（對齊 02_02/D-07、02_03/D-03，預留 02_04 軟關機狀態）。"""
 
     OPEN = "OPEN"
+    SUSPENDING = "SUSPENDING"
     CLOSED_FOR_NEW = "CLOSED_FOR_NEW"
     SUSPENDED = "SUSPENDED"
 

@@ -6,6 +6,7 @@
   "nav": {
     "dashboard": "Dashboard",
     "patients": "Patients",
+    "registrations": "Registrations",
     "schedule": "Schedule",
     "clinicSettings": "Clinic Settings",
     "staffManagement": "Staff",
@@ -151,7 +152,21 @@
       "dateRangeInvalid": "Invalid date range: end date cannot precede start date and span cannot exceed 90 days.",
       "roomTimeConflict": "This room already has an overlapping non-suspended session during the selected time window.",
       "sessionSuspended": "This session is already suspended and cannot be edited, substituted, or suspended again.",
+      "sessionSuspending": "This session is draining active consultations before suspension and cannot be edited, substituted, or suspended again.",
+      "sessionHasActiveConsultation": "This session still has patient(s) in consultation. Please confirm to switch to graceful drain mode.",
       "sessionClosed": "This session is closed for new registrations and cannot perform this action."
+    },
+    "registration": {
+      "dateRangeInvalid": "Invalid date range: end date cannot precede start date and span cannot exceed 90 days.",
+      "appointmentTimeNotAllowed": "Walk-in registrations cannot specify an exact appointment time.",
+      "appointmentTimeOutOfRange": "Appointment time must fall within the session window (inclusive of start, exclusive of end).",
+      "sessionNotOpen": "Target session is not open for registrations (suspended, draining, or closed).",
+      "pastSessionNotAllowed": "Cannot create or reschedule a registration into a past-date session.",
+      "duplicateInSession": "This patient already has an active registration in the selected session.",
+      "sessionFull": "This session has reached its maximum quota. Confirm overbooking to proceed.",
+      "sameSessionReschedule": "Cannot reschedule to the exact same session. Please select another open session.",
+      "inConsultationLocked": "This registration is already in consultation and cannot be rescheduled or cancelled.",
+      "terminalState": "This registration is in a terminal state (completed, cancelled, or no-show) and can no longer be modified."
     },
     "platform": {
       "targetNotActiveOwner": "Target account must be an active Clinic Owner of this clinic."
