@@ -1,8 +1,8 @@
 # 02：掛號與候診 — Code Review
 
 - **所屬 PRD**：[02_掛號與候診](./02_掛號與候診.md)
-- **核實狀態**：`✅ 02_01 ＋ 02_02 實作核實版（已對照固定版本程式碼與真實 PG16／Playwright 實測核實，均已合併歸檔於 staging）`
-- **已收錄開發任務包**：`02_01`（✅ 實作核實版，已合併並歸檔於 `staging` `dev/done/`）、`02_02`（✅ 實作核實版，已合併並歸檔於 `staging` `dev/done/`）
+- **核實狀態**：`📝 02_03 設計基準版全數建立完成（02_01 ＋ 02_02 已為實作核實版；02_03 B2 全部 3/3 批設計基準樹已完成，待 coding-loop 實作核實）`
+- **已收錄開發任務包**：`02_01`（✅ 實作核實版，已合併並歸檔於 `staging` `dev/done/`）、`02_02`（✅ 實作核實版，已合併並歸檔於 `staging` `dev/done/`）、`02_03`（📝 設計基準版，B2 3/3 批全數完成，待 `coding-loop` 實作核實）
 - **最新更新日期**：2027-01-01
 - **同步至 `docs/api-state/專案API現況.md` 狀態**：⏳ 尚未同步（待整份 PRD 02 全四包完成、審查 HTML 驗收 OK 後由 `sync-docs` 手動同步）
 
@@ -23,13 +23,17 @@
   - **開發文件.md 是否於實作期異動**：僅依 `coding-loop` 規範更新頂部 `## 開發與自測追蹤清單` 狀態欄（`⬜ 待開發 → ✅ 已實作待自測 → ✅ 自測通過`），未更動任何業務需求與 API 規格。
   - **決策紀錄.md 是否於實作期異動**：否（0 異動）。
   - **測試案例.md 是否於實作期異動**：僅依 `coding-loop` 規範填入 7 條 `02_02` TC（`TC-026`～`TC-029`、`TC-032`～`TC-034`）之 `✅ 通過` 實測事實與 `02_03` `TC-030`/`TC-031` 骨架完成備註，未改動任何測試步驟或預期結果。
-  - **仍為 `⏳ 未審核` 之決策條目清單**：無（本範圍 `02_02/D-01` ～ `02_02/D-10` 共 **10/10 條皆為 `✅ 已審核`**；PRD 02 累計 **21/21 條全數 `✅ 已審核`**）。
+  - **仍為 `⏳ 未審核` 之決策條目清單**：無（本範圍 `02_02/D-01` ～ `02_02/D-10` 共 **10/10 條皆為 `✅ 已審核`**）。
+- **`02_03`（📝 設計基準版，B2 全部 `3/3` 批審查完成，待 `coding-loop` 實作核實）**：
+  - **相對設計基準樹有無改動**：尚待 `coding-loop` 實作核實。
+  - **已收錄設計基準樹**：全部 8 支 API（API `29`、`30` 升級＋API `28` `SUSPENDING` 防衛＋全新掛號 API `31`～`36`）、共用元件樹（`SessionRegistrationLifecyclePort`、`LockAndAllocateSessionSequenceUseCase`、`FinalizeSuspendingSessionUseCase` 等）與 Migration `0006` Schema 變更樹皆已定稿。
+  - **仍為 `⏳ 未審核` 之決策條目清單**：無（本範圍 `02_03/D-01` ～ `02_03/D-11` 共 **11/11 條全數 `✅ 已審核`**；PRD 02 累計 **32/32 條全數 `✅ 已審核`**）。
 
 ---
 
 ## 1. 總覽與業務分類清單
 
-累計收錄 PRD `02_掛號與候診` 第 1 包（`02_01`，12 支 API ✅ 實作核實）與第 2 包（`02_02`，18 支 API ✅ 實作核實），共 **30 支 API**。
+累計收錄 PRD `02_掛號與候診` 第 1 包（`02_01`，12 支 API ✅ 實作核實）、第 2 包（`02_02`，18 支 API ✅ 實作核實）與第 3 包（`02_03`，6 支全新 API ＋ 2 支排班連動升級 📝 設計基準版），共 **36 支 API**。
 
 ### 診所設定 → 表單欄位規則與高權限政策開關擴充（`02_01`）
 - `01｜GET /api/v1/clinic/field-settings`｜取得表單欄位顯示／必填規則（擴充 `PATIENT` 10 欄＋鎖定 3 欄＋臨床唯讀權限）｜需求依據：`02_01 開發文件 §API #1`｜燈號：`🟡 修改`
@@ -68,12 +72,22 @@
 - `24｜DELETE /api/v1/schedule/weekly-templates/{templateId}`｜移除週表範本規則（`ON DELETE SET NULL` 不影響已開診次）｜需求依據：`02_02 開發文件 §API #12`｜燈號：`🟢 新增`
 - `25｜POST /api/v1/schedule/weekly-templates/apply`｜一鍵冪等套用週表範本（單次 90 天上限＋排他鎖＋跳過摘要）｜需求依據：`02_02 開發文件 §API #13`｜燈號：`🟢 新增`
 
-### 診間、班別與門診排班 → 門診診次、整診代診與停診骨架（`02_02`）
+### 診間、班別與門診排班 → 門診診次、整診代診與停診連動（`02_02` ＋ `02_03` 升級）
 - `26｜GET /api/v1/schedule/sessions`｜查詢門診診次清單（單次 90 天上限、直接回傳歷史快照欄位）｜需求依據：`02_02 開發文件 §API #14`｜燈號：`🟢 新增`
 - `27｜POST /api/v1/schedule/sessions`｜開設單一診次（範本或自訂時段＋PG16 同診間硬擋＋同主診跨房不擋軟提示）｜需求依據：`02_02 開發文件 §API #15`｜燈號：`🟢 新增`
-- `28｜PATCH /api/v1/schedule/sessions/{sessionId}`｜編輯 `OPEN` 診次名額上限與備註（非 `OPEN` 回 `409`）｜需求依據：`02_02 開發文件 §API #16`｜燈號：`🟢 新增`
-- `29｜POST /api/v1/schedule/sessions/{sessionId}/substitute`｜整診代診更換當班主診人員（寫稽核、預留 `02_03` `TC-030` 連動）｜需求依據：`02_02 開發文件 §API #17`｜燈號：`🟢 新增`
-- `30｜POST /api/v1/schedule/sessions/{sessionId}/suspend`｜診次停診轉 `SUSPENDED`（釋放同診間排他鎖、寫稽核、預留 `02_03` `TC-031`）｜需求依據：`02_02 開發文件 §API #18`｜燈號：`🟢 新增`
+- `28｜PATCH /api/v1/schedule/sessions/{sessionId}`｜編輯 `OPEN` 診次名額上限與備註（非 `OPEN` 含 `SUSPENDING` 回 `409`）｜需求依據：`02_02 開發文件 §API #16`、`02_03/D-03`｜燈號：`🟢 新增`
+- `29｜POST /api/v1/schedule/sessions/{sessionId}/substitute`｜整診代診更換當班主診人員（零改寫掛號自然連動 `TC-030`＋透過 Port 回報 `linkedUnconsultedCount`）｜需求依據：`02_02 開發文件 §API #17`、`02_03 開發文件 §API #1`｜燈號：`🟢 新增`
+- `30｜POST /api/v1/schedule/sessions/{sessionId}/suspend`｜診次停診與 `SUSPENDING` 優雅收尾（`SessionSuspendPolicy`＋透過 Port 同交易轉預約為暫停待改約 `TC-031`）｜需求依據：`02_02 開發文件 §API #18`、`02_03 開發文件 §API #2`｜燈號：`🟢 新增`
+
+### 雙軌掛號、原子改掛與退掛 → 掛號查詢與詳情（`02_03`）
+- `31｜GET /api/v1/registrations/sessions`｜查詢掛號用診次即時名額摘要（90 天上限＋有效人數／剩餘名額聚合）｜需求依據：`02_03 開發文件 §API #3`｜燈號：`🟢 新增`
+- `32｜GET /api/v1/registrations`｜查詢掛號清單／停診待改約聯絡清單（防窺零明文＋初／複診策略＋動態／鎖定醫師＋固定排序）｜需求依據：`02_03 開發文件 §API #4`｜燈號：`🟢 新增`
+- `33｜GET /api/v1/registrations/{registrationId}`｜取得單筆掛號詳情、改掛歷史軌跡與前端能力顯隱旗標（支援 `TC-017`）｜需求依據：`02_03 開發文件 §API #5`｜燈號：`🟢 新增`
+
+### 雙軌掛號、原子改掛與退掛 → 雙軌掛號、原子改掛與留痕退掛（`02_03`）
+- `34｜POST /api/v1/registrations`｜雙軌建立掛號（預約／現場＋約時與日期防呆＋同診次防重掛＋額滿加號放行＋單調遞增發號）｜需求依據：`02_03 開發文件 §API #6`｜燈號：`🟢 新增`
+- `35｜POST /api/v1/registrations/{registrationId}/reschedule`｜單筆併發原子跨診次改掛（UUID 升冪雙鎖防死鎖＋失敗全回滾防兩頭空＋原地更新＋軌跡留痕）｜需求依據：`02_03 開發文件 §API #7`｜燈號：`🟢 新增`
+- `36｜POST /api/v1/registrations/{registrationId}/cancel`｜看診前留痕退掛（選填原因、禁硬刪、號序永不回填、看診中與終態回 `409`）｜需求依據：`02_03 開發文件 §API #8`｜燈號：`🟢 新增`
 
 ---
 
@@ -622,8 +636,8 @@
    └─ 🟢 新增｜[UseCase] 提交交易並回傳 201（含 practitionerOverlapWarnings，camelCase）[01_01/D-06]
 ```
 
-### 28｜PATCH /api/v1/schedule/sessions/{sessionId} — 編輯診次名額與備註（🟢 新增｜✅ `02_02` 實作核實版）
-- **操作位置**：診所管理員／負責人調整尚未停診／軟關機之診次名額上限或備註
+### 28｜PATCH /api/v1/schedule/sessions/{sessionId} — 編輯診次名額與備註（🟢 新增｜📝 `02_03` 設計基準增量［`02_02` 主體已核實］）
+- **操作位置**：診所管理員／負責人調整尚未停診／停診收尾／軟關機之診次名額上限或備註
 - **真實入口**：`PATCH /api/v1/schedule/sessions/{sessionId}`（`modules/schedule/controllers/schedule_controller.py` → `update_session_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`UpdateSessionRequestDto`（選填 `maxQuota`［支援傳 `null` 改不限額］、`notes`）→ `200 ClinicSessionDto`。
 - **快取／外部副作用**：更新 `clinic_sessions`，同交易寫入 `SCHEDULE_SESSION_UPDATED` 安全稽核。
@@ -636,17 +650,17 @@
 └─ 🟢 新增｜[Controller] PATCH /api/v1/schedule/sessions/{sessionId} [schedule]（轉交 UpdateSessionUseCase）[PRD 02 §4.2]
    ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN）[01_03/D-16]
    ├─ 🟢 新增｜[UseCase] 開啟單一 UnitOfWork 交易，呼叫 ScheduleCommandService.update_session [01_01/D-12][02_02/D-07]
-   │  ├─ 🟢 新增｜[Service] 取值驗證：鎖定查詢本診所目標診次（404）並留 before_data；驗證狀態必為 OPEN（SUSPENDED 回 409 SCHEDULE_SESSION_SUSPENDED；CLOSED_FOR_NEW 回 409 SCHEDULE_SESSION_CLOSED）[02_02/D-07]
+   │  ├─ 🟢 新增｜[Service] 取值驗證：鎖定查詢本診所目標診次（404）並留 before_data；驗證狀態必為 OPEN（SUSPENDING 回 409 SCHEDULE_SESSION_SUSPENDING；SUSPENDED 回 409 SCHEDULE_SESSION_SUSPENDED；CLOSED_FOR_NEW 回 409 SCHEDULE_SESSION_CLOSED）[02_02/D-07][02_03/D-03]
    │  └─ 🟢 新增｜[Service] 依 model_fields_set 更新 max_quota（>=1 或 null 不限額）與 notes，組裝 after_data 與 DTO [02_02/D-07]
    ├─ 🟣 複用｜[UseCase] 同交易寫入 SCHEDULE_SESSION_UPDATED 安全稽核 [共用: WriteAuditLogUseCase] [01_02/D-16][02_02/D-08]
    └─ 🟢 新增｜[UseCase] 提交交易並回傳 200 ClinicSessionDto（camelCase）[01_01/D-06]
 ```
 
-### 29｜POST /api/v1/schedule/sessions/{sessionId}/substitute — 整診代診（更換當班主診人員）（🟢 新增｜✅ `02_02` 實作核實版）
+### 29｜POST /api/v1/schedule/sessions/{sessionId}/substitute — 整診代診（更換當班主診人員與掛號自然連動）（🟢 新增｜📝 `02_03` 設計基準版［`02_02` 骨架已核實］）
 - **操作位置**：診所管理員／負責人於 `/schedule` 對某診次執行「整診代診」
-- **真實入口**：`POST /api/v1/schedule/sessions/{sessionId}/substitute`（`modules/schedule/controllers/schedule_controller.py` → `substitute_session_practitioner_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
-- **輸入／回傳摘要**：`SubstituteSessionPractitionerRequestDto`（`practitionerId`、`reason?`）→ `200 ClinicSessionMutationResponseDto`。
-- **快取／外部副作用**：更新 `clinic_sessions` 當班主診人員與快照（預留 `02_03` 同交易連動未看診掛號），同交易寫入 `SCHEDULE_SESSION_SUBSTITUTED` 安全稽核。
+- **真實入口**：`POST /api/v1/schedule/sessions/{sessionId}/substitute`（`modules/schedule/controllers/schedule_controller.py` → `substitute_session_practitioner_use_case.py` → `ScheduleCommandService` / `SessionRegistrationLifecyclePort` / `WriteAuditLogUseCase`）
+- **輸入／回傳摘要**：`SubstituteSessionPractitionerRequestDto`（`practitionerId`、`reason?`）→ `200 ClinicSessionMutationResponseDto`（含 `practitionerOverlapWarnings` 與 `linkedUnconsultedCount`）。
+- **快取／外部副作用**：更新 `clinic_sessions` 當班主診人員與快照（未進看診掛號動態連動、已看診鎖原醫師不改寫 `registrations`），同交易寫入 `SCHEDULE_SESSION_SUBSTITUTED` 安全稽核。
 
 ```text
 操作位置：管理員／負責人於 /schedule 對指定診次執行整診代診
@@ -656,18 +670,19 @@
 └─ 🟢 新增｜[Controller] POST /api/v1/schedule/sessions/{sessionId}/substitute [schedule]（轉交 SubstituteSessionPractitionerUseCase）[PRD 02 §4.2]
    ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN）[01_03/D-16]
    ├─ 🟢 新增｜[UseCase] 開啟單一 UnitOfWork 交易，呼叫 ScheduleCommandService.substitute_practitioner [01_01/D-12][02_02/D-07]
-   │  ├─ 🟣 複用｜[Service] 取值驗證：鎖定查本診所診次（404）並驗證狀態為 OPEN（非 OPEN 回 409）；檢核新主診人員啟用且具 ENCOUNTER_WRITE 資格（400 SCHEDULE_PRACTITIONER_NOT_ELIGIBLE）[共用: StaffQueryService.list_schedulable_practitioners] [02_02/D-04][02_02/D-07]
+   │  ├─ 🟣 複用｜[Service] 取值驗證：鎖定查本診所診次（404）並驗證狀態為 OPEN（SUSPENDING／SUSPENDED／CLOSED_FOR_NEW 皆回對應 409）；檢核新主診人員啟用且具 ENCOUNTER_WRITE 資格（400 SCHEDULE_PRACTITIONER_NOT_ELIGIBLE）[共用: StaffQueryService.list_schedulable_practitioners] [02_02/D-04][02_02/D-07][02_03/D-03]
    │  ├─ 🟢 新增｜[Service] 取值：查詢新主診人員於同時段他房之非停診診次，組裝 practitionerOverlapWarnings（絕不阻擋）[02_02/D-05]
-   │  └─ 🟢 新增｜[Service] 更新 practitioner_id、practitioner_name_snapshot 與 practitioner_role_snapshot，留存前後快照（預留 02_03 同交易掛接未看診掛號連動 TC-030）[02_02/D-02][02_02/D-07]
-   ├─ 🟣 複用｜[UseCase] 同交易寫入 SCHEDULE_SESSION_SUBSTITUTED 安全稽核（含前後主診快照與代診原因，對齊 TC-064）[共用: WriteAuditLogUseCase] [01_02/D-16][02_02/D-08]
-   └─ 🟢 新增｜[UseCase] 提交交易並回傳 200（含 practitionerOverlapWarnings，camelCase）[01_01/D-06]
+   │  └─ 🟢 新增｜[Service] 更新 practitioner_id、practitioner_name_snapshot 與 practitioner_role_snapshot，留存前後快照（不動掛號表，未進看診自動動態連動、已完成鎖死原醫師 TC-030）[02_02/D-02][02_02/D-07][02_03/D-02]
+   ├─ 🟢 新增｜[UseCase] 取值：透過 Port 同交易查詢本診次未看診掛號數 linkedUnconsultedCount [共用: SessionRegistrationLifecyclePort] [02_03/D-01][02_03/D-02]
+   ├─ 🟣 複用｜[UseCase] 同交易寫入 SCHEDULE_SESSION_SUBSTITUTED 安全稽核（含前後主診快照、代診原因與 linkedUnconsultedCount，對齊 TC-064）[共用: WriteAuditLogUseCase] [01_02/D-16][02_02/D-08][02_03/D-02]
+   └─ 🟢 新增｜[UseCase] 提交交易並回傳 200 ClinicSessionMutationResponseDto（含 practitionerOverlapWarnings 與 linkedUnconsultedCount，camelCase）[01_01/D-06][02_03/D-02]
 ```
 
-### 30｜POST /api/v1/schedule/sessions/{sessionId}/suspend — 診次停診（🟢 新增｜✅ `02_02` 實作核實版）
-- **操作位置**：診所管理員／負責人於 `/schedule` 對指定診次執行「停診」
-- **真實入口**：`POST /api/v1/schedule/sessions/{sessionId}/suspend`（`modules/schedule/controllers/schedule_controller.py` → `suspend_session_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
-- **輸入／回傳摘要**：`SuspendSessionRequestDto`（選填 `reason`）→ `200 ClinicSessionDto`。
-- **快取／外部副作用**：將 `clinic_sessions.status` 轉 `SUSPENDED` 並自動釋放 PG Partial `EXCLUDE USING gist` 排他鎖（預留 `02_03` 同交易轉預約為暫停待改約），同交易寫入 `SCHEDULE_SESSION_SUSPENDED` 安全稽核。
+### 30｜POST /api/v1/schedule/sessions/{sessionId}/suspend — 診次停診、優雅收尾與預約轉待改約（🟢 新增｜📝 `02_03` 設計基準版［`02_02` 骨架已核實］）
+- **操作位置**：診所管理員／負責人於 `/schedule` 對指定診次執行「停診」（有看診中病患時經前端二次確認轉優雅停診收尾）
+- **真實入口**：`POST /api/v1/schedule/sessions/{sessionId}/suspend`（`modules/schedule/controllers/schedule_controller.py` → `suspend_session_use_case.py` → `ScheduleCommandService` / `SessionSuspendPolicy` / `SessionRegistrationLifecyclePort` / `WriteAuditLogUseCase`）
+- **輸入／回傳摘要**：`SuspendSessionRequestDto`（選填 `reason`、`confirmWithActiveConsultation: bool = false`）→ `200 SuspendSessionResponseDto`（`item`、`affectedRegistrationCount`、`inConsultationCount`）。
+- **快取／外部副作用**：依 `SessionSuspendPolicy` 將 `clinic_sessions.status` 轉 `SUSPENDED`（立即釋放 PG Partial 排他鎖）或 `SUSPENDING`（續保實體診間鎖待看診歸零收口），同交易透過 Port 將未進診間預約批次轉為 `SUSPENDED_PENDING_RESCHEDULE` 並寫入 `SCHEDULE_SESSION_SUSPENDED` 安全稽核。
 
 ```text
 操作位置：管理員／負責人於 /schedule 對指定診次執行停診並確認
@@ -676,11 +691,141 @@
 ├─ 🟣 複用｜[Guard] 取值驗證：認證與權限守門（CLINIC_SCHEDULE_MANAGE；非排班角色回 403）[共用: require_permissions] [01_02/D-06][02_02/D-08]
 └─ 🟢 新增｜[Controller] POST /api/v1/schedule/sessions/{sessionId}/suspend [schedule]（轉交 SuspendSessionUseCase）[PRD 02 §4.2]
    ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（缺漏拋 403 FORBIDDEN）[01_03/D-16]
-   ├─ 🟢 新增｜[UseCase] 開啟單一 UnitOfWork 交易，呼叫 ScheduleCommandService.suspend_session [01_01/D-12][02_02/D-07]
-   │  ├─ 🟢 新增｜[Service] 取值驗證：鎖定查本診所診次（404）並留 before_data；驗證狀態為 OPEN（已停診回 409 SCHEDULE_SESSION_SUSPENDED；已軟關機回 409 SCHEDULE_SESSION_CLOSED）[02_02/D-07]
-   │  └─ 🟢 新增｜[Service] 狀態轉為 SUSPENDED、寫入 suspended_at 與 suspend_reason（自動釋放 PG Partial EXCLUDE USING gist 排他鎖，原時段可另開補診；預留 02_03 同交易掛接預約轉暫停待改約 TC-031）[02_02/D-05][02_02/D-07]
-   ├─ 🟣 複用｜[UseCase] 同交易寫入 SCHEDULE_SESSION_SUSPENDED 安全稽核（含停診原因，對齊 TC-064）[共用: WriteAuditLogUseCase] [01_02/D-16][02_02/D-08]
-   └─ 🟢 新增｜[UseCase] 提交交易並回傳 200 ClinicSessionDto（camelCase）[01_01/D-06]
+   ├─ 🟢 新增｜[UseCase] 開啟單一 UnitOfWork 交易，呼叫 ScheduleCommandService 鎖定診次並驗 OPEN [01_01/D-12][02_02/D-07]
+   │  └─ 🟢 新增｜[Service] 取值驗證：鎖定查本診所診次（404）並留 before_data；驗證狀態必為 OPEN（SUSPENDING 回 409 SCHEDULE_SESSION_SUSPENDING；SUSPENDED 回 409 SCHEDULE_SESSION_SUSPENDED；CLOSED_FOR_NEW 回 409 SCHEDULE_SESSION_CLOSED）[02_02/D-07][02_03/D-03]
+   ├─ 🟣 複用｜[UseCase] 取值：透過 Port 同交易查詢本診次 in_consultation / pending_unconsulted / completed 計數 [共用: SessionRegistrationLifecyclePort] [02_03/D-01][02_03/D-03]
+   ├─ 🟢 新增｜[UseCase] 驗證：交由 SessionSuspendPolicy.decide 判定目標狀態（有看診中且未確認拋 409 SCHEDULE_SESSION_HAS_ACTIVE_CONSULTATION 附計數 details；已確認轉 SUSPENDING；無看診中直轉 SUSPENDED；COMPLETED 永不動）[02_03/D-03]
+   ├─ 🟢 新增｜[UseCase] 呼 ScheduleCommandService 寫入診次新狀態（SUSPENDING 續保實體診間 PG 排他鎖；SUSPENDED 自動釋放鎖）、suspended_at 與 suspend_reason [02_02/D-05][02_03/D-03]
+   ├─ 🟣 複用｜[UseCase] 透過 Port 同交易委由 registration 執行 SessionSuspensionDispositionPolicy（將未進診間者 BOOKED/CHECKED_IN/SKIPPED 批次轉 SUSPENDED_PENDING_RESCHEDULE，回傳 affectedRegistrationCount，TC-031）[共用: SessionRegistrationLifecyclePort] [02_03/D-01][02_03/D-04]
+   ├─ 🟣 複用｜[UseCase] 同交易寫入 SCHEDULE_SESSION_SUSPENDED 安全稽核（含 resultingStatus、affectedRegistrationCount、inConsultationCount 與停診原因，對齊 TC-064）[共用: WriteAuditLogUseCase] [01_02/D-16][02_02/D-08][02_03/D-03]
+   └─ 🟢 新增｜[UseCase] 提交交易並回傳 200 SuspendSessionResponseDto（item、affectedRegistrationCount、inConsultationCount，camelCase）[01_01/D-06][02_03/D-03]
+```
+
+### 31｜GET /api/v1/registrations/sessions — 掛號用診次即時名額摘要（🟢 新增｜📝 `02_03` 設計基準版）
+- **操作位置**：櫃檯／醫護／管理員於 `/registrations` 載入可選診次與即時剩餘名額
+- **真實入口**：`GET /api/v1/registrations/sessions`（`modules/registration/controllers/registration_controller.py` → `list_registration_sessions_query_use_case.py` → `ScheduleQueryService` / `RegistrationQueryService`）
+- **輸入／回傳摘要**：Query `startDate?`、`endDate?`（未傳預設台北今日～+7 天，90 天上限）、`roomId?`、`practitionerId?`、`status?` → `200 RegistrationSessionListResponseDto`（每診次附 `activeCount`、`remainingQuota`、`isFull`、`pendingRescheduleCount`、`inConsultationCount`、`completedCount`）。
+- **快取／外部副作用**：唯讀查詢 PostgreSQL，無寫入副作用。
+
+```text
+操作位置：櫃檯／醫護／管理員於 /registrations 載入可選診次與即時剩餘名額
+├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id [共用: TraceIdMiddleware] [01_01/D-03]
+├─ 🟣 複用｜[Guard] 取值驗證：認證與任一權限守門（REGISTRATION_MANAGE | QUEUE_MANAGE | CLINIC_SCHEDULE_MANAGE；刻意排除藥師與平台回 403）[共用: require_permissions] [01_02/D-06][02_03/D-10]
+└─ 🟢 新增｜[Controller] GET /api/v1/registrations/sessions [registration]（轉交 ListRegistrationSessionsQueryUseCase）[PRD 02 §4.3]
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（403）；補齊台北今日～+7 天預設起訖日，檢核 endDate >= startDate 且 <= 90 天（違規拋 400 REGISTRATION_DATE_RANGE_INVALID）[01_03/D-16][02_03/D-11]
+   ├─ 🟣 複用｜[UseCase] 取值：透過 ScheduleQueryService.list_sessions 查詢目標診次快照 [共用: ScheduleQueryService] [02_02/D-01][02_03/D-01]
+   └─ 🟢 新增｜[UseCase] 取值：呼叫 RegistrationQueryService 批次聚合各診次掛號統計並回傳 200（camelCase）[01_01/D-06][02_03/D-08]
+      └─ 🟢 新增｜[Service] 取值：單次 GROUP BY 聚合本診所目標診次之有效掛號數 activeCount（排除 CANCELLED/NO_SHOW）、pendingRescheduleCount、inConsultationCount、completedCount；計算 remainingQuota（不限額為 null、超額歸 0）與 isFull [02_03/D-08]
+```
+
+### 32｜GET /api/v1/registrations — 掛號清單／停診待改約聯絡清單（🟢 新增｜📝 `02_03` 設計基準版）
+- **操作位置**：櫃檯／醫護／管理員於 `/registrations` 檢視診次名單、病人歷次掛號或「停診待改約聯絡清單」
+- **真實入口**：`GET /api/v1/registrations`（`modules/registration/controllers/registration_controller.py` → `list_registrations_query_use_case.py` → `RegistrationQueryService` / `VisitTypeClassifierPolicy`）
+- **輸入／回傳摘要**：Query `sessionId?`、`patientId?`、`startDate?`、`endDate?`（90 天上限）、`status?`（支援多選）、`keyword?` → `200 RegistrationListResponseDto`（含病人電話、防窺布林 `hasClinicalAlert`、`visitType`、生效主診與鎖定標記）。
+- **快取／外部副作用**：唯讀查詢 PostgreSQL，嚴守防窺零過敏／重大註記明文，無寫入副作用。
+
+```text
+操作位置：於 /registrations 檢視指定診次掛號名單、病人歷次掛號或「停診待改約聯絡清單」
+├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id [共用: TraceIdMiddleware] [01_01/D-03]
+├─ 🟣 複用｜[Guard] 取值驗證：認證與任一權限守門（REGISTRATION_MANAGE | QUEUE_MANAGE | CLINIC_SCHEDULE_MANAGE；刻意排除藥師與平台回 403）[共用: require_permissions] [01_02/D-06][02_03/D-10]
+└─ 🟢 新增｜[Controller] GET /api/v1/registrations [registration]（轉交 ListRegistrationsQueryUseCase）[PRD 02 §4.3]
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（403）；若同時傳 startDate/endDate 驗證 <= 90 天（400 REGISTRATION_DATE_RANGE_INVALID）；去空白正規化 keyword 與狀態清單 [01_03/D-16][02_03/D-11]
+   └─ 🟢 新增｜[UseCase] 取值：呼叫 RegistrationQueryService.list_registrations 查詢並回傳 200 RegistrationListResponseDto（camelCase）[01_01/D-06][02_03/D-02][02_03/D-05][02_03/D-10]
+      ├─ 🟢 新增｜[Service] 取值：依條件查詢本診所 registrations（單診次依 queue_rank/sequence_no/created_at 升冪；跨診次或待改約清單依 session_date/start_time/sequence_no 升冪），批次透過 ScheduleQueryService 與 PatientQueryService 載入診次快照與病人行政摘要（僅取防窺布林 hasClinicalAlert，嚴禁曝光過敏或重大註記明文）[共用: ScheduleQueryService][共用: PatientQueryService] [02_01/D-06][02_03/D-02][02_03/D-10][02_03/D-11]
+      ├─ 🟢 新增｜[Service] 取值：交由 VisitTypeClassifierPolicy 批次判定初／複診（已結案讀 visit_type_snapshot 快照；未結案動態判本診所有無 COMPLETED 紀錄，退掛／No-Show 仍判初診，TC-038）[02_03/D-05]
+      └─ 🟢 新增｜[Service] 決定生效主診人員（actual_practitioner_id 非空時回鎖定歷史醫師並標 practitionerLocked=true；為空則動態讀診次當班主診並標 false，守死 TC-030）[02_03/D-02]
+```
+
+### 33｜GET /api/v1/registrations/{registrationId} — 單筆掛號詳情、改掛軌跡與能力旗標（🟢 新增｜📝 `02_03` 設計基準版）
+- **操作位置**：點開任一筆掛號檢視改掛歷史軌跡，或由護理師／醫師於側邊抽屜順手補填初診健康背景（`TC-017`）
+- **真實入口**：`GET /api/v1/registrations/{registrationId}`（`modules/registration/controllers/registration_controller.py` → `get_registration_detail_query_use_case.py` → `RegistrationQueryService`）
+- **輸入／回傳摘要**：Path `registrationId` → `200 RegistrationDetailResponseDto`（含 `item`、`rescheduleLogs` 與依有效 Permission 計算之能力顯隱旗標）。
+- **快取／外部副作用**：唯讀查詢 PostgreSQL，嚴守防窺零明文，無寫入副作用。
+
+```text
+操作位置：點開任一筆掛號檢視改掛軌跡或由護理師／醫師於側邊抽屜編輯初診健康背景（TC-017）
+├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id [共用: TraceIdMiddleware] [01_01/D-03]
+├─ 🟣 複用｜[Guard] 取值驗證：認證與任一權限守門（REGISTRATION_MANAGE | QUEUE_MANAGE | CLINIC_SCHEDULE_MANAGE；純藥師與平台回 403）[共用: require_permissions] [01_02/D-06][02_03/D-10]
+└─ 🟢 新增｜[Controller] GET /api/v1/registrations/{registrationId} [registration]（轉交 GetRegistrationDetailQueryUseCase）[PRD 02 §4.3]
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（403）→ 呼叫 RegistrationQueryService.get_registration_detail [01_03/D-16][02_03/D-10]
+   │  ├─ 🟢 新增｜[Service] 取值驗證：依 (clinic_id, id) 查詢單筆掛號（跨診所或查無拋 404 RESOURCE_NOT_FOUND）；組裝防窺摘要、初／複診、生效醫師與時間倒序之 registration_reschedule_logs 改掛軌跡 [02_03/D-02][02_03/D-05][02_03/D-06][02_03/D-10]
+   │  └─ 🟢 新增｜[Service] 依登入者有效 Permission 計算前端能力顯隱旗標（canManageRegistration、canViewClinicalBackground、canEditClinicalBackground、canViewAllergies、canEditAllergies，支援 TC-017 頁內抽屜複用）[02_03/D-10]
+   └─ 🟢 新增｜[UseCase] 回傳 200 RegistrationDetailResponseDto（camelCase）[01_01/D-06]
+```
+
+### 34｜POST /api/v1/registrations — 雙軌建立掛號、額滿加號與原子遞增發號（🟢 新增｜📝 `02_03` 設計基準版）
+- **操作位置**：櫃檯人員／管理員／醫師於 `/registrations` 為已建檔病人建立「預約掛號」或「現場掛號」（含額滿加號二次確認）
+- **真實入口**：`POST /api/v1/registrations`（`modules/registration/controllers/registration_controller.py` → `create_registration_use_case.py` → `LockAndAllocateSessionSequenceUseCase` / `PatientQueryService` / `RegistrationCommandService` / `VisitTypeClassifierPolicy` / `WriteAuditLogUseCase`）
+- **輸入／回傳摘要**：`CreateRegistrationRequestDto`（`patientId`、`sessionId`、`registrationType`［`APPOINTMENT`/`WALK_IN`］、`appointmentTime?`、`allowOverbook: bool = false`、`notes?`）→ `201 RegistrationItemDto`（含新號序、初／複診、`isOverbooked` 與生效醫師）。
+- **快取／外部副作用**：單交易行鎖目標診次並原子遞增 `clinic_sessions.next_sequence_no`，寫入 `registrations`（Partial Unique Index 守死同診次防重掛）與 `REGISTRATION_CREATED` 安全稽核。
+
+```text
+操作位置：櫃檯／管理員／醫師於 /registrations 建立預約或現場掛號（TC-035～038、TC-042、TC-044）
+├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id [共用: TraceIdMiddleware] [01_01/D-03]
+├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403）[共用: CsrfHeaderMiddleware] [01_02/D-04]
+├─ 🟣 複用｜[Guard] 取值驗證：認證與權限守門（嚴格鎖定 REGISTRATION_MANAGE；純護理師未加開、純藥師與平台一律回 403）[共用: require_permissions] [01_02/D-06][02_03/D-10]
+└─ 🟢 新增｜[Controller] POST /api/v1/registrations [registration]（轉交 CreateRegistrationUseCase）[PRD 02 §4.3]
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（403）；預檢 WALK_IN 嚴禁傳入 appointmentTime（違規拋 400 REGISTRATION_APPOINTMENT_TIME_NOT_ALLOWED，TC-044）[01_03/D-16][02_03/D-11]
+   ├─ 🟢 新增｜[UseCase] 開啟單一 UnitOfWork 交易，依序完成鎖診次、驗證、配號、寫入與稽核 [01_01/D-12][02_03/D-07]
+   │  ├─ 🟣 複用｜[UseCase] 透過 LockAndAllocateSessionSequenceUseCase.lock_sessions_ordered 鎖定目標 clinic_sessions 行（FOR UPDATE；跨診所或查無拋 404）[共用: LockAndAllocateSessionSequenceUseCase] [02_03/D-01][02_03/D-07]
+   │  ├─ 🟢 新增｜[UseCase] 驗證：目標診次狀態必為 OPEN（非 OPEN 拋 409 REGISTRATION_SESSION_NOT_OPEN）且 session_date >= 台北今日（過去日期拋 409 REGISTRATION_PAST_SESSION_NOT_ALLOWED；刻意放行今日超時門診）；若有傳 appointmentTime 驗落於 [start_time, end_time)（不符拋 400 REGISTRATION_APPOINTMENT_TIME_OUT_OF_RANGE，TC-044）[02_03/D-04][02_03/D-11]
+   │  ├─ 🟣 複用｜[UseCase] 取值驗證：透過 PatientQueryService 驗證病人存在於本診所（跨診所或查無拋 404）[共用: PatientQueryService] [02_01/D-01][02_03/D-01]
+   │  ├─ 🟢 新增｜[UseCase] 呼叫 RegistrationCommandService 檢核同診次防重掛與名額資格 [02_03/D-08]
+   │  │  └─ 🟢 新增｜[Service] 驗證：查同病人於目標診次無有效掛號（命中拋 409 REGISTRATION_DUPLICATE_IN_SESSION，TC-036）；統計目前有效人數（排除 CANCELLED/NO_SHOW），若 max_quota 非空且 active_count >= max_quota 且未帶 allowOverbook 拋 409 REGISTRATION_SESSION_FULL（附現有人數與上限，TC-037），僅實際滿額放行始算 is_overbooked=true [02_03/D-08]
+   │  ├─ 🟣 複用｜[UseCase] 驗證全過後於 UseCase 層呼叫 LockAndAllocateSessionSequenceUseCase.allocate_next_sequence 原子遞增 next_sequence_no += 1（嚴守跨模組寫入不越層，單調遞增永不回填 TC-042）[共用: LockAndAllocateSessionSequenceUseCase] [02_03/D-01][02_03/D-07]
+   │  ├─ 🟢 新增｜[UseCase] 傳入新號序呼叫 RegistrationCommandService.create_registration 落庫 [02_03/D-02][02_03/D-08]
+   │  │  └─ 🟢 新增｜[Service] 寫入 registrations（APPOINTMENT 初始 BOOKED；WALK_IN 初始 CHECKED_IN 並記 checked_in_at；queue_rank = sequence_no * 1000；actual_practitioner_id=NULL；捕捉 DB Partial Unique Index 衝突兜底轉 409 REGISTRATION_DUPLICATE_IN_SESSION）[02_03/D-02][02_03/D-08]
+   │  └─ 🟣 複用｜[UseCase] 同交易寫入 REGISTRATION_CREATED 安全稽核（含 sessionId、patientId、sequenceNo、isOverbooked，零臨床明文）[共用: WriteAuditLogUseCase] [01_02/D-16][02_03/D-10]
+   └─ 🟢 新增｜[UseCase] 提交交易、透過 VisitTypeClassifierPolicy 判定初／複診（TC-038）並回傳 201 RegistrationItemDto（camelCase）[01_01/D-06][02_03/D-05]
+```
+
+### 35｜POST /api/v1/registrations/{registrationId}/reschedule — 併發原子跨診次改掛與停診待改約改約（🟢 新增｜📝 `02_03` 設計基準版）
+- **操作位置**：櫃檯人員／管理員／醫師於 `/registrations` 診次名單或「停診待改約聯絡清單」將單筆掛號改掛至另一診次
+- **真實入口**：`POST /api/v1/registrations/{registrationId}/reschedule`（`modules/registration/controllers/registration_controller.py` → `reschedule_registration_use_case.py` → `LockAndAllocateSessionSequenceUseCase` / `RescheduleTargetPolicy` / `RegistrationCommandService` / `WriteAuditLogUseCase`）
+- **輸入／回傳摘要**：Path `registrationId` ＋ `RescheduleRegistrationRequestDto`（`targetSessionId`、`appointmentTime?`、`allowOverbook: bool = false`、`reason?`）→ `200 RegistrationDetailResponseDto`（含原地更新後之掛號與新增 `rescheduleLogs` 軌跡）。
+- **快取／外部副作用**：單交易以固定 UUID 升冪順序鎖定來源與目標雙診次防死鎖；驗證失敗整筆回滾保原單完好（`TC-041`）；成功則原子遞增目標號序（原診次號序永不回填）、原地更新 `registrations`、新增 `registration_reschedule_logs` 並寫入 `REGISTRATION_RESCHEDULED` 安全稽核。
+
+```text
+操作位置：櫃檯／管理員／醫師對單筆掛號或停診待改約掛號執行跨診次改掛（TC-039～042）
+├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id [共用: TraceIdMiddleware] [01_01/D-03]
+├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403）[共用: CsrfHeaderMiddleware] [01_02/D-04]
+├─ 🟣 複用｜[Guard] 取值驗證：認證與權限守門（嚴格鎖定 REGISTRATION_MANAGE；非掛號寫入權限回 403）[共用: require_permissions] [01_02/D-06][02_03/D-10]
+└─ 🟢 新增｜[Controller] POST /api/v1/registrations/{registrationId}/reschedule [registration]（轉交 RescheduleRegistrationUseCase）[PRD 02 §4.3]
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（403）[01_03/D-16]
+   ├─ 🟢 新增｜[UseCase] 開啟單一 UnitOfWork 交易（任一步失敗立即 Rollback 確保原單狀態與原號序 100% 完好不兩頭空，TC-041）[01_01/D-12][02_03/D-07]
+   │  ├─ 🟢 新增｜[UseCase] 呼 RegistrationCommandService 預讀原掛號來源診次並擋同診次改掛 [02_03/D-06]
+   │  │  └─ 🟢 新增｜[Service] 取值驗證：依 (clinic_id, id) 查掛號取得 source_session_id（404）；若 targetSessionId == source_session_id 拋 400 REGISTRATION_SAME_SESSION_RESCHEDULE [02_03/D-06]
+   │  ├─ 🟣 複用｜[UseCase] 透過 LockAndAllocateSessionSequenceUseCase.lock_sessions_ordered 以「固定 UUID 升冪順序（ORDER BY id ASC FOR UPDATE）」一次鎖定來源與目標雙診次徹底防死鎖（任一查無拋 404）[共用: LockAndAllocateSessionSequenceUseCase] [02_03/D-01][02_03/D-07]
+   │  ├─ 🟢 新增｜[UseCase] 呼叫 RegistrationCommandService 鎖定掛號並完成狀態機、策略、約時、防重掛與名額全檢核 [02_03/D-04][02_03/D-06][02_03/D-08][02_03/D-09]
+   │  │  ├─ 🟢 新增｜[Service] 驗證：FOR UPDATE 鎖定該筆 registration 並覆核 session_id 未漂移；擋 IN_CONSULTATION（409 REGISTRATION_IN_CONSULTATION_LOCKED）與終態 COMPLETED/CANCELLED/NO_SHOW（409 REGISTRATION_TERMINAL_STATE）[02_03/D-07][02_03/D-09]
+   │  │  ├─ 🟢 新增｜[Service] 驗證：交由 RescheduleTargetPolicy.validate_target 驗目標診次為 OPEN（非 OPEN 拋 409 REGISTRATION_SESSION_NOT_OPEN），並驗目標 session_date >= 台北今日（過去日期拋 409 REGISTRATION_PAST_SESSION_NOT_ALLOWED；放行今日超時）[02_03/D-04][02_03/D-11]
+   │  │  ├─ 🟢 新增｜[Service] 計算目標型別／狀態與約時覆寫：原 CHECKED_IN 且目標同日維持 CHECKED_IN（原 WALK_IN 亦維持 WALK_IN 且禁傳 appointmentTime 回 400）；跨日或其他狀態轉 BOOKED、清 checked_in_at 並將原 WALK_IN 轉 APPOINTMENT；appointmentTime 一律依本次請求覆寫（未傳清空 NULL；有傳必驗落於目標 [start_time, end_time) 否則 400）[02_03/D-06][02_03/D-11]
+   │  │  └─ 🟢 新增｜[Service] 驗證：查目標診次無同病人重複有效掛號（409 REGISTRATION_DUPLICATE_IN_SESSION）；依目標目前有效人數驗 max_quota（滿額且未帶 allowOverbook 拋 409 REGISTRATION_SESSION_FULL），並依目標是否真實滿額重算 is_overbooked [02_03/D-08]
+   │  ├─ 🟣 複用｜[UseCase] 驗證全過後於 UseCase 層呼叫 LockAndAllocateSessionSequenceUseCase.allocate_next_sequence 原子遞增目標診次 next_sequence_no += 1（原診次號序永不回填，TC-042）[共用: LockAndAllocateSessionSequenceUseCase] [02_03/D-01][02_03/D-07]
+   │  ├─ 🟢 新增｜[UseCase] 傳入新號序呼叫 RegistrationCommandService.apply_reschedule 原地更新並寫改掛軌跡 [02_03/D-06][02_03/D-08]
+   │  │  └─ 🟢 新增｜[Service] 原地更新同筆 registrations（換 session_id、sequence_no、重設 queue_rank = new_seq * 1000、清 suspended_at、保留原 notes；捕捉 DB Partial Unique Index 衝突轉 409）並寫入 registration_reschedule_logs 前後診次快照與選填 reason（TC-039、TC-040）[02_03/D-06][02_03/D-08]
+   │  └─ 🟣 複用｜[UseCase] 同交易寫入 REGISTRATION_RESCHEDULED 安全稽核（含前後診次、前後號序、isOverbooked 與 reason，零臨床明文）[共用: WriteAuditLogUseCase] [01_02/D-16][02_03/D-10]
+   └─ 🟢 新增｜[UseCase] 提交交易、透過 RegistrationQueryService 載入最新詳情與改掛軌跡並回傳 200 RegistrationDetailResponseDto（camelCase）[01_01/D-06][02_03/D-06]
+```
+
+### 36｜POST /api/v1/registrations/{registrationId}/cancel — 留痕退掛（🟢 新增｜📝 `02_03` 設計基準版）
+- **操作位置**：櫃檯人員／管理員／醫師於 `/registrations` 診次名單或「停診待改約聯絡清單」將看診前之掛號執行退掛（選填原因）
+- **真實入口**：`POST /api/v1/registrations/{registrationId}/cancel`（`modules/registration/controllers/registration_controller.py` → `cancel_registration_use_case.py` → `RegistrationCommandService` / `WriteAuditLogUseCase`）
+- **輸入／回傳摘要**：Path `registrationId` ＋ `CancelRegistrationRequestDto`（選填 `reason?` 上限 200 字）→ `200 RegistrationItemDto`（狀態 `CANCELLED` 與退掛留痕欄位）。
+- **快取／外部副作用**：單交易鎖定該筆掛號原地標記 `CANCELLED`（嚴禁硬刪、不回填原診次號序、立即釋放該診次有效名額與同診次防重掛鎖）並寫入 `REGISTRATION_CANCELLED` 安全稽核。
+
+```text
+操作位置：櫃檯／管理員／醫師將看診前掛號執行留痕退掛（TC-036、TC-040、TC-042；供 02_04 沿用）
+├─ 🟣 複用｜[Middleware] 取值：讀取或生成請求 Trace ID 並寫入回應 X-Trace-Id [共用: TraceIdMiddleware] [01_01/D-03]
+├─ 🟣 複用｜[Middleware] 驗證：CSRF 自訂 Header（X-Requested-With: MedHub，缺漏回 403）[共用: CsrfHeaderMiddleware] [01_02/D-04]
+├─ 🟣 複用｜[Guard] 取值驗證：認證與權限守門（嚴格鎖定 REGISTRATION_MANAGE；非掛號寫入權限回 403）[共用: require_permissions] [01_02/D-06][02_03/D-10]
+└─ 🟢 新增｜[Controller] POST /api/v1/registrations/{registrationId}/cancel [registration]（轉交 CancelRegistrationUseCase）[PRD 02 §4.3]
+   ├─ 🟢 新增｜[UseCase] 驗證：UseCase 層防衛性檢查 auth_context.clinic_id 不可為 None（403）[01_03/D-16]
+   ├─ 🟢 新增｜[UseCase] 開啟單一 UnitOfWork 交易，呼叫 RegistrationCommandService.cancel_registration [01_01/D-12][02_03/D-09]
+   │  ├─ 🟢 新增｜[Service] 取值驗證：FOR UPDATE 鎖定本診所目標 registration（跨診所或查無拋 404）；擋 IN_CONSULTATION（409 REGISTRATION_IN_CONSULTATION_LOCKED）與終態 COMPLETED/CANCELLED/NO_SHOW（409 REGISTRATION_TERMINAL_STATE）[02_03/D-09]
+   │  └─ 🟢 新增｜[Service] 原地更新 status=CANCELLED，寫入 cancelled_at、cancelled_by_user_id、cancelled_by_name_snapshot 與去空白之選填 cancel_reason（嚴禁物理硬刪，不回填原診次 next_sequence_no，釋放有效名額與同診次重掛鎖）[02_03/D-07][02_03/D-08][02_03/D-09]
+   ├─ 🟣 複用｜[UseCase] 同交易寫入 REGISTRATION_CANCELLED 安全稽核（含原狀態、診次、號序與退掛原因，零臨床明文）[共用: WriteAuditLogUseCase] [01_02/D-16][02_03/D-10]
+   └─ 🟢 新增｜[UseCase] 提交交易並組裝回傳 200 RegistrationItemDto（camelCase）[01_01/D-06][02_03/D-09]
 ```
 
 ---
@@ -729,10 +874,40 @@
 └─ 🟢 新增｜[Service] 驗證：透過 PermissionResolver 解析有效權限，僅回傳持有 ENCOUNTER_WRITE 之主診人員（含 list_schedulable_practitioners 與單筆 get_schedulable_practitioner；對齊 FHIR Practitioner，不寫死 DOCTOR 角色）[02_02/D-04]
 ```
 
+### [共用: PatientQueryService] 病人防窺行政摘要唯讀查詢（`apps/api/src/medhub_api/modules/patient/services/queries/patient_query_service.py`）
+```text
+└─ 🟢 新增｜[Service] 取值驗證：供掛號／候診跨 Boundary 單筆或批次查詢本診所病人行政摘要（查無拋 404），僅暴露防窺布林 hasClinicalAlert、絕不回傳過敏原或重大註記明文 [02_01/D-01][02_01/D-06][02_03/D-10]
+```
+
+### [共用: ScheduleQueryService] 排班診次快照唯讀查詢（`apps/api/src/medhub_api/modules/schedule/services/queries/schedule_query_service.py`）
+```text
+└─ 🟢 新增｜[Service] 取值：零跨模組依賴，供排班／掛號／候診依日期區間或批次 session_ids 唯讀取得 clinic_sessions 歷史快照與當班主診資訊 [02_02/D-01][02_02/D-02][02_03/D-01]
+```
+
+### [共用: SessionRegistrationLifecyclePort] 排班停診／代診反向掛號連動依賴反轉介面（`modules/schedule/ports/session_registration_lifecycle_port.py` ← `modules/registration/ports/registration_session_lifecycle_adapter.py`）
+```text
+├─ 🟢 新增｜[Port] 啟動注入：main.py 將 RegistrationSessionLifecyclePortAdapter 注入 app.state（缺省回退 NoOp，維持 schedule 零匯入 registration）[02_03/D-01]
+├─ 🟢 新增｜[Adapter] 取值：get_session_registration_counts 於呼叫端同交易 session 統計該診次 IN_CONSULTATION / 未進診間 / COMPLETED 筆數 [02_03/D-01][02_03/D-02][02_03/D-03]
+└─ 🟢 新增｜[Adapter] apply_session_suspension_disposition 於呼叫端同交易 session 呼 SuspendSessionRegistrationsUseCase 執行 SessionSuspensionDispositionPolicy（將未進診間者批次轉 SUSPENDED_PENDING_RESCHEDULE）[02_03/D-01][02_03/D-04]
+```
+
+### [共用: LockAndAllocateSessionSequenceUseCase] 跨 Boundary 診次升冪行鎖與原子發號（`apps/api/src/medhub_api/modules/schedule/use_cases/commands/lock_and_allocate_session_sequence_use_case.py`）
+```text
+├─ 🟢 新增｜[UseCase] lock_sessions_ordered：於呼叫端現行交易內以固定 UUID 升冪順序（ORDER BY id ASC FOR UPDATE）一次鎖定單筆或雙診次 clinic_sessions 行，跨診所或任一查無拋 404，徹底杜絕交叉改掛死鎖 [02_03/D-01][02_03/D-07]
+└─ 🟢 新增｜[UseCase] allocate_next_sequence：由外部模組 [UseCase] 層於驗證全過後呼叫，將已鎖定診次之 next_sequence_no 原子遞增 +1 並回傳新號序（嚴守 import-linter 跨模組寫入不越層，單調遞增永不回填，TC-042）[02_03/D-01][02_03/D-07]
+```
+
+### [共用: FinalizeSuspendingSessionUseCase] 停診收尾看診中歸零自動收口（`apps/api/src/medhub_api/modules/schedule/use_cases/commands/finalize_suspending_session_use_case.py` ← `modules/registration/use_cases/commands/finalize_suspending_session_if_drained_use_case.py`）
+```text
+├─ 🟢 新增｜[UseCase] 於現行或獨立交易內 FOR UPDATE 鎖定指定 clinic_sessions 行；若狀態非 SUSPENDING 則冪等返回 False [02_03/D-03]
+├─ 🟢 新增｜[UseCase] 透過 SessionRegistrationLifecyclePort 查詢該診次剩餘 IN_CONSULTATION 筆數；若 > 0 維持 SUSPENDING 返回 False [02_03/D-01][02_03/D-03]
+└─ 🟢 新增｜[UseCase] 當 IN_CONSULTATION == 0 時將診次自 SUSPENDING 正式推進 SUSPENDED（同步釋放 PG16 Partial EXCLUDE 診間排他鎖），並同交易寫入 SCHEDULE_SESSION_SUSPENDED 稽核（metadata.finalizedFromSuspending=true）供未來 02_04/PRD 03 結案流自動觸發 [02_03/D-03]
+```
+
 ### [共用: WriteAuditLogUseCase] 不可竄改安全稽核寫入（`apps/api/src/medhub_api/modules/audit/use_cases/commands/write_audit_log_use_case.py`）
 ```text
-├─ 🟢 新增｜[Enum] AuditEventType 新增 PATIENT_*（4 項，02_01）與 SCHEDULE_*（12 項：ROOM / SHIFT_TEMPLATE / WEEKLY_TEMPLATE / SESSION 含代診與停診，02_02）（`modules/audit/enums/audit_event_type.py`）[02_01/D-01][02_01/D-06][02_02/D-08]
-└─ ⚪ 沿用｜[UseCase] 於呼叫端同一 UnitOfWork 交易內寫入不可竄改 audit_logs（臨床背景與過敏事件僅收隱私安全摘要，排班營運事件記前後快照供負責人與管理員查閱）[01_02/D-16][02_01/D-06][02_02/D-08]
+├─ 🟢 新增｜[Enum] AuditEventType 新增 PATIENT_*（4 項，02_01）、SCHEDULE_*（12 項，02_02）與 REGISTRATION_*（3 項：CREATED / RESCHEDULED / CANCELLED，02_03）（`modules/audit/enums/audit_event_type.py`）[02_01/D-01][02_01/D-06][02_02/D-08][02_03/D-10]
+└─ ⚪ 沿用｜[UseCase] 於呼叫端同一 UnitOfWork 交易內寫入不可竄改 audit_logs（臨床背景與過敏事件僅收隱私安全摘要，排班與掛號營運事件零臨床明文供負責人與管理員查閱）[01_02/D-16][02_01/D-06][02_02/D-08][02_03/D-10]
 ```
 
 ---
@@ -769,6 +944,20 @@ Migration 0005_clinic_schedule_management（down_revision = 0004_patient_clinica
 ├─ 🟢 新增｜表 `weekly_schedule_templates`（每週門診表範本：`practitioner_id` 對齊 FHIR、`day_of_week 1..7`、`default_max_quota >= 1`、啟用同星期班別診間 Partial Unique）[02_02/D-01][02_02/D-04][02_02/D-06]
 └─ 🟢 新增｜表 `clinic_sessions`（門診診次主表：全快照鎖歷史、`practitioner_id`、`status` 三態 `OPEN/CLOSED_FOR_NEW/SUSPENDED`、`next_sequence_no >= 0`、`Asia/Taipei` `starts_at/ends_at` 與 `source_weekly_template_id ON DELETE SET NULL`）[02_02/D-01][02_02/D-02][02_02/D-04][02_02/D-07][02_02/D-09]
    └─ 🟢 新增｜Partial Exclusion `ex_clinic_sessions_room_time_no_overlap`（`EXCLUDE USING gist (clinic_id WITH =, room_id WITH =, tstzrange(starts_at, ends_at, '[)') WITH &&) WHERE (status <> 'SUSPENDED')`；刻意不對 `practitioner_id` 加限制以支援多診間彈性，人事工時依打卡／人事班表獨立計算與診間數無關）[02_02/D-05]
+```
+
+### Migration `0006_clinic_registrations`（檔名 `apps/api/alembic/versions/0006_clinic_registrations.py`，`02_03`，📝 設計基準版）
+
+```text
+Migration 0006_clinic_registrations（down_revision = 0005_clinic_schedule_management，revision 長度 25 字元 <= VARCHAR(32)）
+├─ 🟡 修改｜表 `clinic_sessions`：重建約束 `ck_clinic_sessions_status_valid` 納入 `SUSPENDING`（OPEN/SUSPENDING/CLOSED_FOR_NEW/SUSPENDED）；既有 PG16 Partial Exclusion `ex_clinic_sessions_room_time_no_overlap`（WHERE status <> 'SUSPENDED'）自然持續於 SUSPENDING 期間鎖住實體診間防撞房，收口轉 SUSPENDED 後自動釋放 [02_03/D-03]
+├─ 🟢 新增｜獨立 Boundary `modules/registration/` 四層結構＋四大策略層（含繁中 AI 導讀架構註解），並於 `pyproject.toml` 補齊 `import-linter` 硬契約鎖死 `schedule`、`platform`、`auth.guards` 嚴禁依賴 `registration`（零循環 DAG）[02_03/D-01][02_03/D-03][02_03/D-04][02_03/D-05]
+├─ 🟢 新增｜表 `registrations`（一次鋪齊 `02_03`＋`02_04` 8 態、`queue_rank = seq * 1000`、`actual_practitioner_*` 未進診前為 NULL、`visit_type_snapshot` 結案鎖存、`coverage_type` 預設 SELF_PAY、`external_source_*` 預留與完整時間戳）[02_03/D-02][02_03/D-05][02_03/D-09]
+│  ├─ 🟢 新增｜CHECK 約束：`sequence_no >= 1`、`queue_rank >= 1`、`registration_type` 2 態、`status` 8 態、`registration_type = 'APPOINTMENT' OR appointment_time IS NULL`、`visit_type_snapshot` 合法值 [02_03/D-02][02_03/D-05][02_03/D-11]
+│  ├─ 🟢 新增｜Partial Unique Index `uq_registrations_active_patient_per_session(clinic_id, session_id, patient_id) WHERE status NOT IN ('CANCELLED', 'NO_SHOW')`（DB 級守死同病人同診次防重掛 E4 TC-036）[02_03/D-08]
+│  ├─ 🟢 新增｜Unique Index `uq_registrations_clinic_session_seq(clinic_id, session_id, sequence_no)`（同診次流水號序絕對唯一，單調遞增永不回填 E10 TC-042）[02_03/D-07]
+│  └─ 🟢 新增｜查詢與同步索引：`ix_registrations_clinic_session_status_rank`、`ix_registrations_clinic_patient_status`、`ix_registrations_clinic_status_created`、`ix_registrations_clinic_updated`（加速候診排序、初／複診判定、停診待改約清單與 PRD 06 游標同步）[02_03/D-02][02_03/D-05][02_03/D-11]
+└─ 🟢 新增｜表 `registration_reschedule_logs`（改掛留痕軌跡：前後診次 ID／號序／狀態／診次文字快照、`is_overbooked`、選填 `reason` 與操作者快照；含索引 `ix_reg_reschedule_logs_clinic_reg_created`）[02_03/D-06]
 ```
 
 ---
