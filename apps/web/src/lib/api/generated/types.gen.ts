@@ -36,6 +36,28 @@ export type AllergyStatus = 'NOT_ASSESSED' | 'NKDA' | 'HAS_ALLERGY';
 export type AppEnv = 'development' | 'test' | 'production';
 
 /**
+ * 一鍵冪等套用週表範本請求（單次上限 90 天）。
+ */
+export type ApplyWeeklyTemplatesRequestDto = {
+    endDate: string;
+    startDate: string;
+};
+
+/**
+ * 週表一鍵冪等套用摘要回應（對齊 02_02/D-06、TC-029）。
+ */
+export type ApplyWeeklyTemplatesResponseDto = {
+    createdCount: number;
+    createdSessions: Array<ClinicSessionDto>;
+    endDate: string;
+    practitionerOverlapWarnings: Array<PractitionerOverlapWarningDto>;
+    skippedInactiveCount: number;
+    skippedItems: Array<SkippedWeeklyTemplateItemDto>;
+    skippedOverlapCount: number;
+    startDate: string;
+};
+
+/**
  * 稽核操作者來源層級（匿名涵蓋登入失敗且查無帳號情境）。
  */
 export type AuditActorScope = 'PLATFORM' | 'CLINIC' | 'ANONYMOUS';
@@ -43,7 +65,7 @@ export type AuditActorScope = 'PLATFORM' | 'CLINIC' | 'ANONYMOUS';
 /**
  * 安全稽核事件類型（涵蓋 01_02 認證救援與 01_03 診所設定、政策、員工與卡片全寫入事件，對齊 01_03/D-14）。
  */
-export type AuditEventType = 'PLATFORM_OWNER_CREATED' | 'PLATFORM_OWNER_RESCUED' | 'LOGIN_SUCCEEDED' | 'LOGIN_FAILED' | 'LOGOUT' | 'LOGOUT_ALL_DEVICES' | 'PASSWORD_CHANGED' | 'LOCALE_UPDATED' | 'CLINIC_PROFILE_UPDATED' | 'CLINIC_FIELD_SETTINGS_UPDATED' | 'CLINIC_POLICY_UPDATED' | 'STAFF_CREATED' | 'STAFF_UPDATED' | 'STAFF_ROLES_UPDATED' | 'STAFF_PERMISSIONS_UPDATED' | 'STAFF_DEACTIVATED' | 'STAFF_REACTIVATED' | 'STAFF_PASSWORD_RESET' | 'STAFF_BADGE_BOUND' | 'STAFF_BADGE_REPLACED' | 'STAFF_BADGE_UNBOUND' | 'PATIENT_CREATED' | 'PATIENT_UPDATED' | 'PATIENT_CLINICAL_BACKGROUND_UPDATED' | 'PATIENT_ALLERGY_UPDATED';
+export type AuditEventType = 'PLATFORM_OWNER_CREATED' | 'PLATFORM_OWNER_RESCUED' | 'LOGIN_SUCCEEDED' | 'LOGIN_FAILED' | 'LOGOUT' | 'LOGOUT_ALL_DEVICES' | 'PASSWORD_CHANGED' | 'LOCALE_UPDATED' | 'CLINIC_PROFILE_UPDATED' | 'CLINIC_FIELD_SETTINGS_UPDATED' | 'CLINIC_POLICY_UPDATED' | 'STAFF_CREATED' | 'STAFF_UPDATED' | 'STAFF_ROLES_UPDATED' | 'STAFF_PERMISSIONS_UPDATED' | 'STAFF_DEACTIVATED' | 'STAFF_REACTIVATED' | 'STAFF_PASSWORD_RESET' | 'STAFF_BADGE_BOUND' | 'STAFF_BADGE_REPLACED' | 'STAFF_BADGE_UNBOUND' | 'PATIENT_CREATED' | 'PATIENT_UPDATED' | 'PATIENT_CLINICAL_BACKGROUND_UPDATED' | 'PATIENT_ALLERGY_UPDATED' | 'SCHEDULE_ROOM_CREATED' | 'SCHEDULE_ROOM_UPDATED' | 'SCHEDULE_SHIFT_TEMPLATE_CREATED' | 'SCHEDULE_SHIFT_TEMPLATE_UPDATED' | 'SCHEDULE_WEEKLY_TEMPLATE_CREATED' | 'SCHEDULE_WEEKLY_TEMPLATE_UPDATED' | 'SCHEDULE_WEEKLY_TEMPLATE_DELETED' | 'SCHEDULE_WEEKLY_TEMPLATE_APPLIED' | 'SCHEDULE_SESSION_CREATED' | 'SCHEDULE_SESSION_UPDATED' | 'SCHEDULE_SESSION_SUBSTITUTED' | 'SCHEDULE_SESSION_SUSPENDED';
 
 /**
  * 單筆安全稽核紀錄回應 DTO（camelCase）。
@@ -149,6 +171,71 @@ export type ClinicProfileResponseDto = {
 export type ClinicRole = 'CLINIC_OWNER' | 'ADMIN' | 'DOCTOR' | 'NURSE' | 'PHARMACIST' | 'RECEPTIONIST';
 
 /**
+ * 單一診間資料（對齊 02_02/D-02）。
+ */
+export type ClinicRoomDto = {
+    createdAt: string;
+    description: string | null;
+    id: string;
+    isActive: boolean;
+    name: string;
+    roomCode: string | null;
+    sortOrder: number;
+    updatedAt: string;
+};
+
+/**
+ * 診間清單回應。
+ */
+export type ClinicRoomListResponseDto = {
+    items: Array<ClinicRoomDto>;
+};
+
+/**
+ * 單一門診診次（全歷史快照欄位 ＋ 狀態機 ＋ 預留發號計數）。
+ */
+export type ClinicSessionDto = {
+    closedAt: string | null;
+    createdAt: string;
+    endTime: string;
+    endsAt: string;
+    id: string;
+    maxQuota: number | null;
+    nextSequenceNo: number;
+    notes: string | null;
+    practitionerId: string;
+    practitionerNameSnapshot: string;
+    practitionerRoleSnapshot: string;
+    roomId: string;
+    roomNameSnapshot: string;
+    sessionDate: string;
+    shiftNameSnapshot: string;
+    shiftTemplateId: string | null;
+    sourceWeeklyTemplateId: string | null;
+    startTime: string;
+    startsAt: string;
+    status: SessionStatus;
+    suspendReason: string | null;
+    suspendedAt: string | null;
+    updatedAt: string;
+};
+
+/**
+ * 門診診次清單回應。
+ */
+export type ClinicSessionListResponseDto = {
+    items: Array<ClinicSessionDto>;
+};
+
+/**
+ * 開診／代診回應（含同主診跨診間軟提示）。
+ */
+export type ClinicSessionMutationResponseDto = {
+    item: ClinicSessionDto;
+    practitionerOverlapWarnings: Array<PractitionerOverlapWarningDto>;
+};
+
+/**
  * 平台管理員建立診所負責人請求 DTO。
  */
 export type CreateClinicOwnerRequestDto = {
@@ -183,6 +270,42 @@ export type CreatePatientRequestDto = {
 };
 
 /**
+ * 新增診間請求。
+ */
+export type CreateRoomRequestDto = {
+    description?: string | null;
+    name: string;
+    roomCode?: string | null;
+    sortOrder?: number;
+};
+
+/**
+ * 開設單一門診診次請求（支援套用班別模板或完全臨時自訂時段）。
+ */
+export type CreateSessionRequestDto = {
+    endTime?: string | null;
+    maxQuota?: number | null;
+    notes?: string | null;
+    practitionerId: string;
+    roomId: string;
+    sessionDate: string;
+    shiftName?: string | null;
+    shiftTemplateId?: string | null;
+    startTime?: string | null;
+};
+
+/**
+ * 新增自訂動態班別請求。
+ */
+export type CreateShiftTemplateRequestDto = {
+    endTime: string;
+    name: string;
+    overlapPriority?: number | null;
+    sortOrder?: number;
+    startTime: string;
+};
+
+/**
  * 建立員工帳號請求 DTO（含選配現場綁卡與 Hybrid RBAC 覆寫，對齊 API #10）。
  */
 export type CreateStaffRequestDto = {
@@ -205,6 +328,18 @@ export type CreateStaffRequestDto = {
 export type CreateStaffResponseDto = {
     staff: StaffDetailResponseDto;
     temporaryPassword: string | null;
+};
+
+/**
+ * 新增每週固定門診範本規則請求。
+ */
+export type CreateWeeklyTemplateRequestDto = {
+    dayOfWeek: number;
+    defaultMaxQuota?: number | null;
+    notes?: string | null;
+    practitionerId: string;
+    roomId: string;
+    shiftTemplateId: string;
 };
 
 /**
@@ -564,6 +699,21 @@ export type PlatformLoginRequestDto = {
 };
 
 /**
+ * 同主診人員同時段跨多診間之溫和軟提示項目（絕不硬阻擋，對齊 02_02/D-05）。
+ */
+export type PractitionerOverlapWarningDto = {
+    conflictingEndTime: string;
+    conflictingId: string;
+    conflictingRoomName: string;
+    conflictingShiftName: string;
+    conflictingStartTime: string;
+    dayOfWeek?: number | null;
+    practitionerId: string;
+    practitionerName: string;
+    targetDate?: string | null;
+};
+
+/**
  * 軟解除既有效過敏項目之原因明細 DTO（對齊 02_01/D-06）。
  */
 export type RemovePatientAllergyItemDto = {
@@ -594,6 +744,103 @@ export type ResetStaffPasswordResponseDto = {
     revokedSessionCount: number;
     temporaryPassword: string;
     userId: string;
+};
+
+/**
+ * 可開診主診人員選單項目（由 ENCOUNTER_WRITE 驅動，對齊 02_02/D-04）。
+ */
+export type SchedulablePractitionerItemDto = {
+    displayName: string;
+    id: string;
+    jobTitle: string | null;
+    primaryRole: ClinicRole;
+    roles: Array<ClinicRole>;
+};
+
+/**
+ * 可開診主診人員選單回應。
+ */
+export type SchedulablePractitionerListResponseDto = {
+    items: Array<SchedulablePractitionerItemDto>;
+};
+
+/**
+ * 門診診次生命週期狀態（對齊 02_02/D-07，預留 02_04 軟關機狀態）。
+ */
+export type SessionStatus = 'OPEN' | 'CLOSED_FOR_NEW' | 'SUSPENDED';
+
+/**
+ * 真正半開區間 [start, end) 交錯之啟用班別群組（對齊 02_02/D-03）。
+ */
+export type ShiftOverlapGroupDto = {
+    memberIds: Array<string>;
+    members: Array<ShiftOverlapMemberDto>;
+};
+
+/**
+ * 時間交錯群組內單一班別摘要。
+ */
+export type ShiftOverlapMemberDto = {
+    endTime: string;
+    id: string;
+    name: string;
+    overlapPriority: number;
+    startTime: string;
+};
+
+/**
+ * 批次更新交錯優先序單筆項目。
+ */
+export type ShiftOverlapPriorityItemDto = {
+    overlapPriority: number;
+    shiftTemplateId: string;
+};
+
+/**
+ * 單一動態班別時段模板。
+ */
+export type ShiftTemplateDto = {
+    code: string | null;
+    createdAt: string;
+    endTime: string;
+    id: string;
+    isActive: boolean;
+    name: string;
+    overlapPriority: number;
+    sortOrder: number;
+    startTime: string;
+    updatedAt: string;
+};
+
+/**
+ * 班別清單與交錯群組回應。
+ */
+export type ShiftTemplateListResponseDto = {
+    hasOverlaps: boolean;
+    items: Array<ShiftTemplateDto>;
+    overlapGroups: Array<ShiftOverlapGroupDto>;
+};
+
+/**
+ * 新增／編輯班別後回傳單筆結果與最新交錯群組。
+ */
+export type ShiftTemplateMutationResponseDto = {
+    hasOverlaps: boolean;
+    item: ShiftTemplateDto;
+    overlapGroups: Array<ShiftOverlapGroupDto>;
+};
+
+/**
+ * 週表一鍵套用時跳過單筆之明細。
+ */
+export type SkippedWeeklyTemplateItemDto = {
+    dayOfWeek: number;
+    practitionerName: string;
+    reason: WeeklyTemplateApplySkipReason;
+    roomName: string;
+    sessionDate: string;
+    shiftName: string;
+    weeklyTemplateId: string;
 };
 
 /**
@@ -655,6 +902,21 @@ export type StaffListResponseDto = {
     page: number;
     pageSize: number;
     total: number;
+};
+
+/**
+ * 整診代診請求（更換當班主診人員）。
+ */
+export type SubstituteSessionPractitionerRequestDto = {
+    practitionerId: string;
+    reason?: string | null;
+};
+
+/**
+ * 停診請求（轉 SUSPENDED 並釋放同診間排他鎖）。
+ */
+export type SuspendSessionRequestDto = {
+    reason?: string | null;
 };
 
 /**
@@ -753,6 +1015,44 @@ export type UpdatePatientRequestDto = {
 };
 
 /**
+ * 編輯或軟停用／重新啟用診間請求（支援 model_fields_set 傳 null 清空簡碼／說明）。
+ */
+export type UpdateRoomRequestDto = {
+    description?: string | null;
+    isActive?: boolean | null;
+    name?: string | null;
+    roomCode?: string | null;
+    sortOrder?: number | null;
+};
+
+/**
+ * 編輯 OPEN 診次之名額上限（可傳 null 改不限額）與備註請求。
+ */
+export type UpdateSessionRequestDto = {
+    maxQuota?: number | null;
+    notes?: string | null;
+};
+
+/**
+ * 批次原子更新交錯班別優先序請求（支援 1 ↔ 2 一鍵互換）。
+ */
+export type UpdateShiftOverlapPrioritiesRequestDto = {
+    items: Array<ShiftOverlapPriorityItemDto>;
+};
+
+/**
+ * 編輯或軟停用／重啟班別模板請求（絕不影響既有歷史診次 E11）。
+ */
+export type UpdateShiftTemplateRequestDto = {
+    endTime?: string | null;
+    isActive?: boolean | null;
+    name?: string | null;
+    overlapPriority?: number | null;
+    sortOrder?: number | null;
+    startTime?: string | null;
+};
+
+/**
  * 編輯員工資料、角色與個人權限覆寫請求 DTO（對齊 API #11）。
  */
 export type UpdateStaffRequestDto = {
@@ -766,6 +1066,19 @@ export type UpdateStaffRequestDto = {
     permissionOverrides?: Array<PermissionOverrideDto> | null;
     phone?: string | null;
     roles: Array<ClinicRole>;
+};
+
+/**
+ * 編輯每週固定門診範本規則請求（支援 model_fields_set 傳 null 清空名額上限與備註）。
+ */
+export type UpdateWeeklyTemplateRequestDto = {
+    dayOfWeek?: number | null;
+    defaultMaxQuota?: number | null;
+    isActive?: boolean | null;
+    notes?: string | null;
+    practitionerId?: string | null;
+    roomId?: string | null;
+    shiftTemplateId?: string | null;
 };
 
 /**
@@ -800,6 +1113,51 @@ export type ValidationError = {
     msg: string;
     type: string;
 };
+
+/**
+ * 單條每週固定門診表範本規則（附關聯項目啟用狀態與 hasInactiveReference 警示）。
+ */
+export type WeeklyScheduleTemplateDto = {
+    createdAt: string;
+    dayOfWeek: number;
+    defaultMaxQuota: number | null;
+    hasInactiveReference: boolean;
+    id: string;
+    isActive: boolean;
+    notes: string | null;
+    practitionerId: string;
+    practitionerIsEligible: boolean;
+    practitionerName: string;
+    roomId: string;
+    roomIsActive: boolean;
+    roomName: string;
+    shiftEndTime: string;
+    shiftIsActive: boolean;
+    shiftName: string;
+    shiftStartTime: string;
+    shiftTemplateId: string;
+    updatedAt: string;
+};
+
+/**
+ * 每週固定門診表範本清單回應。
+ */
+export type WeeklyScheduleTemplateListResponseDto = {
+    items: Array<WeeklyScheduleTemplateDto>;
+};
+
+/**
+ * 新增／編輯週表規則回應（含同主診跨診間軟提示）。
+ */
+export type WeeklyScheduleTemplateMutationResponseDto = {
+    item: WeeklyScheduleTemplateDto;
+    practitionerOverlapWarnings: Array<PractitionerOverlapWarningDto>;
+};
+
+/**
+ * 週表範本一鍵套用跳過原因（對齊 02_02/D-06、TC-029）。
+ */
+export type WeeklyTemplateApplySkipReason = 'OVERLAP' | 'INACTIVE_ROOM' | 'INACTIVE_SHIFT' | 'INELIGIBLE_PRACTITIONER';
 
 export type ListAuditLogsApiV1AuditLogsGetData = {
     body?: never;
@@ -1453,6 +1811,462 @@ export type RescueClinicOwnerApiV1PlatformClinicOwnersUserIdRescuePostResponses 
 };
 
 export type RescueClinicOwnerApiV1PlatformClinicOwnersUserIdRescuePostResponse = RescueClinicOwnerApiV1PlatformClinicOwnersUserIdRescuePostResponses[keyof RescueClinicOwnerApiV1PlatformClinicOwnersUserIdRescuePostResponses];
+
+export type ListPractitionersApiV1SchedulePractitionersGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/schedule/practitioners';
+};
+
+export type ListPractitionersApiV1SchedulePractitionersGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: SchedulablePractitionerListResponseDto;
+};
+
+export type ListPractitionersApiV1SchedulePractitionersGetResponse = ListPractitionersApiV1SchedulePractitionersGetResponses[keyof ListPractitionersApiV1SchedulePractitionersGetResponses];
+
+export type ListRoomsApiV1ScheduleRoomsGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        includeInactive?: boolean;
+    };
+    url: '/api/v1/schedule/rooms';
+};
+
+export type ListRoomsApiV1ScheduleRoomsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListRoomsApiV1ScheduleRoomsGetError = ListRoomsApiV1ScheduleRoomsGetErrors[keyof ListRoomsApiV1ScheduleRoomsGetErrors];
+
+export type ListRoomsApiV1ScheduleRoomsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: ClinicRoomListResponseDto;
+};
+
+export type ListRoomsApiV1ScheduleRoomsGetResponse = ListRoomsApiV1ScheduleRoomsGetResponses[keyof ListRoomsApiV1ScheduleRoomsGetResponses];
+
+export type CreateRoomApiV1ScheduleRoomsPostData = {
+    body: CreateRoomRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/schedule/rooms';
+};
+
+export type CreateRoomApiV1ScheduleRoomsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateRoomApiV1ScheduleRoomsPostError = CreateRoomApiV1ScheduleRoomsPostErrors[keyof CreateRoomApiV1ScheduleRoomsPostErrors];
+
+export type CreateRoomApiV1ScheduleRoomsPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: ClinicRoomDto;
+};
+
+export type CreateRoomApiV1ScheduleRoomsPostResponse = CreateRoomApiV1ScheduleRoomsPostResponses[keyof CreateRoomApiV1ScheduleRoomsPostResponses];
+
+export type UpdateRoomApiV1ScheduleRoomsRoomIdPatchData = {
+    body: UpdateRoomRequestDto;
+    path: {
+        room_id: string;
+    };
+    query?: never;
+    url: '/api/v1/schedule/rooms/{room_id}';
+};
+
+export type UpdateRoomApiV1ScheduleRoomsRoomIdPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateRoomApiV1ScheduleRoomsRoomIdPatchError = UpdateRoomApiV1ScheduleRoomsRoomIdPatchErrors[keyof UpdateRoomApiV1ScheduleRoomsRoomIdPatchErrors];
+
+export type UpdateRoomApiV1ScheduleRoomsRoomIdPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: ClinicRoomDto;
+};
+
+export type UpdateRoomApiV1ScheduleRoomsRoomIdPatchResponse = UpdateRoomApiV1ScheduleRoomsRoomIdPatchResponses[keyof UpdateRoomApiV1ScheduleRoomsRoomIdPatchResponses];
+
+export type ListSessionsApiV1ScheduleSessionsGetData = {
+    body?: never;
+    path?: never;
+    query: {
+        startDate: string;
+        endDate: string;
+        roomId?: string | null;
+        practitionerId?: string | null;
+        status?: SessionStatus | null;
+    };
+    url: '/api/v1/schedule/sessions';
+};
+
+export type ListSessionsApiV1ScheduleSessionsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListSessionsApiV1ScheduleSessionsGetError = ListSessionsApiV1ScheduleSessionsGetErrors[keyof ListSessionsApiV1ScheduleSessionsGetErrors];
+
+export type ListSessionsApiV1ScheduleSessionsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: ClinicSessionListResponseDto;
+};
+
+export type ListSessionsApiV1ScheduleSessionsGetResponse = ListSessionsApiV1ScheduleSessionsGetResponses[keyof ListSessionsApiV1ScheduleSessionsGetResponses];
+
+export type CreateSessionApiV1ScheduleSessionsPostData = {
+    body: CreateSessionRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/schedule/sessions';
+};
+
+export type CreateSessionApiV1ScheduleSessionsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateSessionApiV1ScheduleSessionsPostError = CreateSessionApiV1ScheduleSessionsPostErrors[keyof CreateSessionApiV1ScheduleSessionsPostErrors];
+
+export type CreateSessionApiV1ScheduleSessionsPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: ClinicSessionMutationResponseDto;
+};
+
+export type CreateSessionApiV1ScheduleSessionsPostResponse = CreateSessionApiV1ScheduleSessionsPostResponses[keyof CreateSessionApiV1ScheduleSessionsPostResponses];
+
+export type UpdateSessionApiV1ScheduleSessionsSessionIdPatchData = {
+    body: UpdateSessionRequestDto;
+    path: {
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/schedule/sessions/{session_id}';
+};
+
+export type UpdateSessionApiV1ScheduleSessionsSessionIdPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateSessionApiV1ScheduleSessionsSessionIdPatchError = UpdateSessionApiV1ScheduleSessionsSessionIdPatchErrors[keyof UpdateSessionApiV1ScheduleSessionsSessionIdPatchErrors];
+
+export type UpdateSessionApiV1ScheduleSessionsSessionIdPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: ClinicSessionDto;
+};
+
+export type UpdateSessionApiV1ScheduleSessionsSessionIdPatchResponse = UpdateSessionApiV1ScheduleSessionsSessionIdPatchResponses[keyof UpdateSessionApiV1ScheduleSessionsSessionIdPatchResponses];
+
+export type SubstituteSessionPractitionerApiV1ScheduleSessionsSessionIdSubstitutePostData = {
+    body: SubstituteSessionPractitionerRequestDto;
+    path: {
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/schedule/sessions/{session_id}/substitute';
+};
+
+export type SubstituteSessionPractitionerApiV1ScheduleSessionsSessionIdSubstitutePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SubstituteSessionPractitionerApiV1ScheduleSessionsSessionIdSubstitutePostError = SubstituteSessionPractitionerApiV1ScheduleSessionsSessionIdSubstitutePostErrors[keyof SubstituteSessionPractitionerApiV1ScheduleSessionsSessionIdSubstitutePostErrors];
+
+export type SubstituteSessionPractitionerApiV1ScheduleSessionsSessionIdSubstitutePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: ClinicSessionMutationResponseDto;
+};
+
+export type SubstituteSessionPractitionerApiV1ScheduleSessionsSessionIdSubstitutePostResponse = SubstituteSessionPractitionerApiV1ScheduleSessionsSessionIdSubstitutePostResponses[keyof SubstituteSessionPractitionerApiV1ScheduleSessionsSessionIdSubstitutePostResponses];
+
+export type SuspendSessionApiV1ScheduleSessionsSessionIdSuspendPostData = {
+    body: SuspendSessionRequestDto;
+    path: {
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/schedule/sessions/{session_id}/suspend';
+};
+
+export type SuspendSessionApiV1ScheduleSessionsSessionIdSuspendPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SuspendSessionApiV1ScheduleSessionsSessionIdSuspendPostError = SuspendSessionApiV1ScheduleSessionsSessionIdSuspendPostErrors[keyof SuspendSessionApiV1ScheduleSessionsSessionIdSuspendPostErrors];
+
+export type SuspendSessionApiV1ScheduleSessionsSessionIdSuspendPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: ClinicSessionDto;
+};
+
+export type SuspendSessionApiV1ScheduleSessionsSessionIdSuspendPostResponse = SuspendSessionApiV1ScheduleSessionsSessionIdSuspendPostResponses[keyof SuspendSessionApiV1ScheduleSessionsSessionIdSuspendPostResponses];
+
+export type ListShiftTemplatesApiV1ScheduleShiftTemplatesGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        includeInactive?: boolean;
+    };
+    url: '/api/v1/schedule/shift-templates';
+};
+
+export type ListShiftTemplatesApiV1ScheduleShiftTemplatesGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListShiftTemplatesApiV1ScheduleShiftTemplatesGetError = ListShiftTemplatesApiV1ScheduleShiftTemplatesGetErrors[keyof ListShiftTemplatesApiV1ScheduleShiftTemplatesGetErrors];
+
+export type ListShiftTemplatesApiV1ScheduleShiftTemplatesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: ShiftTemplateListResponseDto;
+};
+
+export type ListShiftTemplatesApiV1ScheduleShiftTemplatesGetResponse = ListShiftTemplatesApiV1ScheduleShiftTemplatesGetResponses[keyof ListShiftTemplatesApiV1ScheduleShiftTemplatesGetResponses];
+
+export type CreateShiftTemplateApiV1ScheduleShiftTemplatesPostData = {
+    body: CreateShiftTemplateRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/schedule/shift-templates';
+};
+
+export type CreateShiftTemplateApiV1ScheduleShiftTemplatesPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateShiftTemplateApiV1ScheduleShiftTemplatesPostError = CreateShiftTemplateApiV1ScheduleShiftTemplatesPostErrors[keyof CreateShiftTemplateApiV1ScheduleShiftTemplatesPostErrors];
+
+export type CreateShiftTemplateApiV1ScheduleShiftTemplatesPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: ShiftTemplateMutationResponseDto;
+};
+
+export type CreateShiftTemplateApiV1ScheduleShiftTemplatesPostResponse = CreateShiftTemplateApiV1ScheduleShiftTemplatesPostResponses[keyof CreateShiftTemplateApiV1ScheduleShiftTemplatesPostResponses];
+
+export type UpdateShiftOverlapPrioritiesApiV1ScheduleShiftTemplatesOverlapPrioritiesPutData = {
+    body: UpdateShiftOverlapPrioritiesRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/schedule/shift-templates/overlap-priorities';
+};
+
+export type UpdateShiftOverlapPrioritiesApiV1ScheduleShiftTemplatesOverlapPrioritiesPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateShiftOverlapPrioritiesApiV1ScheduleShiftTemplatesOverlapPrioritiesPutError = UpdateShiftOverlapPrioritiesApiV1ScheduleShiftTemplatesOverlapPrioritiesPutErrors[keyof UpdateShiftOverlapPrioritiesApiV1ScheduleShiftTemplatesOverlapPrioritiesPutErrors];
+
+export type UpdateShiftOverlapPrioritiesApiV1ScheduleShiftTemplatesOverlapPrioritiesPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: ShiftTemplateListResponseDto;
+};
+
+export type UpdateShiftOverlapPrioritiesApiV1ScheduleShiftTemplatesOverlapPrioritiesPutResponse = UpdateShiftOverlapPrioritiesApiV1ScheduleShiftTemplatesOverlapPrioritiesPutResponses[keyof UpdateShiftOverlapPrioritiesApiV1ScheduleShiftTemplatesOverlapPrioritiesPutResponses];
+
+export type UpdateShiftTemplateApiV1ScheduleShiftTemplatesShiftTemplateIdPatchData = {
+    body: UpdateShiftTemplateRequestDto;
+    path: {
+        shift_template_id: string;
+    };
+    query?: never;
+    url: '/api/v1/schedule/shift-templates/{shift_template_id}';
+};
+
+export type UpdateShiftTemplateApiV1ScheduleShiftTemplatesShiftTemplateIdPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateShiftTemplateApiV1ScheduleShiftTemplatesShiftTemplateIdPatchError = UpdateShiftTemplateApiV1ScheduleShiftTemplatesShiftTemplateIdPatchErrors[keyof UpdateShiftTemplateApiV1ScheduleShiftTemplatesShiftTemplateIdPatchErrors];
+
+export type UpdateShiftTemplateApiV1ScheduleShiftTemplatesShiftTemplateIdPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: ShiftTemplateMutationResponseDto;
+};
+
+export type UpdateShiftTemplateApiV1ScheduleShiftTemplatesShiftTemplateIdPatchResponse = UpdateShiftTemplateApiV1ScheduleShiftTemplatesShiftTemplateIdPatchResponses[keyof UpdateShiftTemplateApiV1ScheduleShiftTemplatesShiftTemplateIdPatchResponses];
+
+export type ListWeeklyTemplatesApiV1ScheduleWeeklyTemplatesGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/schedule/weekly-templates';
+};
+
+export type ListWeeklyTemplatesApiV1ScheduleWeeklyTemplatesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: WeeklyScheduleTemplateListResponseDto;
+};
+
+export type ListWeeklyTemplatesApiV1ScheduleWeeklyTemplatesGetResponse = ListWeeklyTemplatesApiV1ScheduleWeeklyTemplatesGetResponses[keyof ListWeeklyTemplatesApiV1ScheduleWeeklyTemplatesGetResponses];
+
+export type CreateWeeklyTemplateApiV1ScheduleWeeklyTemplatesPostData = {
+    body: CreateWeeklyTemplateRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/schedule/weekly-templates';
+};
+
+export type CreateWeeklyTemplateApiV1ScheduleWeeklyTemplatesPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateWeeklyTemplateApiV1ScheduleWeeklyTemplatesPostError = CreateWeeklyTemplateApiV1ScheduleWeeklyTemplatesPostErrors[keyof CreateWeeklyTemplateApiV1ScheduleWeeklyTemplatesPostErrors];
+
+export type CreateWeeklyTemplateApiV1ScheduleWeeklyTemplatesPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: WeeklyScheduleTemplateMutationResponseDto;
+};
+
+export type CreateWeeklyTemplateApiV1ScheduleWeeklyTemplatesPostResponse = CreateWeeklyTemplateApiV1ScheduleWeeklyTemplatesPostResponses[keyof CreateWeeklyTemplateApiV1ScheduleWeeklyTemplatesPostResponses];
+
+export type ApplyWeeklyTemplatesApiV1ScheduleWeeklyTemplatesApplyPostData = {
+    body: ApplyWeeklyTemplatesRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/schedule/weekly-templates/apply';
+};
+
+export type ApplyWeeklyTemplatesApiV1ScheduleWeeklyTemplatesApplyPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ApplyWeeklyTemplatesApiV1ScheduleWeeklyTemplatesApplyPostError = ApplyWeeklyTemplatesApiV1ScheduleWeeklyTemplatesApplyPostErrors[keyof ApplyWeeklyTemplatesApiV1ScheduleWeeklyTemplatesApplyPostErrors];
+
+export type ApplyWeeklyTemplatesApiV1ScheduleWeeklyTemplatesApplyPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: ApplyWeeklyTemplatesResponseDto;
+};
+
+export type ApplyWeeklyTemplatesApiV1ScheduleWeeklyTemplatesApplyPostResponse = ApplyWeeklyTemplatesApiV1ScheduleWeeklyTemplatesApplyPostResponses[keyof ApplyWeeklyTemplatesApiV1ScheduleWeeklyTemplatesApplyPostResponses];
+
+export type DeleteWeeklyTemplateApiV1ScheduleWeeklyTemplatesTemplateIdDeleteData = {
+    body?: never;
+    path: {
+        template_id: string;
+    };
+    query?: never;
+    url: '/api/v1/schedule/weekly-templates/{template_id}';
+};
+
+export type DeleteWeeklyTemplateApiV1ScheduleWeeklyTemplatesTemplateIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteWeeklyTemplateApiV1ScheduleWeeklyTemplatesTemplateIdDeleteError = DeleteWeeklyTemplateApiV1ScheduleWeeklyTemplatesTemplateIdDeleteErrors[keyof DeleteWeeklyTemplateApiV1ScheduleWeeklyTemplatesTemplateIdDeleteErrors];
+
+export type DeleteWeeklyTemplateApiV1ScheduleWeeklyTemplatesTemplateIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteWeeklyTemplateApiV1ScheduleWeeklyTemplatesTemplateIdDeleteResponse = DeleteWeeklyTemplateApiV1ScheduleWeeklyTemplatesTemplateIdDeleteResponses[keyof DeleteWeeklyTemplateApiV1ScheduleWeeklyTemplatesTemplateIdDeleteResponses];
+
+export type UpdateWeeklyTemplateApiV1ScheduleWeeklyTemplatesTemplateIdPatchData = {
+    body: UpdateWeeklyTemplateRequestDto;
+    path: {
+        template_id: string;
+    };
+    query?: never;
+    url: '/api/v1/schedule/weekly-templates/{template_id}';
+};
+
+export type UpdateWeeklyTemplateApiV1ScheduleWeeklyTemplatesTemplateIdPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateWeeklyTemplateApiV1ScheduleWeeklyTemplatesTemplateIdPatchError = UpdateWeeklyTemplateApiV1ScheduleWeeklyTemplatesTemplateIdPatchErrors[keyof UpdateWeeklyTemplateApiV1ScheduleWeeklyTemplatesTemplateIdPatchErrors];
+
+export type UpdateWeeklyTemplateApiV1ScheduleWeeklyTemplatesTemplateIdPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: WeeklyScheduleTemplateMutationResponseDto;
+};
+
+export type UpdateWeeklyTemplateApiV1ScheduleWeeklyTemplatesTemplateIdPatchResponse = UpdateWeeklyTemplateApiV1ScheduleWeeklyTemplatesTemplateIdPatchResponses[keyof UpdateWeeklyTemplateApiV1ScheduleWeeklyTemplatesTemplateIdPatchResponses];
 
 export type ListStaffApiV1StaffGetData = {
     body?: never;

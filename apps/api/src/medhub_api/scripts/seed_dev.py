@@ -1,7 +1,8 @@
 import asyncio
 import sys
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
+from uuid import UUID
 
 from medhub_api.common.config import Settings, get_settings
 from medhub_api.common.db.engine import create_db_engine, create_session_factory
@@ -33,6 +34,18 @@ from medhub_api.modules.patient.repositories.patient_allergy_repository import (
 )
 from medhub_api.modules.patient.repositories.patient_repository import PatientRepository
 from medhub_api.modules.patient.services.commands.patient_command_service import format_chart_no
+from medhub_api.modules.schedule.enums.schedule_enums import TAIPEI_TZ
+from medhub_api.modules.schedule.repositories.clinic_room_repository import ClinicRoomRepository
+from medhub_api.modules.schedule.repositories.clinic_session_repository import (
+    ClinicSessionRepository,
+)
+from medhub_api.modules.schedule.repositories.shift_template_repository import (
+    ShiftTemplateRepository,
+)
+from medhub_api.modules.schedule.services.queries.schedule_query_service import (
+    build_taipei_timestamps,
+    normalize_schedule_name,
+)
 from medhub_api.modules.staff.enums.credential_type import CredentialType
 from medhub_api.modules.staff.repositories.user_credential_repository import (
     UserCredentialRepository,
@@ -214,6 +227,32 @@ DEMO_PATIENT_SPECS: tuple[DemoPatientSeedSpec, ...] = (
 
 
 @dataclass(frozen=True, slots=True)
+class DemoRoomSeedSpec:
+    """開發／提測用示範診間規格（供 TC-028、TC-034 驗證）。"""
+
+    name: str
+    room_code: str
+    description: str
+    sort_order: int
+
+
+DEMO_ROOM_SPECS: tuple[DemoRoomSeedSpec, ...] = (
+    DemoRoomSeedSpec(
+        name="1 診",
+        room_code="R01",
+        description="一般門診問診室",
+        sort_order=10,
+    ),
+    DemoRoomSeedSpec(
+        name="2 診",
+        room_code="R02",
+        description="門診／檢查治療室",
+        sort_order=20,
+    ),
+)
+
+
+@dataclass(frozen=True, slots=True)
 class DevSeedSummary:
     """示範資料 Seed 執行結果摘要（供單元測試與 CLI 驗證冪等性）。"""
 
@@ -222,6 +261,9 @@ class DevSeedSummary:
     created_badges: int
     created_patients: int
     existing_patients: int
+    created_rooms: int = 0
+    created_shift_templates: int = 0
+    created_sessions: int = 0
 
 
 async def run_dev_seed(
@@ -236,8 +278,11 @@ async def run_dev_seed(
     chart_sequence_repo: ClinicChartSequenceRepository | None = None,
     patient_repo: PatientRepository | None = None,
     allergy_repo: PatientAllergyRepository | None = None,
+    room_repo: ClinicRoomRepository | None = None,
+    shift_template_repo: ShiftTemplateRepository | None = None,
+    session_repo: ClinicSessionRepository | None = None,
 ) -> DevSeedSummary:
-    """開發／提測環境示範資料冪等 Seed（嚴格阻擋 APP_ENV=production，對齊 01_03/D-15、02_01/D-11）。"""
+    """開發／提測環境示範資料冪等 Seed（嚴格阻擋 APP_ENV=production，對齊 01_03/D-15、02_01/D-11、02_02 T-08）。"""
     resolved_settings = settings or get_settings()
 
     # 1. 強制阻擋正式環境（APP_ENV=production 立即拋出 RuntimeError）
@@ -254,6 +299,9 @@ async def run_dev_seed(
     resolved_chart_seq_repo = chart_sequence_repo or ClinicChartSequenceRepository()
     resolved_patient_repo = patient_repo or PatientRepository()
     resolved_allergy_repo = allergy_repo or PatientAllergyRepository()
+    resolved_room_repo = room_repo or ClinicRoomRepository()
+    resolved_shift_repo = shift_template_repo or ShiftTemplateRepository()
+    resolved_session_repo = session_repo or ClinicSessionRepository()
 
     password_hasher = PasswordHasher()
     credential_hasher = CredentialHasher(secret=resolved_settings.credential_hash_secret)
@@ -264,6 +312,9 @@ async def run_dev_seed(
     created_badges = 0
     created_patients = 0
     existing_patients = 0
+    created_rooms = 0
+    created_shift_templates = 0
+    created_sessions = 0
 
     try:
         async with resolved_uow.transaction() as session:
@@ -305,6 +356,7 @@ async def run_dev_seed(
             # 3. 冪等建立 7 位示範帳號（含純 NURSE 帳號與一人多職）與員工卡（DEMO-BADGE-0001 ～ 0007）
             seed_actor_id = None
             seed_actor_name = "王明德"
+            doctor_users: dict[str, tuple[UUID, str]] = {}
             for spec in DEMO_STAFF_SPECS:
                 normalized_email = normalize_email(spec.email)
                 user = await resolved_user_repo.get_by_clinic_and_email(
@@ -346,6 +398,9 @@ async def run_dev_seed(
                             user_id=user.id,
                             roles=missing_roles,
                         )
+
+                if ClinicRole.DOCTOR in spec.roles:
+                    doctor_users[normalized_email] = (user.id, user.display_name)
 
                 if seed_actor_id is None:
                     seed_actor_id = user.id
@@ -482,6 +537,86 @@ async def run_dev_seed(
                         },
                     )
                 created_patients += 1
+
+            # 5. 冪等建立預設早／午／晚三段班別、示範診間（1 診／2 診）與昨日早診歷史診次（供 TC-027、TC-034 驗證）
+            new_shifts = await resolved_shift_repo.ensure_defaults_for_clinic(
+                session, clinic_id=clinic.id
+            )
+            created_shift_templates += len(new_shifts)
+            all_shifts = await resolved_shift_repo.list_by_clinic(
+                session, clinic_id=clinic.id, include_inactive=True
+            )
+            morning_shift = next(
+                (item for item in all_shifts if item.code == "MORNING"),
+                all_shifts[0] if all_shifts else None,
+            )
+
+            existing_rooms = await resolved_room_repo.list_by_clinic(
+                session, clinic_id=clinic.id, include_inactive=True
+            )
+            rooms_by_norm = {normalize_schedule_name(room.name): room for room in existing_rooms}
+            room_objs = list(existing_rooms[:0])
+            for room_spec in DEMO_ROOM_SPECS:
+                norm_name = normalize_schedule_name(room_spec.name)
+                room = rooms_by_norm.get(norm_name)
+                if room is None:
+                    room = await resolved_room_repo.create(
+                        session,
+                        clinic_id=clinic.id,
+                        name=room_spec.name,
+                        room_code=room_spec.room_code,
+                        description=room_spec.description,
+                        sort_order=room_spec.sort_order,
+                    )
+                    rooms_by_norm[norm_name] = room
+                    created_rooms += 1
+                room_objs.append(room)
+
+            # 昨日早診歷史診次（1 診 王明德、2 診 陳建宏，固定 08:30-12:00 快照，供 E11 TC-027 與 TC-034 驗證）
+            if morning_shift is not None and len(room_objs) >= 2:
+                yesterday_taipei = datetime.now(TAIPEI_TZ).date() - timedelta(days=1)
+                owner_dr = doctor_users.get("owner.dr@medhub.local")
+                second_dr = doctor_users.get("doctor@medhub.local")
+                history_pairs = [
+                    (room_objs[0], owner_dr),
+                    (room_objs[1], second_dr or owner_dr),
+                ]
+                for room_obj, prac_pair in history_pairs:
+                    if prac_pair is None:
+                        continue
+                    prac_id_obj, prac_name = prac_pair
+                    starts_at, ends_at = build_taipei_timestamps(
+                        yesterday_taipei, morning_shift.start_time, morning_shift.end_time
+                    )
+                    existing_overlap = await resolved_session_repo.find_overlapping_in_room(
+                        session,
+                        clinic_id=clinic.id,
+                        room_id=room_obj.id,
+                        starts_at=starts_at,
+                        ends_at=ends_at,
+                    )
+                    if existing_overlap:
+                        continue
+                    await resolved_session_repo.create(
+                        session,
+                        clinic_id=clinic.id,
+                        session_date=yesterday_taipei,
+                        room_id=room_obj.id,
+                        room_name_snapshot=room_obj.name,
+                        shift_template_id=morning_shift.id,
+                        shift_name_snapshot=morning_shift.name,
+                        start_time=morning_shift.start_time,
+                        end_time=morning_shift.end_time,
+                        starts_at=starts_at,
+                        ends_at=ends_at,
+                        practitioner_id=prac_id_obj,
+                        practitioner_name_snapshot=prac_name,
+                        practitioner_role_snapshot=ClinicRole.DOCTOR.value,
+                        max_quota=30,
+                        source_weekly_template_id=None,
+                        notes="示範昨日歷史門診（供 E11 與軟停用快照驗證）",
+                    )
+                    created_sessions += 1
     finally:
         if engine is not None:
             await engine.dispose()
@@ -490,7 +625,8 @@ async def run_dev_seed(
         f"[seed_dev] APP_ENV={resolved_settings.app_env.value} 完成"
         f"（created_users={created_users}, existing_users={existing_users}, "
         f"created_badges={created_badges}, created_patients={created_patients}, "
-        f"existing_patients={existing_patients}）。"
+        f"existing_patients={existing_patients}, created_rooms={created_rooms}, "
+        f"created_shift_templates={created_shift_templates}, created_sessions={created_sessions}）。"
     )
     return DevSeedSummary(
         created_users=created_users,
@@ -498,6 +634,9 @@ async def run_dev_seed(
         created_badges=created_badges,
         created_patients=created_patients,
         existing_patients=existing_patients,
+        created_rooms=created_rooms,
+        created_shift_templates=created_shift_templates,
+        created_sessions=created_sessions,
     )
 
 

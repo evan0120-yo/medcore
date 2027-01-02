@@ -7,6 +7,7 @@ import enClinic from "@/locales/en/clinic.json";
 import enCommon from "@/locales/en/common.json";
 import enPatients from "@/locales/en/patients.json";
 import enPlatform from "@/locales/en/platform.json";
+import enSchedule from "@/locales/en/schedule.json";
 import enStaff from "@/locales/en/staff.json";
 import zhCNAudit from "@/locales/zh-CN/audit.json";
 import zhCNAuth from "@/locales/zh-CN/auth.json";
@@ -14,6 +15,7 @@ import zhCNClinic from "@/locales/zh-CN/clinic.json";
 import zhCNCommon from "@/locales/zh-CN/common.json";
 import zhCNPatients from "@/locales/zh-CN/patients.json";
 import zhCNPlatform from "@/locales/zh-CN/platform.json";
+import zhCNSchedule from "@/locales/zh-CN/schedule.json";
 import zhCNStaff from "@/locales/zh-CN/staff.json";
 import zhTWAudit from "@/locales/zh-TW/audit.json";
 import zhTWAuth from "@/locales/zh-TW/auth.json";
@@ -21,13 +23,14 @@ import zhTWClinic from "@/locales/zh-TW/clinic.json";
 import zhTWCommon from "@/locales/zh-TW/common.json";
 import zhTWPatients from "@/locales/zh-TW/patients.json";
 import zhTWPlatform from "@/locales/zh-TW/platform.json";
+import zhTWSchedule from "@/locales/zh-TW/schedule.json";
 import zhTWStaff from "@/locales/zh-TW/staff.json";
 
 export const SUPPORTED_LOCALES = ["en", "zh-TW", "zh-CN"] as const;
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 export const DEFAULT_LOCALE: SupportedLocale = "zh-TW";
 
-// 按模組 namespace 註冊三語系資源，並由 locales.test.ts 鎖定鍵值 100% 齊備（對齊 01_01/D-19、01_02/D-18、01_03、02_01）
+// 按模組 namespace 註冊三語系資源，並由 locales.test.ts 鎖定鍵值 100% 齊備（對齊 01_01/D-19、01_02/D-18、01_03、02_01、02_02）
 export const i18nResources = {
   en: {
     common: enCommon,
@@ -37,6 +40,7 @@ export const i18nResources = {
     clinic: enClinic,
     staff: enStaff,
     patients: enPatients,
+    schedule: enSchedule,
   },
   "zh-TW": {
     common: zhTWCommon,
@@ -46,6 +50,7 @@ export const i18nResources = {
     clinic: zhTWClinic,
     staff: zhTWStaff,
     patients: zhTWPatients,
+    schedule: zhTWSchedule,
   },
   "zh-CN": {
     common: zhCNCommon,
@@ -55,6 +60,7 @@ export const i18nResources = {
     clinic: zhCNClinic,
     staff: zhCNStaff,
     patients: zhCNPatients,
+    schedule: zhCNSchedule,
   },
 } as const;
 
@@ -68,7 +74,7 @@ if (!i18n.isInitialized) {
     lng: DEFAULT_LOCALE,
     fallbackLng: DEFAULT_LOCALE,
     defaultNS: "common",
-    ns: ["common", "auth", "platform", "audit", "clinic", "staff", "patients"],
+    ns: ["common", "auth", "platform", "audit", "clinic", "staff", "patients", "schedule"],
     interpolation: {
       escapeValue: false,
     },

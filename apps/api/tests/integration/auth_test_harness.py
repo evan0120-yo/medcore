@@ -4,7 +4,7 @@ import os
 from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
 from typing import cast
 from uuid import UUID, uuid4
 
@@ -73,6 +73,32 @@ from medhub_api.modules.patient.repositories.patient_clinical_background_reposit
     PatientClinicalBackgroundRepository,
 )
 from medhub_api.modules.patient.repositories.patient_repository import PatientRepository
+from medhub_api.modules.schedule.dependencies import (
+    get_clinic_room_repository,
+    get_clinic_session_repository,
+    get_shift_template_repository,
+    get_weekly_schedule_template_repository,
+)
+from medhub_api.modules.schedule.enums.schedule_enums import (
+    DEFAULT_SHIFT_TEMPLATES,
+    SessionStatus,
+)
+from medhub_api.modules.schedule.models.clinic_room_model import ClinicRoomModel
+from medhub_api.modules.schedule.models.clinic_session_model import ClinicSessionModel
+from medhub_api.modules.schedule.models.shift_template_model import ShiftTemplateModel
+from medhub_api.modules.schedule.models.weekly_schedule_template_model import (
+    WeeklyScheduleTemplateModel,
+)
+from medhub_api.modules.schedule.repositories.clinic_room_repository import ClinicRoomRepository
+from medhub_api.modules.schedule.repositories.clinic_session_repository import (
+    ClinicSessionRepository,
+)
+from medhub_api.modules.schedule.repositories.shift_template_repository import (
+    ShiftTemplateRepository,
+)
+from medhub_api.modules.schedule.repositories.weekly_schedule_template_repository import (
+    WeeklyScheduleTemplateRepository,
+)
 from medhub_api.modules.staff.dependencies import (
     get_user_credential_repository,
     get_user_permission_override_repository,
@@ -228,6 +254,12 @@ class InMemoryDbState:
     patient_allergy_logs: list[PatientAllergyLogModel] = field(
         default_factory=list[PatientAllergyLogModel]
     )
+    clinic_rooms: list[ClinicRoomModel] = field(default_factory=list[ClinicRoomModel])
+    shift_templates: list[ShiftTemplateModel] = field(default_factory=list[ShiftTemplateModel])
+    weekly_schedule_templates: list[WeeklyScheduleTemplateModel] = field(
+        default_factory=list[WeeklyScheduleTemplateModel]
+    )
+    clinic_sessions: list[ClinicSessionModel] = field(default_factory=list[ClinicSessionModel])
     clinic_row_locks: dict[UUID, asyncio.Lock] = field(default_factory=dict[UUID, asyncio.Lock])
 
 
@@ -254,6 +286,10 @@ def _snapshot_state(state: InMemoryDbState) -> tuple[object, ...]:
         copy.deepcopy(state.patient_external_medications),
         copy.deepcopy(state.patient_allergies),
         copy.deepcopy(state.patient_allergy_logs),
+        copy.deepcopy(state.clinic_rooms),
+        copy.deepcopy(state.shift_templates),
+        copy.deepcopy(state.weekly_schedule_templates),
+        copy.deepcopy(state.clinic_sessions),
     )
 
 
@@ -272,6 +308,10 @@ def _restore_state(state: InMemoryDbState, snapshot: tuple[object, ...]) -> None
         state.patient_external_medications,
         state.patient_allergies,
         state.patient_allergy_logs,
+        state.clinic_rooms,
+        state.shift_templates,
+        state.weekly_schedule_templates,
+        state.clinic_sessions,
     ) = cast(
         tuple[
             list[ClinicModel],
@@ -287,6 +327,10 @@ def _restore_state(state: InMemoryDbState, snapshot: tuple[object, ...]) -> None
             list[PatientExternalMedicationModel],
             list[PatientAllergyModel],
             list[PatientAllergyLogModel],
+            list[ClinicRoomModel],
+            list[ShiftTemplateModel],
+            list[WeeklyScheduleTemplateModel],
+            list[ClinicSessionModel],
         ],
         snapshot,
     )
@@ -613,6 +657,41 @@ class InMemoryUserRepository(UserRepository):
     ) -> list[UserModel]:
         owners = await self.list_clinic_owners(session, clinic_id=clinic_id)
         return [u for u in owners if u.is_active]
+
+    async def list_active_clinic_users(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+    ) -> list[UserModel]:
+        _ = session
+        return sorted(
+            [
+                u
+                for u in self._state.users
+                if u.account_scope == AccountScope.CLINIC.value
+                and u.clinic_id == clinic_id
+                and u.is_active
+            ],
+            key=lambda u: (u.created_at, str(u.id)),
+        )
+
+    async def list_clinic_users_by_ids(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        user_ids: list[UUID],
+    ) -> list[UserModel]:
+        _ = session
+        target_ids = set(user_ids)
+        return [
+            u
+            for u in self._state.users
+            if u.account_scope == AccountScope.CLINIC.value
+            and u.clinic_id == clinic_id
+            and u.id in target_ids
+        ]
 
     async def count_active_owners(
         self,
@@ -1587,6 +1666,663 @@ class InMemoryPatientAllergyRepository(PatientAllergyRepository):
         return log
 
 
+class InMemoryClinicRoomRepository(ClinicRoomRepository):
+    def __init__(self, state: InMemoryDbState) -> None:
+        self._state = state
+
+    async def list_by_clinic(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        include_inactive: bool = True,
+    ) -> list[ClinicRoomModel]:
+        _ = session
+        items = [
+            room
+            for room in self._state.clinic_rooms
+            if room.clinic_id == clinic_id and (include_inactive or room.is_active)
+        ]
+        return sorted(items, key=lambda r: (r.sort_order, r.created_at, str(r.id)))
+
+    async def list_by_ids(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        room_ids: list[UUID],
+    ) -> dict[UUID, ClinicRoomModel]:
+        _ = session
+        target = set(room_ids)
+        return {
+            r.id: r for r in self._state.clinic_rooms if r.clinic_id == clinic_id and r.id in target
+        }
+
+    async def get_by_id(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        room_id: UUID,
+    ) -> ClinicRoomModel | None:
+        _ = session
+        return next(
+            (r for r in self._state.clinic_rooms if r.clinic_id == clinic_id and r.id == room_id),
+            None,
+        )
+
+    async def get_by_id_for_update(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        room_id: UUID,
+    ) -> ClinicRoomModel | None:
+        return await self.get_by_id(session, clinic_id=clinic_id, room_id=room_id)
+
+    async def find_active_by_normalized_name(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        normalized_name: str,
+        exclude_room_id: UUID | None = None,
+    ) -> ClinicRoomModel | None:
+        _ = session
+        return next(
+            (
+                r
+                for r in self._state.clinic_rooms
+                if r.clinic_id == clinic_id
+                and r.is_active
+                and r.name.strip().lower() == normalized_name
+                and (exclude_room_id is None or r.id != exclude_room_id)
+            ),
+            None,
+        )
+
+    async def create(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        name: str,
+        room_code: str | None,
+        description: str | None,
+        sort_order: int,
+    ) -> ClinicRoomModel:
+        _ = session
+        now = datetime.now(UTC)
+        room = ClinicRoomModel(
+            id=uuid4(),
+            clinic_id=clinic_id,
+            name=name,
+            room_code=room_code,
+            description=description,
+            sort_order=sort_order,
+            is_active=True,
+            created_at=now,
+            updated_at=now,
+        )
+        self._state.clinic_rooms.append(room)
+        return room
+
+    async def update(
+        self,
+        session: AsyncSession,
+        *,
+        room: ClinicRoomModel,
+        name: str,
+        room_code: str | None,
+        description: str | None,
+        sort_order: int,
+        is_active: bool,
+    ) -> ClinicRoomModel:
+        _ = session
+        room.name = name
+        room.room_code = room_code
+        room.description = description
+        room.sort_order = sort_order
+        room.is_active = is_active
+        room.updated_at = datetime.now(UTC)
+        return room
+
+
+class InMemoryShiftTemplateRepository(ShiftTemplateRepository):
+    def __init__(self, state: InMemoryDbState) -> None:
+        self._state = state
+
+    async def count_all_by_clinic(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+    ) -> int:
+        _ = session
+        return sum(1 for item in self._state.shift_templates if item.clinic_id == clinic_id)
+
+    async def list_by_clinic(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        include_inactive: bool = True,
+    ) -> list[ShiftTemplateModel]:
+        _ = session
+        items = [
+            item
+            for item in self._state.shift_templates
+            if item.clinic_id == clinic_id and (include_inactive or item.is_active)
+        ]
+        return sorted(
+            items,
+            key=lambda s: (s.start_time, s.sort_order, s.created_at, str(s.id)),
+        )
+
+    async def list_by_ids(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        shift_template_ids: list[UUID],
+    ) -> dict[UUID, ShiftTemplateModel]:
+        _ = session
+        target = set(shift_template_ids)
+        return {
+            s.id: s
+            for s in self._state.shift_templates
+            if s.clinic_id == clinic_id and s.id in target
+        }
+
+    async def get_by_id(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        shift_template_id: UUID,
+    ) -> ShiftTemplateModel | None:
+        _ = session
+        return next(
+            (
+                s
+                for s in self._state.shift_templates
+                if s.clinic_id == clinic_id and s.id == shift_template_id
+            ),
+            None,
+        )
+
+    async def get_by_id_for_update(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        shift_template_id: UUID,
+    ) -> ShiftTemplateModel | None:
+        return await self.get_by_id(
+            session, clinic_id=clinic_id, shift_template_id=shift_template_id
+        )
+
+    async def find_active_by_normalized_name(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        normalized_name: str,
+        exclude_shift_id: UUID | None = None,
+    ) -> ShiftTemplateModel | None:
+        _ = session
+        return next(
+            (
+                s
+                for s in self._state.shift_templates
+                if s.clinic_id == clinic_id
+                and s.is_active
+                and s.name.strip().lower() == normalized_name
+                and (exclude_shift_id is None or s.id != exclude_shift_id)
+            ),
+            None,
+        )
+
+    async def ensure_defaults_for_clinic(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+    ) -> list[ShiftTemplateModel]:
+        total = await self.count_all_by_clinic(session, clinic_id=clinic_id)
+        if total > 0:
+            return []
+        now = datetime.now(UTC)
+        created: list[ShiftTemplateModel] = []
+        for spec in DEFAULT_SHIFT_TEMPLATES:
+            model = ShiftTemplateModel(
+                id=uuid4(),
+                clinic_id=clinic_id,
+                code=spec.code,
+                name=spec.name,
+                start_time=spec.start_time,
+                end_time=spec.end_time,
+                overlap_priority=spec.overlap_priority,
+                sort_order=spec.sort_order,
+                is_active=True,
+                created_at=now,
+                updated_at=now,
+            )
+            self._state.shift_templates.append(model)
+            created.append(model)
+        return created
+
+    async def create(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        name: str,
+        start_time: time,
+        end_time: time,
+        overlap_priority: int,
+        sort_order: int,
+        code: str | None = None,
+    ) -> ShiftTemplateModel:
+        _ = session
+        now = datetime.now(UTC)
+        model = ShiftTemplateModel(
+            id=uuid4(),
+            clinic_id=clinic_id,
+            code=code,
+            name=name,
+            start_time=start_time,
+            end_time=end_time,
+            overlap_priority=overlap_priority,
+            sort_order=sort_order,
+            is_active=True,
+            created_at=now,
+            updated_at=now,
+        )
+        self._state.shift_templates.append(model)
+        return model
+
+    async def update(
+        self,
+        session: AsyncSession,
+        *,
+        shift: ShiftTemplateModel,
+        name: str,
+        start_time: time,
+        end_time: time,
+        overlap_priority: int,
+        sort_order: int,
+        is_active: bool,
+    ) -> ShiftTemplateModel:
+        _ = session
+        shift.name = name
+        shift.start_time = start_time
+        shift.end_time = end_time
+        shift.overlap_priority = overlap_priority
+        shift.sort_order = sort_order
+        shift.is_active = is_active
+        shift.updated_at = datetime.now(UTC)
+        return shift
+
+    async def update_overlap_priorities(
+        self,
+        session: AsyncSession,
+        *,
+        updates: list[tuple[ShiftTemplateModel, int]],
+    ) -> None:
+        _ = session
+        now = datetime.now(UTC)
+        for shift, new_priority in updates:
+            shift.overlap_priority = new_priority
+            shift.updated_at = now
+
+
+class InMemoryWeeklyScheduleTemplateRepository(WeeklyScheduleTemplateRepository):
+    def __init__(self, state: InMemoryDbState) -> None:
+        self._state = state
+
+    async def list_by_clinic(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        only_active: bool = False,
+    ) -> list[WeeklyScheduleTemplateModel]:
+        _ = session
+        items = [
+            tpl
+            for tpl in self._state.weekly_schedule_templates
+            if tpl.clinic_id == clinic_id and (not only_active or tpl.is_active)
+        ]
+        return sorted(items, key=lambda t: (t.day_of_week, t.created_at, str(t.id)))
+
+    async def get_by_id(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        template_id: UUID,
+    ) -> WeeklyScheduleTemplateModel | None:
+        _ = session
+        return next(
+            (
+                tpl
+                for tpl in self._state.weekly_schedule_templates
+                if tpl.clinic_id == clinic_id and tpl.id == template_id
+            ),
+            None,
+        )
+
+    async def get_by_id_for_update(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        template_id: UUID,
+    ) -> WeeklyScheduleTemplateModel | None:
+        return await self.get_by_id(session, clinic_id=clinic_id, template_id=template_id)
+
+    async def find_active_duplicate(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        day_of_week: int,
+        shift_template_id: UUID,
+        room_id: UUID,
+        exclude_template_id: UUID | None = None,
+    ) -> WeeklyScheduleTemplateModel | None:
+        _ = session
+        return next(
+            (
+                tpl
+                for tpl in self._state.weekly_schedule_templates
+                if tpl.clinic_id == clinic_id
+                and tpl.is_active
+                and tpl.day_of_week == day_of_week
+                and tpl.shift_template_id == shift_template_id
+                and tpl.room_id == room_id
+                and (exclude_template_id is None or tpl.id != exclude_template_id)
+            ),
+            None,
+        )
+
+    async def create(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        day_of_week: int,
+        shift_template_id: UUID,
+        room_id: UUID,
+        practitioner_id: UUID,
+        default_max_quota: int | None,
+        notes: str | None,
+    ) -> WeeklyScheduleTemplateModel:
+        _ = session
+        now = datetime.now(UTC)
+        model = WeeklyScheduleTemplateModel(
+            id=uuid4(),
+            clinic_id=clinic_id,
+            day_of_week=day_of_week,
+            shift_template_id=shift_template_id,
+            room_id=room_id,
+            practitioner_id=practitioner_id,
+            default_max_quota=default_max_quota,
+            notes=notes,
+            is_active=True,
+            created_at=now,
+            updated_at=now,
+        )
+        self._state.weekly_schedule_templates.append(model)
+        return model
+
+    async def update(
+        self,
+        session: AsyncSession,
+        *,
+        template: WeeklyScheduleTemplateModel,
+        day_of_week: int,
+        shift_template_id: UUID,
+        room_id: UUID,
+        practitioner_id: UUID,
+        default_max_quota: int | None,
+        notes: str | None,
+        is_active: bool,
+    ) -> WeeklyScheduleTemplateModel:
+        _ = session
+        template.day_of_week = day_of_week
+        template.shift_template_id = shift_template_id
+        template.room_id = room_id
+        template.practitioner_id = practitioner_id
+        template.default_max_quota = default_max_quota
+        template.notes = notes
+        template.is_active = is_active
+        template.updated_at = datetime.now(UTC)
+        return template
+
+    async def delete(
+        self,
+        session: AsyncSession,
+        *,
+        template: WeeklyScheduleTemplateModel,
+    ) -> None:
+        _ = session
+        # 模擬 PostgreSQL ON DELETE SET NULL
+        for cs in self._state.clinic_sessions:
+            if cs.source_weekly_template_id == template.id:
+                cs.source_weekly_template_id = None
+        self._state.weekly_schedule_templates = [
+            item for item in self._state.weekly_schedule_templates if item.id != template.id
+        ]
+
+
+class InMemoryClinicSessionRepository(ClinicSessionRepository):
+    def __init__(self, state: InMemoryDbState) -> None:
+        self._state = state
+
+    async def list_by_clinic_and_range(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        start_date: date,
+        end_date: date,
+        room_id: UUID | None = None,
+        practitioner_id: UUID | None = None,
+        status: SessionStatus | None = None,
+        exclude_suspended: bool = False,
+    ) -> list[ClinicSessionModel]:
+        _ = session
+        items = [
+            cs
+            for cs in self._state.clinic_sessions
+            if cs.clinic_id == clinic_id
+            and start_date <= cs.session_date <= end_date
+            and (room_id is None or cs.room_id == room_id)
+            and (practitioner_id is None or cs.practitioner_id == practitioner_id)
+            and (status is None or cs.status == status.value)
+            and (not exclude_suspended or cs.status != SessionStatus.SUSPENDED.value)
+        ]
+        return sorted(
+            items,
+            key=lambda s: (s.session_date, s.start_time, s.room_name_snapshot, s.created_at),
+        )
+
+    async def get_by_id(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        session_id: UUID,
+    ) -> ClinicSessionModel | None:
+        _ = session
+        return next(
+            (
+                cs
+                for cs in self._state.clinic_sessions
+                if cs.clinic_id == clinic_id and cs.id == session_id
+            ),
+            None,
+        )
+
+    async def get_by_id_for_update(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        session_id: UUID,
+    ) -> ClinicSessionModel | None:
+        return await self.get_by_id(session, clinic_id=clinic_id, session_id=session_id)
+
+    async def find_overlapping_in_room(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        room_id: UUID,
+        starts_at: datetime,
+        ends_at: datetime,
+        exclude_session_id: UUID | None = None,
+    ) -> list[ClinicSessionModel]:
+        _ = session
+        return sorted(
+            [
+                cs
+                for cs in self._state.clinic_sessions
+                if cs.clinic_id == clinic_id
+                and cs.room_id == room_id
+                and cs.status != SessionStatus.SUSPENDED.value
+                and cs.starts_at < ends_at
+                and cs.ends_at > starts_at
+                and (exclude_session_id is None or cs.id != exclude_session_id)
+            ],
+            key=lambda s: s.starts_at,
+        )
+
+    async def find_overlapping_for_practitioner(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        practitioner_id: UUID,
+        starts_at: datetime,
+        ends_at: datetime,
+        exclude_session_id: UUID | None = None,
+    ) -> list[ClinicSessionModel]:
+        _ = session
+        return sorted(
+            [
+                cs
+                for cs in self._state.clinic_sessions
+                if cs.clinic_id == clinic_id
+                and cs.practitioner_id == practitioner_id
+                and cs.status != SessionStatus.SUSPENDED.value
+                and cs.starts_at < ends_at
+                and cs.ends_at > starts_at
+                and (exclude_session_id is None or cs.id != exclude_session_id)
+            ],
+            key=lambda s: s.starts_at,
+        )
+
+    async def create(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        session_date: date,
+        room_id: UUID,
+        room_name_snapshot: str,
+        shift_template_id: UUID | None,
+        shift_name_snapshot: str,
+        start_time: time,
+        end_time: time,
+        starts_at: datetime,
+        ends_at: datetime,
+        practitioner_id: UUID,
+        practitioner_name_snapshot: str,
+        practitioner_role_snapshot: str,
+        max_quota: int | None,
+        source_weekly_template_id: UUID | None,
+        notes: str | None,
+    ) -> ClinicSessionModel:
+        _ = session
+        now = datetime.now(UTC)
+        model = ClinicSessionModel(
+            id=uuid4(),
+            clinic_id=clinic_id,
+            session_date=session_date,
+            room_id=room_id,
+            room_name_snapshot=room_name_snapshot,
+            shift_template_id=shift_template_id,
+            shift_name_snapshot=shift_name_snapshot,
+            start_time=start_time,
+            end_time=end_time,
+            starts_at=starts_at,
+            ends_at=ends_at,
+            practitioner_id=practitioner_id,
+            practitioner_name_snapshot=practitioner_name_snapshot,
+            practitioner_role_snapshot=practitioner_role_snapshot,
+            max_quota=max_quota,
+            next_sequence_no=0,
+            status=SessionStatus.OPEN.value,
+            source_weekly_template_id=source_weekly_template_id,
+            notes=notes,
+            suspended_at=None,
+            suspend_reason=None,
+            closed_at=None,
+            created_at=now,
+            updated_at=now,
+        )
+        self._state.clinic_sessions.append(model)
+        return model
+
+    async def update_quota_and_notes(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_session: ClinicSessionModel,
+        max_quota: int | None,
+        notes: str | None,
+    ) -> ClinicSessionModel:
+        _ = session
+        clinic_session.max_quota = max_quota
+        clinic_session.notes = notes
+        clinic_session.updated_at = datetime.now(UTC)
+        return clinic_session
+
+    async def substitute_practitioner(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_session: ClinicSessionModel,
+        practitioner_id: UUID,
+        practitioner_name_snapshot: str,
+        practitioner_role_snapshot: str,
+    ) -> ClinicSessionModel:
+        _ = session
+        clinic_session.practitioner_id = practitioner_id
+        clinic_session.practitioner_name_snapshot = practitioner_name_snapshot
+        clinic_session.practitioner_role_snapshot = practitioner_role_snapshot
+        clinic_session.updated_at = datetime.now(UTC)
+        return clinic_session
+
+    async def suspend(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_session: ClinicSessionModel,
+        reason: str | None,
+    ) -> ClinicSessionModel:
+        _ = session
+        now = datetime.now(UTC)
+        clinic_session.status = SessionStatus.SUSPENDED.value
+        clinic_session.suspended_at = now
+        clinic_session.suspend_reason = reason
+        clinic_session.updated_at = now
+        return clinic_session
+
+
 class AuthIntegrationHarness:
     """整合測試輔助工具：預設免外部容器獨立運行，設 MEDHUB_TEST_DATABASE_URL 時直接打真實 PG+Redis。"""
 
@@ -1738,6 +2474,26 @@ class AuthIntegrationHarness:
                 .values(password_rescue_expires_at=expires_at)
             )
 
+    async def set_session_status(self, session_id: UUID, status: SessionStatus) -> None:
+        """供測試驗證 CLOSED_FOR_NEW 狀態防衛（對齊 02_02/D-07）。"""
+        if not self.is_real_db and self._memory_state is not None:
+            for cs in self._memory_state.clinic_sessions:
+                if cs.id == session_id:
+                    cs.status = status.value
+                    if status == SessionStatus.CLOSED_FOR_NEW:
+                        cs.closed_at = datetime.now(UTC)
+            return
+
+        async with self._uow.transaction() as session:
+            await session.execute(
+                update(ClinicSessionModel)
+                .where(ClinicSessionModel.id == session_id)
+                .values(
+                    status=status.value,
+                    closed_at=datetime.now(UTC) if status == SessionStatus.CLOSED_FOR_NEW else None,
+                )
+            )
+
     async def close(self) -> None:
         if self.is_real_db:
             await self._redis.aclose()
@@ -1778,7 +2534,9 @@ async def create_auth_integration_harness() -> AuthIntegrationHarness:
         async with engine.begin() as conn:
             await conn.execute(
                 text(
-                    "TRUNCATE TABLE patient_allergy_logs, patient_allergies, "
+                    "TRUNCATE TABLE clinic_sessions, weekly_schedule_templates, "
+                    "shift_templates, clinic_rooms, "
+                    "patient_allergy_logs, patient_allergies, "
                     "patient_external_medications, patient_clinical_backgrounds, "
                     "patients, clinic_chart_sequences, "
                     "audit_logs, user_permission_overrides, "
@@ -1837,6 +2595,10 @@ async def create_auth_integration_harness() -> AuthIntegrationHarness:
     patient_repo = InMemoryPatientRepository(state)
     clinical_bg_repo = InMemoryPatientClinicalBackgroundRepository(state)
     allergy_repo = InMemoryPatientAllergyRepository(state)
+    room_repo = InMemoryClinicRoomRepository(state)
+    shift_template_repo = InMemoryShiftTemplateRepository(state)
+    weekly_template_repo = InMemoryWeeklyScheduleTemplateRepository(state)
+    session_repo = InMemoryClinicSessionRepository(state)
 
     password_hasher = PasswordHasher()
     async with uow.transaction() as session:
@@ -1877,6 +2639,10 @@ async def create_auth_integration_harness() -> AuthIntegrationHarness:
     app.dependency_overrides[get_patient_repository] = lambda: patient_repo
     app.dependency_overrides[get_patient_clinical_background_repository] = lambda: clinical_bg_repo
     app.dependency_overrides[get_patient_allergy_repository] = lambda: allergy_repo
+    app.dependency_overrides[get_clinic_room_repository] = lambda: room_repo
+    app.dependency_overrides[get_shift_template_repository] = lambda: shift_template_repo
+    app.dependency_overrides[get_weekly_schedule_template_repository] = lambda: weekly_template_repo
+    app.dependency_overrides[get_clinic_session_repository] = lambda: session_repo
 
     return AuthIntegrationHarness(
         app=app,

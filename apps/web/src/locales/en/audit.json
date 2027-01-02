@@ -49,6 +49,18 @@
     "PATIENT_CREATED": "Patient Record Created",
     "PATIENT_UPDATED": "Patient Demographics Updated",
     "PATIENT_CLINICAL_BACKGROUND_UPDATED": "Clinical Background & External Medications Updated",
-    "PATIENT_ALLERGY_UPDATED": "Patient Allergies & Clinical Alerts Updated"
+    "PATIENT_ALLERGY_UPDATED": "Patient Allergies & Clinical Alerts Updated",
+    "SCHEDULE_ROOM_CREATED": "Clinic Room Created",
+    "SCHEDULE_ROOM_UPDATED": "Clinic Room Updated",
+    "SCHEDULE_SHIFT_TEMPLATE_CREATED": "Shift Template Created",
+    "SCHEDULE_SHIFT_TEMPLATE_UPDATED": "Shift Template or Overlap Priority Updated",
+    "SCHEDULE_WEEKLY_TEMPLATE_CREATED": "Weekly Schedule Template Created",
+    "SCHEDULE_WEEKLY_TEMPLATE_UPDATED": "Weekly Schedule Template Updated",
+    "SCHEDULE_WEEKLY_TEMPLATE_DELETED": "Weekly Schedule Template Deleted",
+    "SCHEDULE_WEEKLY_TEMPLATE_APPLIED": "Weekly Schedule Template Applied",
+    "SCHEDULE_SESSION_CREATED": "Clinic Session Created",
+    "SCHEDULE_SESSION_UPDATED": "Clinic Session Updated",
+    "SCHEDULE_SESSION_SUBSTITUTED": "Clinic Session Practitioner Substituted",
+    "SCHEDULE_SESSION_SUSPENDED": "Clinic Session Suspended"
   }
 }

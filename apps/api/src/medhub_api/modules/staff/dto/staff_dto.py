@@ -98,3 +98,27 @@ class UpdateUserLocaleCommand:
 
     user_id: UUID
     preferred_locale: Locale
+
+
+@dataclass(frozen=True, slots=True)
+class SchedulablePractitionerDto:
+    """可擔任開診主診人員之員工摘要（由 ENCOUNTER_WRITE 能力驅動，對齊 HL7 FHIR Practitioner 與 02_02/D-04）。"""
+
+    id: UUID
+    display_name: str
+    primary_role: ClinicRole
+    roles: tuple[ClinicRole, ...]
+    job_title: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class StaffPractitionerStatusDto:
+    """主診人員現行狀態摘要（供週表範本顯示名稱與失格／停用警示，對齊 02_02/D-04、D-10）。"""
+
+    id: UUID
+    display_name: str
+    is_active: bool
+    is_eligible: bool
+    primary_role: ClinicRole
+    roles: tuple[ClinicRole, ...]
+    job_title: str | None

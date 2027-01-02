@@ -1,8 +1,8 @@
 # 02：掛號與候診 — Code Review
 
 - **所屬 PRD**：[02_掛號與候診](./02_掛號與候診.md)
-- **核實狀態**：`✅ 02_01 實作核實版｜📝 02_02 設計基準版（B2 4/4 批 18/18 支 API 全數審查完成，待 coding-loop 實作核實）`
-- **已收錄開發任務包**：`02_01`（✅ 實作核實版，已合併並歸檔於 `staging` `dev/done/`）、`02_02`（📝 設計基準版完備，待進 pending 與實作核實）
+- **核實狀態**：`✅ 02_01 ＋ 02_02 實作核實版（已對照固定版本程式碼與真實 PG16／Playwright 實測核實，02_02 停於 feat/02_02 未提交 diff 待使用者掃碼驗收）`
+- **已收錄開發任務包**：`02_01`（✅ 實作核實版，已合併並歸檔於 `staging` `dev/done/`）、`02_02`（✅ 實作核實版，全量閉環與真畫面自測通過，待使用者確認合併）
 - **最新更新日期**：2027-01-01
 - **同步至 `docs/api-state/專案API現況.md` 狀態**：⏳ 尚未同步（待整份 PRD 02 全四包完成、審查 HTML 驗收 OK 後由 `sync-docs` 手動同步）
 
@@ -17,15 +17,19 @@
   - **決策紀錄.md 是否於實作期異動**：否（0 異動）。
   - **測試案例.md 是否於實作期異動**：僅依 `coding-loop` 規範填入 18 條 `02_01` TC 的 `✅ 通過` 實測事實與其餘 46 條 `02_02～02_04` 的 `⏭️ 待後續包` 狀態，未改動任何測試步驟或預期結果。
   - **仍為 `⏳ 未審核` 之決策條目清單**：無（本範圍 `02_01/D-01` ～ `02_01/D-11` 共 **11/11 條皆為 `✅ 已審核`**）。
-- **`02_02`（📝 設計基準版，4/4 批全數審查完成）**：
-  - **相對設計基準樹有無改動**：尚待 `coding-loop` 實作核實（已收錄完整 18 支 API `13`～`30` 與 Migration `0005` 設計基準樹）。
-  - **仍為 `⏳ 未審核` 之決策條目清單**：無（本範圍 `02_02/D-01` ～ `02_02/D-10` 共 **10/10 條皆為 `✅ 已審核`**）。
+- **`02_02`（✅ 實作核實版，18 支 API `13`～`30` 與 Migration `0005` 核實完成）**：
+  - **相對設計基準樹有無改動**：**業務邏輯樹零改動（18 支 API 全部 100% 依設計基準樹實作，零漏做、零額外偏離）**；實作細節核實補充：
+    - 交錯班別優先序衝突檢查（`_find_overlap_priority_conflicts`）實作驗證採「兩兩直接半開區間交錯比對」（若 A 與 B 本身不交錯、僅同時被第三橋接班 C 交錯，A 與 B 不誤判衝突，而任一時間點 `T` 上同時重疊的所有班別必然兩兩交錯且優先序唯一），與設計基準樹「與交錯對象同值回 409」語意 100% 一致。
+  - **開發文件.md 是否於實作期異動**：僅依 `coding-loop` 規範更新頂部 `## 開發與自測追蹤清單` 狀態欄（`⬜ 待開發 → ✅ 已實作待自測 → ✅ 自測通過`），未更動任何業務需求與 API 規格。
+  - **決策紀錄.md 是否於實作期異動**：否（0 異動）。
+  - **測試案例.md 是否於實作期異動**：僅依 `coding-loop` 規範填入 7 條 `02_02` TC（`TC-026`～`TC-029`、`TC-032`～`TC-034`）之 `✅ 通過` 實測事實與 `02_03` `TC-030`/`TC-031` 骨架完成備註，未改動任何測試步驟或預期結果。
+  - **仍為 `⏳ 未審核` 之決策條目清單**：無（本範圍 `02_02/D-01` ～ `02_02/D-10` 共 **10/10 條皆為 `✅ 已審核`**；PRD 02 累計 **21/21 條全數 `✅ 已審核`**）。
 
 ---
 
 ## 1. 總覽與業務分類清單
 
-累計收錄 PRD `02_掛號與候診` 第 1 包（`02_01`，12 支 API ✅ 實作核實）與第 2 包（`02_02`，18 支 API 📝 設計基準版完備），共 **30 支 API**。
+累計收錄 PRD `02_掛號與候診` 第 1 包（`02_01`，12 支 API ✅ 實作核實）與第 2 包（`02_02`，18 支 API ✅ 實作核實），共 **30 支 API**。
 
 ### 診所設定 → 表單欄位規則與高權限政策開關擴充（`02_01`）
 - `01｜GET /api/v1/clinic/field-settings`｜取得表單欄位顯示／必填規則（擴充 `PATIENT` 10 欄＋鎖定 3 欄＋臨床唯讀權限）｜需求依據：`02_01 開發文件 §API #1`｜燈號：`🟡 修改`
@@ -326,7 +330,7 @@
    └─ 🟢 新增｜[UseCase] 提交交易並回傳 200 最新 PatientAllergyDetailResponseDto（camelCase）[02_01/D-06][01_01/D-06]
 ```
 
-### 13｜GET /api/v1/schedule/rooms — 查詢本診所診間清單（🟢 新增｜📝 `02_02` 設計基準版）
+### 13｜GET /api/v1/schedule/rooms — 查詢本診所診間清單（🟢 新增｜✅ `02_02` 實作核實版）
 - **操作位置**：管理員開啟 `/schedule` 診間維護頁或開診下拉；櫃檯／醫護藥於掛號與候診頁篩選診間
 - **真實入口**：`GET /api/v1/schedule/rooms`（`modules/schedule/controllers/schedule_controller.py` → `list_rooms_use_case.py` → `ScheduleQueryService`）
 - **輸入／回傳摘要**：Query `includeInactive`（預設 `true`；下拉帶 `false` 僅取啟用中）→ `200 ClinicRoomListResponseDto`。
@@ -341,7 +345,7 @@
    └─ 🟢 新增｜[UseCase] 取值：呼叫 ScheduleQueryService.list_rooms(clinic_id, include_inactive) 依 sort_order ASC, created_at ASC 查詢本診所診間並回傳 200 [02_02/D-01][02_02/D-02][01_01/D-06]
 ```
 
-### 14｜POST /api/v1/schedule/rooms — 新增診間（🟢 新增｜📝 `02_02` 設計基準版）
+### 14｜POST /api/v1/schedule/rooms — 新增診間（🟢 新增｜✅ `02_02` 實作核實版）
 - **操作位置**：診所管理員／負責人於 `/schedule`「診間維護」分頁新增診間
 - **真實入口**：`POST /api/v1/schedule/rooms`（`modules/schedule/controllers/schedule_controller.py` → `create_room_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`CreateRoomRequestDto`（`name`、`roomCode?`、`description?`、`sortOrder?`）→ `201 ClinicRoomDto`（同名回 `409 SCHEDULE_ROOM_NAME_DUPLICATE`）。
@@ -361,7 +365,7 @@
    └─ 🟢 新增｜[UseCase] 提交交易並回傳 201 ClinicRoomDto（camelCase）[01_01/D-06]
 ```
 
-### 15｜PATCH /api/v1/schedule/rooms/{roomId} — 編輯／軟停用／重新啟用診間（🟢 新增｜📝 `02_02` 設計基準版）
+### 15｜PATCH /api/v1/schedule/rooms/{roomId} — 編輯／軟停用／重新啟用診間（🟢 新增｜✅ `02_02` 實作核實版）
 - **操作位置**：診所管理員／負責人於 `/schedule` 編輯診間名稱／說明／排序或切換啟用狀態（全系統嚴禁 `DELETE /rooms`）
 - **真實入口**：`PATCH /api/v1/schedule/rooms/{roomId}`（`modules/schedule/controllers/schedule_controller.py` → `update_room_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`UpdateRoomRequestDto`（選填 `name`、`roomCode`、`description`、`sortOrder`、`isActive`）→ `200 ClinicRoomDto`。
@@ -382,7 +386,7 @@
    └─ 🟢 新增｜[UseCase] 提交交易並回傳 200 ClinicRoomDto（camelCase）[01_01/D-06]
 ```
 
-### 16｜GET /api/v1/schedule/shift-templates — 查詢動態班別與交錯群組（🟢 新增｜📝 `02_02` 設計基準版）
+### 16｜GET /api/v1/schedule/shift-templates — 查詢動態班別與交錯群組（🟢 新增｜✅ `02_02` 實作核實版）
 - **操作位置**：管理員開啟 `/schedule`「動態班別時段」分頁或開診／週表班別下拉；櫃檯／醫護藥於掛號與候診頁參考班別
 - **真實入口**：`GET /api/v1/schedule/shift-templates`（`modules/schedule/controllers/schedule_controller.py` → `list_shift_templates_use_case.py` → `ScheduleQueryService` / `ScheduleCommandService`）
 - **輸入／回傳摘要**：Query `includeInactive`（預設 `true`；前端列表預設僅顯示啟用中並附「顯示已停用」切換開關）→ `200 ShiftTemplateListResponseDto`（含 `items`、`hasOverlaps`、`overlapGroups`）。
@@ -398,7 +402,7 @@
    └─ 🟢 新增｜[UseCase] 取值：呼叫 ScheduleQueryService.list_shift_templates 依 start_time ASC, sort_order ASC 查詢班別，並以半開區間 [start, end) 運算 hasOverlaps 與 overlapGroups 回傳 200 [02_02/D-03][01_01/D-06]
 ```
 
-### 17｜POST /api/v1/schedule/shift-templates — 新增自訂班別（🟢 新增｜📝 `02_02` 設計基準版）
+### 17｜POST /api/v1/schedule/shift-templates — 新增自訂班別（🟢 新增｜✅ `02_02` 實作核實版）
 - **操作位置**：診所管理員／負責人於 `/schedule`「動態班別時段」分頁新增任意自訂班別
 - **真實入口**：`POST /api/v1/schedule/shift-templates`（`modules/schedule/controllers/schedule_controller.py` → `create_shift_template_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`CreateShiftTemplateRequestDto`（`name`、`startTime`、`endTime`、`overlapPriority?`、`sortOrder?`）→ `201 ShiftTemplateMutationResponseDto`。
@@ -421,7 +425,7 @@
    └─ 🟢 新增｜[UseCase] 提交交易並回傳 201 ShiftTemplateMutationResponseDto（camelCase）[01_01/D-06]
 ```
 
-### 18｜PATCH /api/v1/schedule/shift-templates/{shiftTemplateId} — 編輯／軟停用／重啟班別（🟢 新增｜📝 `02_02` 設計基準版）
+### 18｜PATCH /api/v1/schedule/shift-templates/{shiftTemplateId} — 編輯／軟停用／重啟班別（🟢 新增｜✅ `02_02` 實作核實版）
 - **操作位置**：診所管理員／負責人於 `/schedule` 修改班別名稱、時間、交錯優先序或軟停用／重啟（嚴禁硬刪除）
 - **真實入口**：`PATCH /api/v1/schedule/shift-templates/{shiftTemplateId}`（`modules/schedule/controllers/schedule_controller.py` → `update_shift_template_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`UpdateShiftTemplateRequestDto`（選填 `name`、`startTime`、`endTime`、`overlapPriority`、`sortOrder`、`isActive`）→ `200 ShiftTemplateMutationResponseDto`。
@@ -443,7 +447,7 @@
    └─ 🟢 新增｜[UseCase] 提交交易並回傳 200 ShiftTemplateMutationResponseDto（camelCase）[01_01/D-06]
 ```
 
-### 19｜PUT /api/v1/schedule/shift-templates/overlap-priorities — 批次原子更新交錯優先序（🟢 新增｜📝 `02_02` 設計基準版）
+### 19｜PUT /api/v1/schedule/shift-templates/overlap-priorities — 批次原子更新交錯優先序（🟢 新增｜✅ `02_02` 實作核實版）
 - **操作位置**：診所管理員／負責人於 `/schedule` 交錯班別優先序區一鍵對調或批次儲存排序
 - **真實入口**：`PUT /api/v1/schedule/shift-templates/overlap-priorities`（`modules/schedule/controllers/schedule_controller.py` → `update_shift_overlap_priorities_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`UpdateShiftOverlapPrioritiesRequestDto`（`items: [{ shiftTemplateId, overlapPriority }]`）→ `200 ShiftTemplateListResponseDto`。
@@ -465,7 +469,7 @@
    └─ 🟢 新增｜[UseCase] 提交交易並回傳 200 ShiftTemplateListResponseDto（camelCase）[01_01/D-06]
 ```
 
-### 20｜GET /api/v1/schedule/practitioners — 查詢本診所可開診主診人員清單（🟢 新增｜📝 `02_02` 設計基準版）
+### 20｜GET /api/v1/schedule/practitioners — 查詢本診所可開診主診人員清單（🟢 新增｜✅ `02_02` 實作核實版）
 - **操作位置**：管理員開啟 `/schedule` 開診次／整診代診／新增週表規則時載入主診人員下拉選單
 - **真實入口**：`GET /api/v1/schedule/practitioners`（`modules/schedule/controllers/schedule_controller.py` → `list_practitioners_use_case.py` → `StaffQueryService`）
 - **輸入／回傳摘要**：無參數 → `200 SchedulablePractitionerListResponseDto`（`id`、`displayName`、`primaryRole`、`roles`、`jobTitle`）。
@@ -480,7 +484,7 @@
    └─ 🟢 新增｜[UseCase] 取值：跨 Boundary 呼叫 StaffQueryService.list_schedulable_practitioners(clinic_id) 篩選「啟用中且有效 Hybrid RBAC 權限含 ENCOUNTER_WRITE」之員工並回傳 200 [共用: StaffQueryService.list_schedulable_practitioners] [02_02/D-04][01_03/D-07][01_01/D-06]
 ```
 
-### 21｜GET /api/v1/schedule/weekly-templates — 查詢每週固定門診表範本（🟢 新增｜📝 `02_02` 設計基準版）
+### 21｜GET /api/v1/schedule/weekly-templates — 查詢每週固定門診表範本（🟢 新增｜✅ `02_02` 實作核實版）
 - **操作位置**：管理員／負責人開啟 `/schedule`「每週固定範本」分頁
 - **真實入口**：`GET /api/v1/schedule/weekly-templates`（`modules/schedule/controllers/schedule_controller.py` → `list_weekly_templates_use_case.py` → `ScheduleQueryService`）
 - **輸入／回傳摘要**：無參數 → `200 WeeklyScheduleTemplateListResponseDto`（含關聯啟用現況與 `hasInactiveReference`）。
@@ -495,7 +499,7 @@
    └─ 🟢 新增｜[UseCase] 取值：查詢本診所週表範本並組裝關聯診間／班別／主診人員現況與 hasInactiveReference 警示旗標，回傳 200 [02_02/D-06][02_02/D-10][01_01/D-06]
 ```
 
-### 22｜POST /api/v1/schedule/weekly-templates — 新增每週固定範本規則（🟢 新增｜📝 `02_02` 設計基準版）
+### 22｜POST /api/v1/schedule/weekly-templates — 新增每週固定範本規則（🟢 新增｜✅ `02_02` 實作核實版）
 - **操作位置**：管理員／負責人於 `/schedule` 新增一條固定門診表規則
 - **真實入口**：`POST /api/v1/schedule/weekly-templates`（`modules/schedule/controllers/schedule_controller.py` → `create_weekly_template_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`CreateWeeklyTemplateRequestDto` → `201 WeeklyScheduleTemplateMutationResponseDto`（含 `practitionerOverlapWarnings`）。
@@ -518,7 +522,7 @@
    └─ 🟢 新增｜[UseCase] 提交交易並回傳 201（含 practitionerOverlapWarnings，camelCase）[01_01/D-06]
 ```
 
-### 23｜PATCH /api/v1/schedule/weekly-templates/{templateId} — 編輯／暫停／啟用週表規則（🟢 新增｜📝 `02_02` 設計基準版）
+### 23｜PATCH /api/v1/schedule/weekly-templates/{templateId} — 編輯／暫停／啟用週表規則（🟢 新增｜✅ `02_02` 實作核實版）
 - **操作位置**：管理員／負責人於 `/schedule` 編輯週表規則（換主診、改名額上限、切換 `isActive`）
 - **真實入口**：`PATCH /api/v1/schedule/weekly-templates/{templateId}`（`modules/schedule/controllers/schedule_controller.py` → `update_weekly_template_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`UpdateWeeklyTemplateRequestDto` → `200 WeeklyScheduleTemplateMutationResponseDto`。
@@ -538,7 +542,7 @@
    └─ 🟢 新增｜[UseCase] 提交交易並回傳 200（camelCase）[01_01/D-06]
 ```
 
-### 24｜DELETE /api/v1/schedule/weekly-templates/{templateId} — 移除週表範本規則（🟢 新增｜📝 `02_02` 設計基準版）
+### 24｜DELETE /api/v1/schedule/weekly-templates/{templateId} — 移除週表範本規則（🟢 新增｜✅ `02_02` 實作核實版）
 - **操作位置**：管理員／負責人於 `/schedule` 刪除不再需要之週表範本規則
 - **真實入口**：`DELETE /api/v1/schedule/weekly-templates/{templateId}`（`modules/schedule/controllers/schedule_controller.py` → `delete_weekly_template_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：無請求 Body → `204 No Content`。
@@ -556,7 +560,7 @@
    └─ 🟢 新增｜[UseCase] 提交交易並回傳 204 No Content [01_01/D-06]
 ```
 
-### 25｜POST /api/v1/schedule/weekly-templates/apply — 一鍵冪等套用週表範本（🟢 新增｜📝 `02_02` 設計基準版）
+### 25｜POST /api/v1/schedule/weekly-templates/apply — 一鍵冪等套用週表範本（🟢 新增｜✅ `02_02` 實作核實版）
 - **操作位置**：管理員／負責人於 `/schedule` 點擊「一鍵套用產生診次」至指定日期區間
 - **真實入口**：`POST /api/v1/schedule/weekly-templates/apply`（`modules/schedule/controllers/schedule_controller.py` → `apply_weekly_templates_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`ApplyWeeklyTemplatesRequestDto`（`startDate`、`endDate`）→ `200 ApplyWeeklyTemplatesResponseDto`（含建立與跳過摘要及軟提示）。
@@ -578,7 +582,7 @@
    └─ 🟢 新增｜[UseCase] 提交交易並回傳 200 ApplyWeeklyTemplatesResponseDto（camelCase）[01_01/D-06]
 ```
 
-### 26｜GET /api/v1/schedule/sessions — 查詢門診診次清單（🟢 新增｜📝 `02_02` 設計基準版）
+### 26｜GET /api/v1/schedule/sessions — 查詢門診診次清單（🟢 新增｜✅ `02_02` 實作核實版）
 - **操作位置**：管理員開啟 `/schedule`「門診診次表」；櫃檯／醫護藥於掛號與候診頁查詢診次（含歷史診次查核）
 - **真實入口**：`GET /api/v1/schedule/sessions`（`modules/schedule/controllers/schedule_controller.py` → `list_sessions_use_case.py` → `ScheduleQueryService`）
 - **輸入／回傳摘要**：Query `startDate`、`endDate`（上限 90 天）、選填 `roomId`、`practitionerId`、`status` → `200 ClinicSessionListResponseDto`。
@@ -594,7 +598,7 @@
    └─ 🟢 新增｜[UseCase] 取值：依日期／診間／主診人員／狀態查詢 clinic_sessions（依 session_date ASC, start_time ASC, room_name_snapshot ASC 排序），直接回傳全部歷史快照欄位與狀態 [02_02/D-02][02_02/D-07][01_01/D-06]
 ```
 
-### 27｜POST /api/v1/schedule/sessions — 開設單一門診診次（🟢 新增｜📝 `02_02` 設計基準版）
+### 27｜POST /api/v1/schedule/sessions — 開設單一門診診次（🟢 新增｜✅ `02_02` 實作核實版）
 - **操作位置**：診所管理員／負責人於 `/schedule`「門診診次表」開設新診次
 - **真實入口**：`POST /api/v1/schedule/sessions`（`modules/schedule/controllers/schedule_controller.py` → `create_session_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`CreateSessionRequestDto` → `201 ClinicSessionMutationResponseDto`（含新建診次與 `practitionerOverlapWarnings`）。
@@ -618,7 +622,7 @@
    └─ 🟢 新增｜[UseCase] 提交交易並回傳 201（含 practitionerOverlapWarnings，camelCase）[01_01/D-06]
 ```
 
-### 28｜PATCH /api/v1/schedule/sessions/{sessionId} — 編輯診次名額與備註（🟢 新增｜📝 `02_02` 設計基準版）
+### 28｜PATCH /api/v1/schedule/sessions/{sessionId} — 編輯診次名額與備註（🟢 新增｜✅ `02_02` 實作核實版）
 - **操作位置**：診所管理員／負責人調整尚未停診／軟關機之診次名額上限或備註
 - **真實入口**：`PATCH /api/v1/schedule/sessions/{sessionId}`（`modules/schedule/controllers/schedule_controller.py` → `update_session_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`UpdateSessionRequestDto`（選填 `maxQuota`［支援傳 `null` 改不限額］、`notes`）→ `200 ClinicSessionDto`。
@@ -638,7 +642,7 @@
    └─ 🟢 新增｜[UseCase] 提交交易並回傳 200 ClinicSessionDto（camelCase）[01_01/D-06]
 ```
 
-### 29｜POST /api/v1/schedule/sessions/{sessionId}/substitute — 整診代診（更換當班主診人員）（🟢 新增｜📝 `02_02` 設計基準版）
+### 29｜POST /api/v1/schedule/sessions/{sessionId}/substitute — 整診代診（更換當班主診人員）（🟢 新增｜✅ `02_02` 實作核實版）
 - **操作位置**：診所管理員／負責人於 `/schedule` 對某診次執行「整診代診」
 - **真實入口**：`POST /api/v1/schedule/sessions/{sessionId}/substitute`（`modules/schedule/controllers/schedule_controller.py` → `substitute_session_practitioner_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`SubstituteSessionPractitionerRequestDto`（`practitionerId`、`reason?`）→ `200 ClinicSessionMutationResponseDto`。
@@ -659,7 +663,7 @@
    └─ 🟢 新增｜[UseCase] 提交交易並回傳 200（含 practitionerOverlapWarnings，camelCase）[01_01/D-06]
 ```
 
-### 30｜POST /api/v1/schedule/sessions/{sessionId}/suspend — 診次停診（🟢 新增｜📝 `02_02` 設計基準版）
+### 30｜POST /api/v1/schedule/sessions/{sessionId}/suspend — 診次停診（🟢 新增｜✅ `02_02` 實作核實版）
 - **操作位置**：診所管理員／負責人於 `/schedule` 對指定診次執行「停診」
 - **真實入口**：`POST /api/v1/schedule/sessions/{sessionId}/suspend`（`modules/schedule/controllers/schedule_controller.py` → `suspend_session_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`SuspendSessionRequestDto`（選填 `reason`）→ `200 ClinicSessionDto`。
@@ -754,12 +758,12 @@ Migration 0004_patient_clinical_policies（down_revision = 0003_clinic_settings_
 └─ 🟢 新增｜表 `patient_allergy_logs`（1:N 過敏史與重大臨床註記前後快照留痕表，含 (clinic_id, patient_id, created_at DESC) 索引，僅臨床權限可查）[02_01/D-01][02_01/D-06]
 ```
 
-### Migration `0005_clinic_schedule_management`（檔名 `apps/api/alembic/versions/0005_clinic_schedule_management.py`，`02_02`，📝 設計基準版）
+### Migration `0005_clinic_schedule_management`（檔名 `apps/api/alembic/versions/0005_clinic_schedule_management.py`，`02_02`，✅ 實作核實版）
 
 ```text
 Migration 0005_clinic_schedule_management（down_revision = 0004_patient_clinical_policies）
 ├─ 🟢 新增｜啟用 PostgreSQL 16 內建擴充 `btree_gist`（CREATE EXTENSION IF NOT EXISTS btree_gist）[02_02/D-05]
-├─ 🟢 新增｜獨立 Boundary `modules/schedule/` 四層結構與 `platform`/`auth.guards` 禁依賴 `schedule` `import-linter` 硬契約 [02_02/D-01]
+├─ 🟢 新增｜獨立 Boundary `modules/schedule/` 四層結構與 `platform`/`auth.guards` 禁依賴 `schedule` `import-linter` 硬契約（33/33 契約全數 KEPT）[02_02/D-01]
 ├─ 🟢 新增｜表 `clinic_rooms`（診間主檔，軟停用禁硬刪，Partial Unique `uq_clinic_rooms_clinic_active_name` 與排序索引）[02_02/D-01][02_02/D-02]
 ├─ 🟢 新增｜表 `shift_templates`（完全自訂動態班別：CHECK `end_time > start_time`、`overlap_priority >= 1`、Partial Unique 啟用同名與系統碼，並為既有診所冪等補齊早／午／晚三班）[02_02/D-01][02_02/D-03][02_02/D-09]
 ├─ 🟢 新增｜表 `weekly_schedule_templates`（每週門診表範本：`practitioner_id` 對齊 FHIR、`day_of_week 1..7`、`default_max_quota >= 1`、啟用同星期班別診間 Partial Unique）[02_02/D-01][02_02/D-04][02_02/D-06]
@@ -784,4 +788,19 @@ Migration 0005_clinic_schedule_management（down_revision = 0004_patient_clinica
     - 後端整合：`apps/api/tests/integration/test_patient_and_clinic_settings_e2e.py`（新增）、`auth_test_harness.py`、`test_clinic_and_staff_e2e.py`
     - 前端單元：`apps/web/src/features/patients/pages/PatientsPage.test.tsx`（新增）、`apps/web/src/features/clinic/pages/ClinicSettingsPage.test.tsx`、`apps/web/src/features/staff/pages/StaffManagementPage.test.tsx`、`apps/web/src/locales/locales.test.ts`
     - 真實瀏覽器 E2E：`playwright.config.ts`（新增）、`tests/e2e/prd02/02_01_patient_and_settings.spec.ts`（新增，19 項測試完整覆蓋 18 條 `02_01` TC 與前置能力）
+
+- **`02_02`**：
+  - **內圈工程閉環**：`4/8` 次通過（依序修正 `ruff format`、交錯優先序改採兩兩直接半開區間重疊比對、整合測試改打 `PATCH /api/v1/staff/{id}` 與狀態碼 `400`、`eslint` `no-invalid-void-type` / `exhaustive-deps`、前端 `Badge` 語意 `variant` 型別）。
+    - `make check-contracts`：OpenAPI JSON 與自動生成 TS 型別 0 漂移。
+    - `make api-check`：`ruff check` 0 誤、`ruff format --check`（309 檔通過）、`pyright`（strict，0 errors / 0 warnings）、`lint-imports`（**33 kept / 0 broken**，含 `schedule` 四層契約、跨模組封裝與 `platform`/`auth.guards` 禁依賴 `schedule`）、`pytest`（**43/43 passed**）。
+    - `make web-check`：`eslint` 0 誤、`prettier --check` 全數通過、`tsc --noEmit` 0 誤、`vitest run`（**11 檔 19/19 passed**）、`vite build` 成功。
+  - **真實資料庫整合驗證**：於 `deploy/docker-compose.test.yml`（真實 PostgreSQL 16 ＋ Redis 7）驗證 `alembic upgrade head` 執行 Migration `0005`（啟用 `btree_gist` 與 `ex_clinic_sessions_room_time_no_overlap`）＋ `seed_dev`（建立 3 班別／2 診間／2 筆昨日歷史診次），並執行 `MEDHUB_TEST_DATABASE_URL=... uv run pytest tests/integration/test_schedule_management_e2e.py -v` → **4/4 passed**（實證 PG16 `EXCLUDE USING gist` 併發搶開同診間僅 1 筆 `201`、其餘回 `409 SCHEDULE_ROOM_TIME_CONFLICT`）。
+  - **外圈真實瀏覽器全量自測**：`1/5` 輪一次全過！重建乾淨容器後執行 `pnpm --dir apps/web test:e2e` 累計全量回歸 **26/26 passed**（`02_01` 19 項 ＋ `02_02` 7 項，零截圖殘留，並已執行 `docker compose -f deploy/docker-compose.test.yml down -v` 清理容器與磁碟區）。
+    - `測試案例.md`：累計 **25/25 條 TC（`02_01` 18 條 ＋ `02_02` 7 條：`TC-026`～`TC-029`、`TC-032`～`TC-034`）100% `✅ 通過`**；`⚠️ 特殊備註略過` 0 條；其餘 39 條（`02_03`～`02_04`）標記 `⏭️ 待後續包`。
+  - **新增／更新測試清單**：
+    - 後端單元：`apps/api/tests/unit/test_schedule_rules.py`（新增）、`apps/api/tests/unit/test_seed_dev_guardrails.py`（更新）
+    - 後端整合：`apps/api/tests/integration/test_schedule_management_e2e.py`（新增，4 項全生命週期／週表冪等／越權隔離／Hybrid RBAC＋PG16 併發測試）、`apps/api/tests/integration/auth_test_harness.py`（擴充）
+    - 前端單元：`apps/web/src/features/schedule/pages/ScheduleManagementPage.test.tsx`（新增）、`apps/web/src/locales/locales.test.ts`（更新）
+    - 真實瀏覽器 E2E：`tests/e2e/prd02/02_02_schedule_management.spec.ts`（新增，7 項測試完整覆蓋 7 條 `02_02` TC、交錯優先序黃色說明框、同主診跨診間溫和提醒、代診／停診補開與稽核留痕）
+
 
