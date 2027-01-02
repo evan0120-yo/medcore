@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import date, timedelta
 from uuid import UUID
 
@@ -127,7 +128,13 @@ def _session_audit_snapshot(clinic_session: ClinicSessionModel) -> dict[str, obj
 
 
 def _assert_session_open(clinic_session: ClinicSessionModel) -> None:
-    """防衛非 OPEN 診次禁止編輯、代診或重複停診（對齊 02_02/D-07）。"""
+    """防衛非 OPEN 診次禁止編輯、代診或重複停診（對齊 02_02/D-07、02_03/D-03）。"""
+    if clinic_session.status == SessionStatus.SUSPENDING.value:
+        raise BusinessException(
+            code=ErrorCode.SCHEDULE_SESSION_SUSPENDING,
+            message_key="errors.schedule.sessionSuspending",
+            status_code=409,
+        )
     if clinic_session.status == SessionStatus.SUSPENDED.value:
         raise BusinessException(
             code=ErrorCode.SCHEDULE_SESSION_SUSPENDED,
@@ -1389,14 +1396,14 @@ class ScheduleCommandService:
             _session_audit_snapshot(updated),
         )
 
-    async def suspend_session(
+    async def assert_session_open_for_suspend(
         self,
         session: AsyncSession,
         *,
         clinic_id: UUID,
         session_id: UUID,
-        payload: SuspendSessionRequestDto,
-    ) -> tuple[ClinicSessionDto, dict[str, object], dict[str, object]]:
+    ) -> dict[str, object]:
+        """FOR UPDATE 鎖定診次並驗證為 OPEN，留存稽核 before_data（對齊 02_03/D-03）。"""
         clinic_session = await self._session_repository.get_by_id_for_update(
             session, clinic_id=clinic_id, session_id=session_id
         )
@@ -1406,15 +1413,136 @@ class ScheduleCommandService:
                 message_key="errors.common.notFound",
                 status_code=404,
             )
-        before_data = _session_audit_snapshot(clinic_session)
         _assert_session_open(clinic_session)
+        return _session_audit_snapshot(clinic_session)
 
-        clean_reason = payload.reason.strip() if payload.reason else None
-        # 轉 SUSPENDED 自動釋放 PG Partial EXCLUDE USING gist 排他鎖供原時段補開新診；
-        # 預留 02_03 同交易掛接原有效預約轉為「暫停／待改約」（TC-031）
+    async def apply_session_suspension(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        session_id: UUID,
+        target_status: SessionStatus,
+        reason: str | None,
+    ) -> tuple[ClinicSessionDto, dict[str, object]]:
+        """寫入停診目標狀態（SUSPENDING 或 SUSPENDED）、時間與原因（對齊 02_03/D-03）。"""
+        clinic_session = await self._session_repository.get_by_id_for_update(
+            session, clinic_id=clinic_id, session_id=session_id
+        )
+        if clinic_session is None:
+            raise BusinessException(
+                code=ErrorCode.RESOURCE_NOT_FOUND,
+                message_key="errors.common.notFound",
+                status_code=404,
+            )
+        clean_reason = reason.strip() if reason else None
         updated = await self._session_repository.suspend(
             session,
             clinic_session=clinic_session,
             reason=clean_reason,
+            target_status=target_status,
         )
-        return to_clinic_session_dto(updated), before_data, _session_audit_snapshot(updated)
+        return to_clinic_session_dto(updated), _session_audit_snapshot(updated)
+
+    async def suspend_session(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        session_id: UUID,
+        payload: SuspendSessionRequestDto,
+    ) -> tuple[ClinicSessionDto, dict[str, object], dict[str, object]]:
+        """相容輔助方法：驗證 OPEN 並直接轉為 SUSPENDED。"""
+        before_data = await self.assert_session_open_for_suspend(
+            session, clinic_id=clinic_id, session_id=session_id
+        )
+        dto, after_data = await self.apply_session_suspension(
+            session,
+            clinic_id=clinic_id,
+            session_id=session_id,
+            target_status=SessionStatus.SUSPENDED,
+            reason=payload.reason,
+        )
+        return dto, before_data, after_data
+
+    async def lock_sessions_ordered(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        session_ids: Sequence[UUID],
+    ) -> dict[UUID, ClinicSessionDto]:
+        """以固定 UUID 升冪順序 FOR UPDATE 鎖定單筆或雙診次行防交叉改掛死鎖（任一查無拋 404，對齊 02_03/D-07）。"""
+        unique_ids = sorted(set(session_ids))
+        if not unique_ids:
+            return {}
+        locked_models = await self._session_repository.list_by_ids_for_update_ordered(
+            session,
+            clinic_id=clinic_id,
+            session_ids=unique_ids,
+        )
+        if len(locked_models) != len(unique_ids):
+            raise BusinessException(
+                code=ErrorCode.RESOURCE_NOT_FOUND,
+                message_key="errors.common.notFound",
+                status_code=404,
+            )
+        return {model.id: to_clinic_session_dto(model) for model in locked_models}
+
+    async def allocate_next_sequence(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        session_id: UUID,
+    ) -> int:
+        """原子遞增已鎖定診次之 next_sequence_no += 1 並回傳新號序（單調遞增永不回填，對齊 02_03/D-07）。"""
+        clinic_session = await self._session_repository.get_by_id_for_update(
+            session, clinic_id=clinic_id, session_id=session_id
+        )
+        if clinic_session is None:
+            raise BusinessException(
+                code=ErrorCode.RESOURCE_NOT_FOUND,
+                message_key="errors.common.notFound",
+                status_code=404,
+            )
+        return await self._session_repository.increment_sequence_no(
+            session, clinic_session=clinic_session
+        )
+
+    async def lock_suspending_session_before_data(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        session_id: UUID,
+    ) -> dict[str, object] | None:
+        """FOR UPDATE 鎖定診次；僅當狀態為 SUSPENDING 時回傳 before_data，否則冪等返回 None（對齊 02_03/D-03）。"""
+        clinic_session = await self._session_repository.get_by_id_for_update(
+            session, clinic_id=clinic_id, session_id=session_id
+        )
+        if clinic_session is None or clinic_session.status != SessionStatus.SUSPENDING.value:
+            return None
+        return _session_audit_snapshot(clinic_session)
+
+    async def finalize_suspending_session(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        session_id: UUID,
+    ) -> tuple[ClinicSessionDto, dict[str, object]]:
+        """將 SUSPENDING 診次推進為 SUSPENDED 並釋放 PG Partial 排他鎖（對齊 02_03/D-03）。"""
+        clinic_session = await self._session_repository.get_by_id_for_update(
+            session, clinic_id=clinic_id, session_id=session_id
+        )
+        if clinic_session is None:
+            raise BusinessException(
+                code=ErrorCode.RESOURCE_NOT_FOUND,
+                message_key="errors.common.notFound",
+                status_code=404,
+            )
+        updated = await self._session_repository.finalize_suspending(
+            session, clinic_session=clinic_session
+        )
+        return to_clinic_session_dto(updated), _session_audit_snapshot(updated)

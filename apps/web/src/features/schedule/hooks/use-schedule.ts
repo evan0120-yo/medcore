@@ -184,6 +184,7 @@ export function useApplyWeeklyTemplates() {
     mutationFn: (payload: ApplyWeeklyTemplatesRequestDto) => applyWeeklyTemplates(payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: SCHEDULE_QUERY_KEYS.sessionsAll });
+      void queryClient.invalidateQueries({ queryKey: ["registrations"] });
     },
   });
 }
@@ -203,6 +204,7 @@ export function useCreateSession() {
     mutationFn: (payload: CreateSessionRequestDto) => createSession(payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: SCHEDULE_QUERY_KEYS.sessionsAll });
+      void queryClient.invalidateQueries({ queryKey: ["registrations"] });
     },
   });
 }
@@ -214,6 +216,7 @@ export function useUpdateSession() {
       updateSession(sessionId, payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: SCHEDULE_QUERY_KEYS.sessionsAll });
+      void queryClient.invalidateQueries({ queryKey: ["registrations"] });
     },
   });
 }
@@ -230,6 +233,7 @@ export function useSubstituteSessionPractitioner() {
     }) => substituteSessionPractitioner(sessionId, payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: SCHEDULE_QUERY_KEYS.sessionsAll });
+      void queryClient.invalidateQueries({ queryKey: ["registrations"] });
     },
   });
 }
@@ -246,6 +250,7 @@ export function useSuspendSession() {
     }) => suspendSession(sessionId, payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: SCHEDULE_QUERY_KEYS.sessionsAll });
+      void queryClient.invalidateQueries({ queryKey: ["registrations"] });
     },
   });
 }

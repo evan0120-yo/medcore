@@ -1,9 +1,9 @@
 # 02：掛號與候診 — Code Review
 
 - **所屬 PRD**：[02_掛號與候診](./02_掛號與候診.md)
-- **核實狀態**：`📝 02_03 設計基準版全數建立完成（02_01 ＋ 02_02 已為實作核實版；02_03 B2 全部 3/3 批設計基準樹已完成，待 coding-loop 實作核實）`
-- **已收錄開發任務包**：`02_01`（✅ 實作核實版，已合併並歸檔於 `staging` `dev/done/`）、`02_02`（✅ 實作核實版，已合併並歸檔於 `staging` `dev/done/`）、`02_03`（📝 設計基準版，B2 3/3 批全數完成，待 `coding-loop` 實作核實）
-- **最新更新日期**：2027-01-01
+- **核實狀態**：`✅ 02_01 ＋ 02_02 ＋ 02_03 實作核實版（36 支 API、12 項共用元件樹與 Migration 0004～0006 皆已完成實作與真畫面全量自測核實）`
+- **已收錄開發任務包**：`02_01`（✅ 實作核實版，已合併並歸檔於 `staging` `dev/done/`）、`02_02`（✅ 實作核實版，已合併並歸檔於 `staging` `dev/done/`）、`02_03`（✅ 實作核實版，已合併並歸檔於 `staging` `dev/done/`）
+- **最新更新日期**：2027-01-02
 - **同步至 `docs/api-state/專案API現況.md` 狀態**：⏳ 尚未同步（待整份 PRD 02 全四包完成、審查 HTML 驗收 OK 後由 `sync-docs` 手動同步）
 
 ---
@@ -24,16 +24,23 @@
   - **決策紀錄.md 是否於實作期異動**：否（0 異動）。
   - **測試案例.md 是否於實作期異動**：僅依 `coding-loop` 規範填入 7 條 `02_02` TC（`TC-026`～`TC-029`、`TC-032`～`TC-034`）之 `✅ 通過` 實測事實與 `02_03` `TC-030`/`TC-031` 骨架完成備註，未改動任何測試步驟或預期結果。
   - **仍為 `⏳ 未審核` 之決策條目清單**：無（本範圍 `02_02/D-01` ～ `02_02/D-10` 共 **10/10 條皆為 `✅ 已審核`**）。
-- **`02_03`（📝 設計基準版，B2 全部 `3/3` 批審查完成，待 `coding-loop` 實作核實）**：
-  - **相對設計基準樹有無改動**：尚待 `coding-loop` 實作核實。
-  - **已收錄設計基準樹**：全部 8 支 API（API `29`、`30` 升級＋API `28` `SUSPENDING` 防衛＋全新掛號 API `31`～`36`）、共用元件樹（`SessionRegistrationLifecyclePort`、`LockAndAllocateSessionSequenceUseCase`、`FinalizeSuspendingSessionUseCase` 等）與 Migration `0006` Schema 變更樹皆已定稿。
+- **`02_03`（✅ 實作核實版，API `28`～`30` 升級 ＋ 全新掛號 API `31`～`36` ＋ Migration `0006` 全數核實完成）**：
+  - **相對設計基準樹有無改動**：**業務邏輯樹零改動（全部 6 支全新 API、2 支排班連動升級、1 支 `SUSPENDING` 防衛、3 個共用元件樹與 Migration `0006` 皆 100% 依設計基準樹實作，零漏做、零業務偏離）**；實作細節核實補充（無須改樹）：
+    - `RegistrationItemDto` 除 `hasClinicalAlert` 防窺布林外，同步附帶 `patientAllergyStatus` 三態列舉（`NOT_ASSESSED`/`NKDA`/`HAS_ALLERGY`，嚴格零過敏原／臨床明文），使前端掛號名單可直接複用 `02_01` 之 `AllergyAlertBadge` 元件呈現一致防窺視覺。
+    - `GET /api/v1/registrations` 之模糊查詢參數命名為 `q`（與既有 `GET /api/v1/patients?q=` 全專案慣例一致）。
+    - Migration `0006_clinic_registrations.py` 對 `clinic_sessions` 既有約束 `ck_clinic_sessions_status_valid` 執行 `drop_constraint`/`create_check_constraint` 時以 `op.f(...)` 包裝，避免 SQLAlchemy `naming_convention` 重複套用前綴（已於真實 PG16 完成 `upgrade → downgrade → upgrade` 雙向驗證）。
+    - `seed_dev.py` 之 `today + 2` 兩場示範診次選用 **晚診（18:30–21:30）**，避免當 `today + 2` 落於下週一時與 `02_02` 週表套用 E2E 產生早／午診撞期，確保全年 365 天零衝突。
+    - 錯誤碼翻譯依本專案既定架構歸入 `locales/{zh-TW,en,zh-CN}/common.json`（`errors.schedule.*` / `errors.registration.*`），未另設獨立 `errors.json`。
+  - **開發文件.md 是否於實作期異動**：僅依 `coding-loop` 規範更新頂部 `## 開發與自測追蹤清單` 狀態欄（`⬜ 待開發 → ✅ 已實作待自測 → ✅ 自測通過`），未更動任何業務需求與 API 規格。
+  - **決策紀錄.md 是否於實作期異動**：否（0 異動）。
+  - **測試案例.md 是否於實作期異動**：僅依 `coding-loop` 規範填入 12 條 `02_03` TC（`TC-017`、`TC-030`、`TC-031`、`TC-035`～`TC-042`、`TC-044`）之 `✅ 通過` 實測事實與頂部累計統計，未改動任何測試步驟或預期結果。
   - **仍為 `⏳ 未審核` 之決策條目清單**：無（本範圍 `02_03/D-01` ～ `02_03/D-11` 共 **11/11 條全數 `✅ 已審核`**；PRD 02 累計 **32/32 條全數 `✅ 已審核`**）。
 
 ---
 
 ## 1. 總覽與業務分類清單
 
-累計收錄 PRD `02_掛號與候診` 第 1 包（`02_01`，12 支 API ✅ 實作核實）、第 2 包（`02_02`，18 支 API ✅ 實作核實）與第 3 包（`02_03`，6 支全新 API ＋ 2 支排班連動升級 📝 設計基準版），共 **36 支 API**。
+累計收錄 PRD `02_掛號與候診` 第 1 包（`02_01`，12 支 API ✅ 實作核實）、第 2 包（`02_02`，18 支 API ✅ 實作核實）與第 3 包（`02_03`，6 支全新 API ＋ 2 支排班連動升級 ✅ 實作核實），共 **36 支 API**。
 
 ### 診所設定 → 表單欄位規則與高權限政策開關擴充（`02_01`）
 - `01｜GET /api/v1/clinic/field-settings`｜取得表單欄位顯示／必填規則（擴充 `PATIENT` 10 欄＋鎖定 3 欄＋臨床唯讀權限）｜需求依據：`02_01 開發文件 §API #1`｜燈號：`🟡 修改`
@@ -636,7 +643,7 @@
    └─ 🟢 新增｜[UseCase] 提交交易並回傳 201（含 practitionerOverlapWarnings，camelCase）[01_01/D-06]
 ```
 
-### 28｜PATCH /api/v1/schedule/sessions/{sessionId} — 編輯診次名額與備註（🟢 新增｜📝 `02_03` 設計基準增量［`02_02` 主體已核實］）
+### 28｜PATCH /api/v1/schedule/sessions/{sessionId} — 編輯診次名額與備註（🟢 新增｜✅ `02_02` ＋ `02_03` 實作核實版）
 - **操作位置**：診所管理員／負責人調整尚未停診／停診收尾／軟關機之診次名額上限或備註
 - **真實入口**：`PATCH /api/v1/schedule/sessions/{sessionId}`（`modules/schedule/controllers/schedule_controller.py` → `update_session_use_case.py` → `ScheduleCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`UpdateSessionRequestDto`（選填 `maxQuota`［支援傳 `null` 改不限額］、`notes`）→ `200 ClinicSessionDto`。
@@ -656,7 +663,7 @@
    └─ 🟢 新增｜[UseCase] 提交交易並回傳 200 ClinicSessionDto（camelCase）[01_01/D-06]
 ```
 
-### 29｜POST /api/v1/schedule/sessions/{sessionId}/substitute — 整診代診（更換當班主診人員與掛號自然連動）（🟢 新增｜📝 `02_03` 設計基準版［`02_02` 骨架已核實］）
+### 29｜POST /api/v1/schedule/sessions/{sessionId}/substitute — 整診代診（更換當班主診人員與掛號自然連動）（🟢 新增｜✅ `02_02` ＋ `02_03` 實作核實版）
 - **操作位置**：診所管理員／負責人於 `/schedule` 對某診次執行「整診代診」
 - **真實入口**：`POST /api/v1/schedule/sessions/{sessionId}/substitute`（`modules/schedule/controllers/schedule_controller.py` → `substitute_session_practitioner_use_case.py` → `ScheduleCommandService` / `SessionRegistrationLifecyclePort` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`SubstituteSessionPractitionerRequestDto`（`practitionerId`、`reason?`）→ `200 ClinicSessionMutationResponseDto`（含 `practitionerOverlapWarnings` 與 `linkedUnconsultedCount`）。
@@ -678,7 +685,7 @@
    └─ 🟢 新增｜[UseCase] 提交交易並回傳 200 ClinicSessionMutationResponseDto（含 practitionerOverlapWarnings 與 linkedUnconsultedCount，camelCase）[01_01/D-06][02_03/D-02]
 ```
 
-### 30｜POST /api/v1/schedule/sessions/{sessionId}/suspend — 診次停診、優雅收尾與預約轉待改約（🟢 新增｜📝 `02_03` 設計基準版［`02_02` 骨架已核實］）
+### 30｜POST /api/v1/schedule/sessions/{sessionId}/suspend — 診次停診、優雅收尾與預約轉待改約（🟢 新增｜✅ `02_02` ＋ `02_03` 實作核實版）
 - **操作位置**：診所管理員／負責人於 `/schedule` 對指定診次執行「停診」（有看診中病患時經前端二次確認轉優雅停診收尾）
 - **真實入口**：`POST /api/v1/schedule/sessions/{sessionId}/suspend`（`modules/schedule/controllers/schedule_controller.py` → `suspend_session_use_case.py` → `ScheduleCommandService` / `SessionSuspendPolicy` / `SessionRegistrationLifecyclePort` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`SuspendSessionRequestDto`（選填 `reason`、`confirmWithActiveConsultation: bool = false`）→ `200 SuspendSessionResponseDto`（`item`、`affectedRegistrationCount`、`inConsultationCount`）。
@@ -701,7 +708,7 @@
    └─ 🟢 新增｜[UseCase] 提交交易並回傳 200 SuspendSessionResponseDto（item、affectedRegistrationCount、inConsultationCount，camelCase）[01_01/D-06][02_03/D-03]
 ```
 
-### 31｜GET /api/v1/registrations/sessions — 掛號用診次即時名額摘要（🟢 新增｜📝 `02_03` 設計基準版）
+### 31｜GET /api/v1/registrations/sessions — 掛號用診次即時名額摘要（🟢 新增｜✅ `02_03` 實作核實版）
 - **操作位置**：櫃檯／醫護／管理員於 `/registrations` 載入可選診次與即時剩餘名額
 - **真實入口**：`GET /api/v1/registrations/sessions`（`modules/registration/controllers/registration_controller.py` → `list_registration_sessions_query_use_case.py` → `ScheduleQueryService` / `RegistrationQueryService`）
 - **輸入／回傳摘要**：Query `startDate?`、`endDate?`（未傳預設台北今日～+7 天，90 天上限）、`roomId?`、`practitionerId?`、`status?` → `200 RegistrationSessionListResponseDto`（每診次附 `activeCount`、`remainingQuota`、`isFull`、`pendingRescheduleCount`、`inConsultationCount`、`completedCount`）。
@@ -718,7 +725,7 @@
       └─ 🟢 新增｜[Service] 取值：單次 GROUP BY 聚合本診所目標診次之有效掛號數 activeCount（排除 CANCELLED/NO_SHOW）、pendingRescheduleCount、inConsultationCount、completedCount；計算 remainingQuota（不限額為 null、超額歸 0）與 isFull [02_03/D-08]
 ```
 
-### 32｜GET /api/v1/registrations — 掛號清單／停診待改約聯絡清單（🟢 新增｜📝 `02_03` 設計基準版）
+### 32｜GET /api/v1/registrations — 掛號清單／停診待改約聯絡清單（🟢 新增｜✅ `02_03` 實作核實版）
 - **操作位置**：櫃檯／醫護／管理員於 `/registrations` 檢視診次名單、病人歷次掛號或「停診待改約聯絡清單」
 - **真實入口**：`GET /api/v1/registrations`（`modules/registration/controllers/registration_controller.py` → `list_registrations_query_use_case.py` → `RegistrationQueryService` / `VisitTypeClassifierPolicy`）
 - **輸入／回傳摘要**：Query `sessionId?`、`patientId?`、`startDate?`、`endDate?`（90 天上限）、`status?`（支援多選）、`keyword?` → `200 RegistrationListResponseDto`（含病人電話、防窺布林 `hasClinicalAlert`、`visitType`、生效主診與鎖定標記）。
@@ -736,7 +743,7 @@
       └─ 🟢 新增｜[Service] 決定生效主診人員（actual_practitioner_id 非空時回鎖定歷史醫師並標 practitionerLocked=true；為空則動態讀診次當班主診並標 false，守死 TC-030）[02_03/D-02]
 ```
 
-### 33｜GET /api/v1/registrations/{registrationId} — 單筆掛號詳情、改掛軌跡與能力旗標（🟢 新增｜📝 `02_03` 設計基準版）
+### 33｜GET /api/v1/registrations/{registrationId} — 單筆掛號詳情、改掛軌跡與能力旗標（🟢 新增｜✅ `02_03` 實作核實版）
 - **操作位置**：點開任一筆掛號檢視改掛歷史軌跡，或由護理師／醫師於側邊抽屜順手補填初診健康背景（`TC-017`）
 - **真實入口**：`GET /api/v1/registrations/{registrationId}`（`modules/registration/controllers/registration_controller.py` → `get_registration_detail_query_use_case.py` → `RegistrationQueryService`）
 - **輸入／回傳摘要**：Path `registrationId` → `200 RegistrationDetailResponseDto`（含 `item`、`rescheduleLogs` 與依有效 Permission 計算之能力顯隱旗標）。
@@ -753,7 +760,7 @@
    └─ 🟢 新增｜[UseCase] 回傳 200 RegistrationDetailResponseDto（camelCase）[01_01/D-06]
 ```
 
-### 34｜POST /api/v1/registrations — 雙軌建立掛號、額滿加號與原子遞增發號（🟢 新增｜📝 `02_03` 設計基準版）
+### 34｜POST /api/v1/registrations — 雙軌建立掛號、額滿加號與原子遞增發號（🟢 新增｜✅ `02_03` 實作核實版）
 - **操作位置**：櫃檯人員／管理員／醫師於 `/registrations` 為已建檔病人建立「預約掛號」或「現場掛號」（含額滿加號二次確認）
 - **真實入口**：`POST /api/v1/registrations`（`modules/registration/controllers/registration_controller.py` → `create_registration_use_case.py` → `LockAndAllocateSessionSequenceUseCase` / `PatientQueryService` / `RegistrationCommandService` / `VisitTypeClassifierPolicy` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：`CreateRegistrationRequestDto`（`patientId`、`sessionId`、`registrationType`［`APPOINTMENT`/`WALK_IN`］、`appointmentTime?`、`allowOverbook: bool = false`、`notes?`）→ `201 RegistrationItemDto`（含新號序、初／複診、`isOverbooked` 與生效醫師）。
@@ -779,7 +786,7 @@
    └─ 🟢 新增｜[UseCase] 提交交易、透過 VisitTypeClassifierPolicy 判定初／複診（TC-038）並回傳 201 RegistrationItemDto（camelCase）[01_01/D-06][02_03/D-05]
 ```
 
-### 35｜POST /api/v1/registrations/{registrationId}/reschedule — 併發原子跨診次改掛與停診待改約改約（🟢 新增｜📝 `02_03` 設計基準版）
+### 35｜POST /api/v1/registrations/{registrationId}/reschedule — 併發原子跨診次改掛與停診待改約改約（🟢 新增｜✅ `02_03` 實作核實版）
 - **操作位置**：櫃檯人員／管理員／醫師於 `/registrations` 診次名單或「停診待改約聯絡清單」將單筆掛號改掛至另一診次
 - **真實入口**：`POST /api/v1/registrations/{registrationId}/reschedule`（`modules/registration/controllers/registration_controller.py` → `reschedule_registration_use_case.py` → `LockAndAllocateSessionSequenceUseCase` / `RescheduleTargetPolicy` / `RegistrationCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：Path `registrationId` ＋ `RescheduleRegistrationRequestDto`（`targetSessionId`、`appointmentTime?`、`allowOverbook: bool = false`、`reason?`）→ `200 RegistrationDetailResponseDto`（含原地更新後之掛號與新增 `rescheduleLogs` 軌跡）。
@@ -808,7 +815,7 @@
    └─ 🟢 新增｜[UseCase] 提交交易、透過 RegistrationQueryService 載入最新詳情與改掛軌跡並回傳 200 RegistrationDetailResponseDto（camelCase）[01_01/D-06][02_03/D-06]
 ```
 
-### 36｜POST /api/v1/registrations/{registrationId}/cancel — 留痕退掛（🟢 新增｜📝 `02_03` 設計基準版）
+### 36｜POST /api/v1/registrations/{registrationId}/cancel — 留痕退掛（🟢 新增｜✅ `02_03` 實作核實版）
 - **操作位置**：櫃檯人員／管理員／醫師於 `/registrations` 診次名單或「停診待改約聯絡清單」將看診前之掛號執行退掛（選填原因）
 - **真實入口**：`POST /api/v1/registrations/{registrationId}/cancel`（`modules/registration/controllers/registration_controller.py` → `cancel_registration_use_case.py` → `RegistrationCommandService` / `WriteAuditLogUseCase`）
 - **輸入／回傳摘要**：Path `registrationId` ＋ `CancelRegistrationRequestDto`（選填 `reason?` 上限 200 字）→ `200 RegistrationItemDto`（狀態 `CANCELLED` 與退掛留痕欄位）。
@@ -946,7 +953,7 @@ Migration 0005_clinic_schedule_management（down_revision = 0004_patient_clinica
    └─ 🟢 新增｜Partial Exclusion `ex_clinic_sessions_room_time_no_overlap`（`EXCLUDE USING gist (clinic_id WITH =, room_id WITH =, tstzrange(starts_at, ends_at, '[)') WITH &&) WHERE (status <> 'SUSPENDED')`；刻意不對 `practitioner_id` 加限制以支援多診間彈性，人事工時依打卡／人事班表獨立計算與診間數無關）[02_02/D-05]
 ```
 
-### Migration `0006_clinic_registrations`（檔名 `apps/api/alembic/versions/0006_clinic_registrations.py`，`02_03`，📝 設計基準版）
+### Migration `0006_clinic_registrations`（檔名 `apps/api/alembic/versions/0006_clinic_registrations.py`，`02_03`，✅ 實作核實版）
 
 ```text
 Migration 0006_clinic_registrations（down_revision = 0005_clinic_schedule_management，revision 長度 25 字元 <= VARCHAR(32)）
@@ -991,5 +998,20 @@ Migration 0006_clinic_registrations（down_revision = 0005_clinic_schedule_manag
     - 後端整合：`apps/api/tests/integration/test_schedule_management_e2e.py`（新增，4 項全生命週期／週表冪等／越權隔離／Hybrid RBAC＋PG16 併發測試）、`apps/api/tests/integration/auth_test_harness.py`（擴充）
     - 前端單元：`apps/web/src/features/schedule/pages/ScheduleManagementPage.test.tsx`（新增）、`apps/web/src/locales/locales.test.ts`（更新）
     - 真實瀏覽器 E2E：`tests/e2e/prd02/02_02_schedule_management.spec.ts`（新增，7 項測試完整覆蓋 7 條 `02_02` TC、交錯優先序黃色說明框、同主診跨診間溫和提醒、代診／停診補開與稽核留痕）
+
+- **`02_03`**：
+  - **內圈工程閉環**：`3/8` 次通過（修正 `ruff format`、整合測試與單元測試型別標註、前端 React Fast Refresh 抽取 `registration-status.ts` 與元件 `variant` 型別；收尾微調 `SessionsTab.tsx` 合併代診連動筆數與跨診間提醒後再次重跑 `make check` 全過）。
+    - `make check-contracts`：OpenAPI JSON 與自動生成 TS 型別 0 漂移。
+    - `make api-check`：`ruff check` 0 誤、`ruff format --check`（354 檔通過）、`pyright`（strict，0 errors / 0 warnings）、`lint-imports`（**38 kept / 0 broken**，含 `registration` 四層契約與 `schedule`／`platform`／`auth.guards` 禁依賴 `registration` 零循環 DAG 鐵律）、`pytest`（**52/52 passed**）。
+    - `make web-check`：`eslint` 0 誤（0 warnings）、`prettier --check` 全數通過、`tsc --noEmit` 0 誤、`vitest run`（**12 檔 21/21 passed**）、`vite build` 成功。
+  - **真實資料庫整合驗證**：於 `deploy/docker-compose.test.yml`（真實 PostgreSQL 16 ＋ Redis 7）完整驗證 Migration `0006_clinic_registrations` 雙向升降版（`alembic upgrade head` → `alembic downgrade -1` → `alembic upgrade head` 全過，實證 `op.f("ck_clinic_sessions_status_valid")` 納入／還原 `SUSPENDING`、Partial Unique Index 與 `registrations`/`registration_reschedule_logs` 建撤表），並執行 `MEDHUB_TEST_DATABASE_URL=... MEDHUB_TEST_REDIS_URL=... uv run pytest -v tests/integration/test_schedule_management_e2e.py tests/integration/test_registration_management_e2e.py` → **8/8 passed**（實證 PG16 `SELECT ... ORDER BY id ASC FOR UPDATE` 併發 A→B／B→A 交叉改掛零死鎖、目標滿額原子回滾保原單、優雅停診 `SUSPENDING → SUSPENDED` 看診中歸零自動收口與釋放診間鎖、同診次重掛 DB 級 409 與跨診所／RBAC 隔離）。
+  - **外圈真實瀏覽器全量自測**：`3/5` 輪全數通過（第 1 輪將 `02_03` 測試診次改開於專屬 `0203專診A/B` 避免與 `02_02` 週表套用撞診間；第 2 輪改用 `PatientQuickSearchBar` 精準選取既有種子病人、修正 `SessionsTab.tsx` 同時顯示代診連動筆數與跨診間提醒不被覆蓋；第 3 輪重建乾淨容器後執行全量 `pnpm --dir apps/web test:e2e` → **31/31 passed（1.2m）**，零截圖殘留，並已執行 `docker compose -f deploy/docker-compose.test.yml down -v` 與清除 `test-results/`）。
+    - `測試案例.md`：累計 **37/37 條 TC（`02_01` 18 條 ＋ `02_02` 7 條 ＋ `02_03` 12 條：`TC-017`、`TC-030`、`TC-031`、`TC-035`～`TC-042`、`TC-044`）100% `✅ 通過`**；`⚠️ 特殊備註略過` 0 條；其餘 27 條（`02_04`）標記 `⏭️ 待後續包`。
+  - **新增／更新測試清單**：
+    - 後端單元：`apps/api/tests/unit/test_registration_rules.py`（新增，5 項測試驗證四大策略邊界與號序／狀態機規則）、`apps/api/tests/unit/test_seed_dev_guardrails.py`（更新驗證 4 場示範診次與 5 筆涵蓋 `COMPLETED`/`BOOKED`/`IN_CONSULTATION` 掛號種子及冪等性）
+    - 後端整合：`apps/api/tests/integration/test_registration_management_e2e.py`（新增，4 項全生命週期／優雅停診自動收口／併發交叉改掛零死鎖與回滾／RBAC 與防窺稽核測試）、`apps/api/tests/integration/test_schedule_management_e2e.py`（更新配合 `SuspendSessionResponseDto`）、`apps/api/tests/integration/auth_test_harness.py`（擴充 `registration` InMemory 倉儲與真實 DB `TRUNCATE`）
+    - 前端單元：`apps/web/src/features/registrations/pages/RegistrationsPage.test.tsx`（新增，2 項測試驗證雙軌切換、額滿 409 加號確認、防窺列表顯隱與側邊抽屜）、`apps/web/src/locales/locales.test.ts`（更新涵蓋 9 組語系檔含 `registrations.json`）
+    - 真實瀏覽器 E2E：`tests/e2e/prd02/02_03_registration_management.spec.ts`（新增，5 項連續整合場景完整覆蓋全部 12 條 `02_03` TC、優雅停診 `SUSPENDING` 二次確認與 `/registrations?tab=pending-reschedule` 一鍵跳轉、側邊抽屜臨床背景顯隱隔離與 `/audit-logs` 零明文稽核驗證）
+
 
 

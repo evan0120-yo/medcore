@@ -65,7 +65,7 @@ export type AuditActorScope = 'PLATFORM' | 'CLINIC' | 'ANONYMOUS';
 /**
  * 安全稽核事件類型（涵蓋 01_02 認證救援與 01_03 診所設定、政策、員工與卡片全寫入事件，對齊 01_03/D-14）。
  */
-export type AuditEventType = 'PLATFORM_OWNER_CREATED' | 'PLATFORM_OWNER_RESCUED' | 'LOGIN_SUCCEEDED' | 'LOGIN_FAILED' | 'LOGOUT' | 'LOGOUT_ALL_DEVICES' | 'PASSWORD_CHANGED' | 'LOCALE_UPDATED' | 'CLINIC_PROFILE_UPDATED' | 'CLINIC_FIELD_SETTINGS_UPDATED' | 'CLINIC_POLICY_UPDATED' | 'STAFF_CREATED' | 'STAFF_UPDATED' | 'STAFF_ROLES_UPDATED' | 'STAFF_PERMISSIONS_UPDATED' | 'STAFF_DEACTIVATED' | 'STAFF_REACTIVATED' | 'STAFF_PASSWORD_RESET' | 'STAFF_BADGE_BOUND' | 'STAFF_BADGE_REPLACED' | 'STAFF_BADGE_UNBOUND' | 'PATIENT_CREATED' | 'PATIENT_UPDATED' | 'PATIENT_CLINICAL_BACKGROUND_UPDATED' | 'PATIENT_ALLERGY_UPDATED' | 'SCHEDULE_ROOM_CREATED' | 'SCHEDULE_ROOM_UPDATED' | 'SCHEDULE_SHIFT_TEMPLATE_CREATED' | 'SCHEDULE_SHIFT_TEMPLATE_UPDATED' | 'SCHEDULE_WEEKLY_TEMPLATE_CREATED' | 'SCHEDULE_WEEKLY_TEMPLATE_UPDATED' | 'SCHEDULE_WEEKLY_TEMPLATE_DELETED' | 'SCHEDULE_WEEKLY_TEMPLATE_APPLIED' | 'SCHEDULE_SESSION_CREATED' | 'SCHEDULE_SESSION_UPDATED' | 'SCHEDULE_SESSION_SUBSTITUTED' | 'SCHEDULE_SESSION_SUSPENDED';
+export type AuditEventType = 'PLATFORM_OWNER_CREATED' | 'PLATFORM_OWNER_RESCUED' | 'LOGIN_SUCCEEDED' | 'LOGIN_FAILED' | 'LOGOUT' | 'LOGOUT_ALL_DEVICES' | 'PASSWORD_CHANGED' | 'LOCALE_UPDATED' | 'CLINIC_PROFILE_UPDATED' | 'CLINIC_FIELD_SETTINGS_UPDATED' | 'CLINIC_POLICY_UPDATED' | 'STAFF_CREATED' | 'STAFF_UPDATED' | 'STAFF_ROLES_UPDATED' | 'STAFF_PERMISSIONS_UPDATED' | 'STAFF_DEACTIVATED' | 'STAFF_REACTIVATED' | 'STAFF_PASSWORD_RESET' | 'STAFF_BADGE_BOUND' | 'STAFF_BADGE_REPLACED' | 'STAFF_BADGE_UNBOUND' | 'PATIENT_CREATED' | 'PATIENT_UPDATED' | 'PATIENT_CLINICAL_BACKGROUND_UPDATED' | 'PATIENT_ALLERGY_UPDATED' | 'SCHEDULE_ROOM_CREATED' | 'SCHEDULE_ROOM_UPDATED' | 'SCHEDULE_SHIFT_TEMPLATE_CREATED' | 'SCHEDULE_SHIFT_TEMPLATE_UPDATED' | 'SCHEDULE_WEEKLY_TEMPLATE_CREATED' | 'SCHEDULE_WEEKLY_TEMPLATE_UPDATED' | 'SCHEDULE_WEEKLY_TEMPLATE_DELETED' | 'SCHEDULE_WEEKLY_TEMPLATE_APPLIED' | 'SCHEDULE_SESSION_CREATED' | 'SCHEDULE_SESSION_UPDATED' | 'SCHEDULE_SESSION_SUBSTITUTED' | 'SCHEDULE_SESSION_SUSPENDED' | 'REGISTRATION_CREATED' | 'REGISTRATION_RESCHEDULED' | 'REGISTRATION_CANCELLED';
 
 /**
  * 單筆安全稽核紀錄回應 DTO（camelCase）。
@@ -113,6 +113,13 @@ export type BadgeLoginRequestDto = {
  */
 export type BindStaffBadgeRequestDto = {
     badgeCode: string;
+};
+
+/**
+ * 看診前留痕退掛請求（對齊 02_03 API #8、TC-036、TC-040、TC-042）。
+ */
+export type CancelRegistrationRequestDto = {
+    reason?: string | null;
 };
 
 /**
@@ -228,10 +235,11 @@ export type ClinicSessionListResponseDto = {
 };
 
 /**
- * 開診／代診回應（含同主診跨診間軟提示）。
+ * 開診／代診回應（含同主診跨診間軟提示與代診自然連動未看診掛號數，對齊 02_02/D-05、02_03/D-02）。
  */
 export type ClinicSessionMutationResponseDto = {
     item: ClinicSessionDto;
+    linkedUnconsultedCount?: number;
     practitionerOverlapWarnings: Array<PractitionerOverlapWarningDto>;
 };
 
@@ -267,6 +275,18 @@ export type CreatePatientRequestDto = {
     name: string;
     notes?: string | null;
     phone?: string | null;
+};
+
+/**
+ * 雙軌建立掛號請求（預約／現場，對齊 02_03 API #6、TC-035～038、TC-042、TC-044）。
+ */
+export type CreateRegistrationRequestDto = {
+    allowOverbook?: boolean;
+    appointmentTime?: string | null;
+    notes?: string | null;
+    patientId: string;
+    registrationType: RegistrationType;
+    sessionId: string;
 };
 
 /**
@@ -714,11 +734,151 @@ export type PractitionerOverlapWarningDto = {
 };
 
 /**
+ * 單筆掛號詳情回應（含改掛軌跡與登入者前端能力顯隱旗標，對齊 02_03 API #5、TC-017）。
+ */
+export type RegistrationDetailResponseDto = {
+    canEditAllergies: boolean;
+    canEditClinicalBackground: boolean;
+    canManageRegistration: boolean;
+    canViewAllergies: boolean;
+    canViewClinicalBackground: boolean;
+    item: RegistrationItemDto;
+    rescheduleLogs: Array<RegistrationRescheduleLogDto>;
+};
+
+/**
+ * 單筆掛號項目 DTO（嚴守防窺零明文、含初／複診策略判定與動態／鎖定生效主診，對齊 02_03 API #4）。
+ */
+export type RegistrationItemDto = {
+    appointmentTime: string | null;
+    cancelReason: string | null;
+    cancelledAt: string | null;
+    checkedInAt: string | null;
+    createdAt: string;
+    effectivePractitionerId: string;
+    effectivePractitionerName: string;
+    effectivePractitionerRole: string;
+    endTime: string;
+    hasClinicalAlert: boolean;
+    id: string;
+    isOverbooked: boolean;
+    notes: string | null;
+    patientAllergyStatus: AllergyStatus;
+    patientBirthDate: string;
+    patientChartNo: string;
+    patientGender: PatientGender;
+    patientId: string;
+    patientName: string;
+    patientPhone: string | null;
+    practitionerLocked: boolean;
+    queueRank: number;
+    registrationType: RegistrationType;
+    roomId: string;
+    roomNameSnapshot: string;
+    sequenceNo: number;
+    sessionDate: string;
+    sessionId: string;
+    sessionStatus: SessionStatus;
+    sessionSuspendReason: string | null;
+    shiftNameSnapshot: string;
+    startTime: string;
+    status: RegistrationStatus;
+    suspendedAt: string | null;
+    updatedAt: string;
+    visitType: VisitType;
+};
+
+/**
+ * 掛號清單／停診待改約聯絡清單回應。
+ */
+export type RegistrationListResponseDto = {
+    items: Array<RegistrationItemDto>;
+};
+
+/**
+ * 單筆改掛歷史軌跡項目 DTO（對齊 02_03/D-06、TC-039、TC-040）。
+ */
+export type RegistrationRescheduleLogDto = {
+    actorNameSnapshot: string;
+    actorUserId: string;
+    createdAt: string;
+    fromSequenceNo: number;
+    fromSessionId: string;
+    fromSessionSummarySnapshot: string;
+    fromStatus: RegistrationStatus;
+    id: string;
+    isOverbooked: boolean;
+    reason: string | null;
+    toSequenceNo: number;
+    toSessionId: string;
+    toSessionSummarySnapshot: string;
+    toStatus: RegistrationStatus;
+};
+
+/**
+ * 掛號用診次即時名額摘要清單回應。
+ */
+export type RegistrationSessionListResponseDto = {
+    items: Array<RegistrationSessionSummaryDto>;
+};
+
+/**
+ * 掛號用診次即時名額摘要 DTO（含有效掛號數、剩餘名額、滿額旗標與收尾計數，對齊 02_03 API #3）。
+ */
+export type RegistrationSessionSummaryDto = {
+    activeCount: number;
+    completedCount: number;
+    endTime: string;
+    endsAt: string;
+    id: string;
+    inConsultationCount: number;
+    isFull: boolean;
+    maxQuota: number | null;
+    nextSequenceNo: number;
+    notes: string | null;
+    pendingRescheduleCount: number;
+    practitionerId: string;
+    practitionerNameSnapshot: string;
+    practitionerRoleSnapshot: string;
+    remainingQuota: number | null;
+    roomId: string;
+    roomNameSnapshot: string;
+    sessionDate: string;
+    shiftNameSnapshot: string;
+    shiftTemplateId: string | null;
+    startTime: string;
+    startsAt: string;
+    status: SessionStatus;
+    suspendReason: string | null;
+    suspendedAt: string | null;
+};
+
+/**
+ * 掛號完整 8 態狀態機（一次鋪齊 02_03 與 02_04 候診／軟關機，對齊 02_03/D-02）。
+ */
+export type RegistrationStatus = 'BOOKED' | 'SUSPENDED_PENDING_RESCHEDULE' | 'CHECKED_IN' | 'SKIPPED' | 'IN_CONSULTATION' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
+
+/**
+ * 雙軌掛號類型（對齊 02_03/D-02、TC-035）。
+ */
+export type RegistrationType = 'APPOINTMENT' | 'WALK_IN';
+
+/**
  * 軟解除既有效過敏項目之原因明細 DTO（對齊 02_01/D-06）。
  */
 export type RemovePatientAllergyItemDto = {
     itemId: string;
     reason?: string | null;
+};
+
+/**
+ * 單筆併發原子跨診次改掛／停診待改約改約請求（對齊 02_03 API #7、TC-039～042）。
+ */
+export type RescheduleRegistrationRequestDto = {
+    allowOverbook?: boolean;
+    appointmentTime?: string | null;
+    reason?: string | null;
+    targetSessionId: string;
 };
 
 /**
@@ -765,9 +925,9 @@ export type SchedulablePractitionerListResponseDto = {
 };
 
 /**
- * 門診診次生命週期狀態（對齊 02_02/D-07，預留 02_04 軟關機狀態）。
+ * 門診診次生命週期狀態（對齊 02_02/D-07、02_03/D-03，預留 02_04 軟關機狀態）。
  */
-export type SessionStatus = 'OPEN' | 'CLOSED_FOR_NEW' | 'SUSPENDED';
+export type SessionStatus = 'OPEN' | 'SUSPENDING' | 'CLOSED_FOR_NEW' | 'SUSPENDED';
 
 /**
  * 真正半開區間 [start, end) 交錯之啟用班別群組（對齊 02_02/D-03）。
@@ -913,10 +1073,20 @@ export type SubstituteSessionPractitionerRequestDto = {
 };
 
 /**
- * 停診請求（轉 SUSPENDED 並釋放同診間排他鎖）。
+ * 停診請求（有看診中病患時須帶 confirmWithActiveConsultation=true 轉 SUSPENDING 收尾，對齊 02_03/D-03）。
  */
 export type SuspendSessionRequestDto = {
+    confirmWithActiveConsultation?: boolean;
     reason?: string | null;
+};
+
+/**
+ * 診次停診／優雅停診收尾回應（含受影響轉待改約筆數與看診中筆數，對齊 02_03/D-03、TC-031）。
+ */
+export type SuspendSessionResponseDto = {
+    affectedRegistrationCount: number;
+    inConsultationCount: number;
+    item: ClinicSessionDto;
 };
 
 /**
@@ -1113,6 +1283,11 @@ export type ValidationError = {
     msg: string;
     type: string;
 };
+
+/**
+ * 初診／複診判定結果（由 VisitTypeClassifierPolicy 策略層產出，對齊 02_03/D-05、TC-038）。
+ */
+export type VisitType = 'FIRST_VISIT' | 'RETURN_VISIT';
 
 /**
  * 單條每週固定門診表範本規則（附關聯項目啟用狀態與 hasInactiveReference 警示）。
@@ -1812,6 +1987,175 @@ export type RescueClinicOwnerApiV1PlatformClinicOwnersUserIdRescuePostResponses 
 
 export type RescueClinicOwnerApiV1PlatformClinicOwnersUserIdRescuePostResponse = RescueClinicOwnerApiV1PlatformClinicOwnersUserIdRescuePostResponses[keyof RescueClinicOwnerApiV1PlatformClinicOwnersUserIdRescuePostResponses];
 
+export type ListRegistrationsApiV1RegistrationsGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        sessionId?: string | null;
+        patientId?: string | null;
+        startDate?: string | null;
+        endDate?: string | null;
+        status?: Array<string> | null;
+        keyword?: string | null;
+    };
+    url: '/api/v1/registrations';
+};
+
+export type ListRegistrationsApiV1RegistrationsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListRegistrationsApiV1RegistrationsGetError = ListRegistrationsApiV1RegistrationsGetErrors[keyof ListRegistrationsApiV1RegistrationsGetErrors];
+
+export type ListRegistrationsApiV1RegistrationsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: RegistrationListResponseDto;
+};
+
+export type ListRegistrationsApiV1RegistrationsGetResponse = ListRegistrationsApiV1RegistrationsGetResponses[keyof ListRegistrationsApiV1RegistrationsGetResponses];
+
+export type CreateRegistrationApiV1RegistrationsPostData = {
+    body: CreateRegistrationRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/registrations';
+};
+
+export type CreateRegistrationApiV1RegistrationsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateRegistrationApiV1RegistrationsPostError = CreateRegistrationApiV1RegistrationsPostErrors[keyof CreateRegistrationApiV1RegistrationsPostErrors];
+
+export type CreateRegistrationApiV1RegistrationsPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: RegistrationItemDto;
+};
+
+export type CreateRegistrationApiV1RegistrationsPostResponse = CreateRegistrationApiV1RegistrationsPostResponses[keyof CreateRegistrationApiV1RegistrationsPostResponses];
+
+export type ListRegistrationSessionsApiV1RegistrationsSessionsGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        startDate?: string | null;
+        endDate?: string | null;
+        roomId?: string | null;
+        practitionerId?: string | null;
+        status?: SessionStatus | null;
+    };
+    url: '/api/v1/registrations/sessions';
+};
+
+export type ListRegistrationSessionsApiV1RegistrationsSessionsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListRegistrationSessionsApiV1RegistrationsSessionsGetError = ListRegistrationSessionsApiV1RegistrationsSessionsGetErrors[keyof ListRegistrationSessionsApiV1RegistrationsSessionsGetErrors];
+
+export type ListRegistrationSessionsApiV1RegistrationsSessionsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: RegistrationSessionListResponseDto;
+};
+
+export type ListRegistrationSessionsApiV1RegistrationsSessionsGetResponse = ListRegistrationSessionsApiV1RegistrationsSessionsGetResponses[keyof ListRegistrationSessionsApiV1RegistrationsSessionsGetResponses];
+
+export type GetRegistrationDetailApiV1RegistrationsRegistrationIdGetData = {
+    body?: never;
+    path: {
+        registration_id: string;
+    };
+    query?: never;
+    url: '/api/v1/registrations/{registration_id}';
+};
+
+export type GetRegistrationDetailApiV1RegistrationsRegistrationIdGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetRegistrationDetailApiV1RegistrationsRegistrationIdGetError = GetRegistrationDetailApiV1RegistrationsRegistrationIdGetErrors[keyof GetRegistrationDetailApiV1RegistrationsRegistrationIdGetErrors];
+
+export type GetRegistrationDetailApiV1RegistrationsRegistrationIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: RegistrationDetailResponseDto;
+};
+
+export type GetRegistrationDetailApiV1RegistrationsRegistrationIdGetResponse = GetRegistrationDetailApiV1RegistrationsRegistrationIdGetResponses[keyof GetRegistrationDetailApiV1RegistrationsRegistrationIdGetResponses];
+
+export type CancelRegistrationApiV1RegistrationsRegistrationIdCancelPostData = {
+    body: CancelRegistrationRequestDto;
+    path: {
+        registration_id: string;
+    };
+    query?: never;
+    url: '/api/v1/registrations/{registration_id}/cancel';
+};
+
+export type CancelRegistrationApiV1RegistrationsRegistrationIdCancelPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CancelRegistrationApiV1RegistrationsRegistrationIdCancelPostError = CancelRegistrationApiV1RegistrationsRegistrationIdCancelPostErrors[keyof CancelRegistrationApiV1RegistrationsRegistrationIdCancelPostErrors];
+
+export type CancelRegistrationApiV1RegistrationsRegistrationIdCancelPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: RegistrationItemDto;
+};
+
+export type CancelRegistrationApiV1RegistrationsRegistrationIdCancelPostResponse = CancelRegistrationApiV1RegistrationsRegistrationIdCancelPostResponses[keyof CancelRegistrationApiV1RegistrationsRegistrationIdCancelPostResponses];
+
+export type RescheduleRegistrationApiV1RegistrationsRegistrationIdReschedulePostData = {
+    body: RescheduleRegistrationRequestDto;
+    path: {
+        registration_id: string;
+    };
+    query?: never;
+    url: '/api/v1/registrations/{registration_id}/reschedule';
+};
+
+export type RescheduleRegistrationApiV1RegistrationsRegistrationIdReschedulePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RescheduleRegistrationApiV1RegistrationsRegistrationIdReschedulePostError = RescheduleRegistrationApiV1RegistrationsRegistrationIdReschedulePostErrors[keyof RescheduleRegistrationApiV1RegistrationsRegistrationIdReschedulePostErrors];
+
+export type RescheduleRegistrationApiV1RegistrationsRegistrationIdReschedulePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: RegistrationDetailResponseDto;
+};
+
+export type RescheduleRegistrationApiV1RegistrationsRegistrationIdReschedulePostResponse = RescheduleRegistrationApiV1RegistrationsRegistrationIdReschedulePostResponses[keyof RescheduleRegistrationApiV1RegistrationsRegistrationIdReschedulePostResponses];
+
 export type ListPractitionersApiV1SchedulePractitionersGetData = {
     body?: never;
     path?: never;
@@ -2039,7 +2383,7 @@ export type SuspendSessionApiV1ScheduleSessionsSessionIdSuspendPostResponses = {
     /**
      * Successful Response
      */
-    200: ClinicSessionDto;
+    200: SuspendSessionResponseDto;
 };
 
 export type SuspendSessionApiV1ScheduleSessionsSessionIdSuspendPostResponse = SuspendSessionApiV1ScheduleSessionsSessionIdSuspendPostResponses[keyof SuspendSessionApiV1ScheduleSessionsSessionIdSuspendPostResponses];

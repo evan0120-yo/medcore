@@ -351,8 +351,11 @@ async def test_schedule_rooms_shifts_and_sessions_full_lifecycle_e2e() -> None:
                 headers=CSRF_HEADERS,
             )
             assert suspend_resp.status_code == 200
-            assert suspend_resp.json()["status"] == "SUSPENDED"
-            assert suspend_resp.json()["suspendReason"] == "臨時院務停診"
+            suspend_body = suspend_resp.json()
+            assert suspend_body["item"]["status"] == "SUSPENDED"
+            assert suspend_body["item"]["suspendReason"] == "臨時院務停診"
+            assert suspend_body["affectedRegistrationCount"] == 0
+            assert suspend_body["inConsultationCount"] == 0
 
             # 已停診禁編輯／代診／重複停診（409 SCHEDULE_SESSION_SUSPENDED）
             assert (

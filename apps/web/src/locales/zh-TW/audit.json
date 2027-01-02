@@ -61,6 +61,9 @@
     "SCHEDULE_SESSION_CREATED": "開設門診診次",
     "SCHEDULE_SESSION_UPDATED": "更新診次名額或備註",
     "SCHEDULE_SESSION_SUBSTITUTED": "整診代診更換當班主診人員",
-    "SCHEDULE_SESSION_SUSPENDED": "門診診次停診"
+    "SCHEDULE_SESSION_SUSPENDED": "門診診次停診",
+    "REGISTRATION_CREATED": "建立掛號",
+    "REGISTRATION_RESCHEDULED": "單筆跨診次改掛",
+    "REGISTRATION_CANCELLED": "退掛（取消掛號）"
   }
 }

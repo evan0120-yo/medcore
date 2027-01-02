@@ -16,6 +16,7 @@ import type {
   ShiftTemplateMutationResponseDto,
   SubstituteSessionPractitionerRequestDto,
   SuspendSessionRequestDto,
+  SuspendSessionResponseDto,
   UpdateRoomRequestDto,
   UpdateSessionRequestDto,
   UpdateShiftOverlapPrioritiesRequestDto,
@@ -24,7 +25,35 @@ import type {
   WeeklyScheduleTemplateListResponseDto,
   WeeklyScheduleTemplateMutationResponseDto,
 } from "@/lib/api/generated/types.gen";
-import { httpClient } from "@/lib/api/http-client";
+import { ApiError, httpClient } from "@/lib/api/http-client";
+
+export interface ActiveConsultationSuspendDetails {
+  inConsultationCount: number;
+  pendingRegistrationCount: number;
+  completedCount: number;
+}
+
+/** 解析停診 API 回傳之 409 SCHEDULE_SESSION_HAS_ACTIVE_CONSULTATION 明細供前端跳窗確認（對齊 02_03/D-03）。 */
+export function parseActiveConsultationSuspendError(
+  error: unknown,
+): ActiveConsultationSuspendDetails | null {
+  if (
+    !(error instanceof ApiError) ||
+    error.code !== "SCHEDULE_SESSION_HAS_ACTIVE_CONSULTATION" ||
+    !error.details ||
+    Array.isArray(error.details)
+  ) {
+    return null;
+  }
+  const details = error.details;
+  return {
+    inConsultationCount:
+      typeof details.inConsultationCount === "number" ? details.inConsultationCount : 0,
+    pendingRegistrationCount:
+      typeof details.pendingRegistrationCount === "number" ? details.pendingRegistrationCount : 0,
+    completedCount: typeof details.completedCount === "number" ? details.completedCount : 0,
+  };
+}
 
 export interface SessionListFilterParams {
   startDate: string;
@@ -211,8 +240,8 @@ export function substituteSessionPractitioner(
 export function suspendSession(
   sessionId: string,
   payload: SuspendSessionRequestDto,
-): Promise<ClinicSessionDto> {
-  return httpClient<ClinicSessionDto>(`/api/v1/schedule/sessions/${sessionId}/suspend`, {
+): Promise<SuspendSessionResponseDto> {
+  return httpClient<SuspendSessionResponseDto>(`/api/v1/schedule/sessions/${sessionId}/suspend`, {
     method: "POST",
     body: payload,
   });

@@ -61,6 +61,9 @@
     "SCHEDULE_SESSION_CREATED": "Clinic Session Created",
     "SCHEDULE_SESSION_UPDATED": "Clinic Session Updated",
     "SCHEDULE_SESSION_SUBSTITUTED": "Clinic Session Practitioner Substituted",
-    "SCHEDULE_SESSION_SUSPENDED": "Clinic Session Suspended"
+    "SCHEDULE_SESSION_SUSPENDED": "Clinic Session Suspended",
+    "REGISTRATION_CREATED": "Registration Created",
+    "REGISTRATION_RESCHEDULED": "Registration Rescheduled",
+    "REGISTRATION_CANCELLED": "Registration Cancelled"
   }
 }

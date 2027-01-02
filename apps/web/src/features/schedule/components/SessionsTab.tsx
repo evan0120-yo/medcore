@@ -1,6 +1,7 @@
-import { AlertTriangle, Ban, Edit3, UserCheck } from "lucide-react";
+import { AlertTriangle, ArrowRight, Ban, Edit3, UserCheck } from "lucide-react";
 import { type FormEvent, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
-import type { SessionListFilterParams } from "@/features/schedule/api/schedule-api";
+import {
+  type ActiveConsultationSuspendDetails,
+  parseActiveConsultationSuspendError,
+  type SessionListFilterParams,
+} from "@/features/schedule/api/schedule-api";
 import {
   useCreateSession,
   useRooms,
@@ -71,6 +76,9 @@ export function SessionsTab() {
 
   const [suspendingSession, setSuspendingSession] = useState<ClinicSessionDto | null>(null);
   const [suspendReason, setSuspendReason] = useState("");
+  const [activeConsultationPrompt, setActiveConsultationPrompt] =
+    useState<ActiveConsultationSuspendDetails | null>(null);
+  const [lastSuspendedLinkSessionId, setLastSuspendedLinkSessionId] = useState<string | null>(null);
 
   const [notice, setNotice] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -251,6 +259,7 @@ export function SessionsTab() {
     }
     setNotice(null);
     setErrorMessage(null);
+    setLastSuspendedLinkSessionId(null);
     substituteSession.mutate(
       {
         sessionId: substitutingSession.id,
@@ -263,13 +272,19 @@ export function SessionsTab() {
         onSuccess: (res) => {
           setSubstitutingSession(null);
           setSubstituteReason("");
+          const linkedCount = res.linkedUnconsultedCount ?? 0;
+          const baseMessage =
+            linkedCount > 0
+              ? t("sessions.substitutedLinkedNotice", { count: linkedCount })
+              : t("sessions.substitutedNotice");
           if (res.practitionerOverlapWarnings.length > 0) {
             const rooms = res.practitionerOverlapWarnings
               .map((w) => w.conflictingRoomName)
               .join("、");
-            setNotice(t("sessions.multiRoomSavedNotice", { rooms }));
+            const overlapMsg = t("sessions.multiRoomSavedNotice", { rooms });
+            setNotice(linkedCount > 0 ? `${baseMessage} ${overlapMsg}` : overlapMsg);
           } else {
-            setNotice(t("sessions.substitutedNotice"));
+            setNotice(baseMessage);
           }
         },
         onError: (err) => {
@@ -279,36 +294,71 @@ export function SessionsTab() {
     );
   };
 
-  const handleConfirmSuspend = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const executeSuspend = (confirmWithActiveConsultation: boolean) => {
     if (!suspendingSession) {
       return;
     }
+    const targetSessionId = suspendingSession.id;
     setNotice(null);
     setErrorMessage(null);
+    setLastSuspendedLinkSessionId(null);
     suspendSession.mutate(
       {
-        sessionId: suspendingSession.id,
-        payload: { reason: suspendReason.trim() || null },
+        sessionId: targetSessionId,
+        payload: {
+          reason: suspendReason.trim() || null,
+          confirmWithActiveConsultation,
+        },
       },
       {
-        onSuccess: () => {
+        onSuccess: (res) => {
           setSuspendingSession(null);
           setSuspendReason("");
-          setNotice(t("sessions.suspendedNotice"));
+          setActiveConsultationPrompt(null);
+          if (res.item.status === "SUSPENDING") {
+            setNotice(
+              t("sessions.suspendingNotice", {
+                inConsultation: res.inConsultationCount,
+                affected: res.affectedRegistrationCount,
+              }),
+            );
+            if (res.affectedRegistrationCount > 0) {
+              setLastSuspendedLinkSessionId(targetSessionId);
+            }
+          } else if (res.affectedRegistrationCount > 0) {
+            setNotice(
+              t("sessions.suspendedWithAffectedNotice", {
+                affected: res.affectedRegistrationCount,
+              }),
+            );
+            setLastSuspendedLinkSessionId(targetSessionId);
+          } else {
+            setNotice(t("sessions.suspendedNotice"));
+          }
         },
         onError: (err) => {
+          const activeDetails = parseActiveConsultationSuspendError(err);
+          if (activeDetails) {
+            setActiveConsultationPrompt(activeDetails);
+            return;
+          }
+          setActiveConsultationPrompt(null);
           setErrorMessage(resolveApiErrorMessage(err, tCommon));
         },
       },
     );
   };
 
+  const handleConfirmSuspend = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    executeSuspend(false);
+  };
+
   const statusBadgeVariant = (status: SessionStatus) => {
     if (status === "OPEN") {
       return "success" as const;
     }
-    if (status === "CLOSED_FOR_NEW") {
+    if (status === "CLOSED_FOR_NEW" || status === "SUSPENDING") {
       return "warning" as const;
     }
     return "destructive" as const;
@@ -320,9 +370,20 @@ export function SessionsTab() {
         <div
           role="status"
           data-testid="sessions-notice"
-          className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900"
         >
-          {notice}
+          <span>{notice}</span>
+          {lastSuspendedLinkSessionId && (
+            <Link
+              to={`/registrations?tab=pending-reschedule&sessionId=${lastSuspendedLinkSessionId}`}
+              data-testid="sessions-go-pending-reschedule"
+            >
+              <Button type="button" size="sm" variant="outline">
+                {t("sessions.goToPendingReschedule")}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
+            </Link>
+          )}
         </div>
       )}
       {errorMessage && (
@@ -617,7 +678,7 @@ export function SessionsTab() {
             </CardTitle>
             <CardDescription>{t("sessions.suspendHint")}</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
             <form
               onSubmit={handleConfirmSuspend}
               className="grid gap-4 sm:grid-cols-3 sm:items-end"
@@ -644,12 +705,56 @@ export function SessionsTab() {
                   type="button"
                   size="sm"
                   variant="outline"
-                  onClick={() => setSuspendingSession(null)}
+                  onClick={() => {
+                    setSuspendingSession(null);
+                    setActiveConsultationPrompt(null);
+                  }}
                 >
                   {tCommon("common.cancel")}
                 </Button>
               </div>
             </form>
+
+            {activeConsultationPrompt && (
+              <div
+                role="alert"
+                data-testid="session-suspend-active-prompt"
+                className="space-y-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"
+              >
+                <p className="flex items-center gap-1.5 font-semibold text-amber-900">
+                  <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  {t("sessions.activeConsultationConfirmTitle", {
+                    inConsultation: activeConsultationPrompt.inConsultationCount,
+                  })}
+                </p>
+                <p className="text-xs leading-relaxed">
+                  {t("sessions.activeConsultationConfirmBody", {
+                    pending: activeConsultationPrompt.pendingRegistrationCount,
+                    completed: activeConsultationPrompt.completedCount,
+                  })}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="destructive"
+                    data-testid="session-suspend-active-confirm"
+                    disabled={suspendSession.isPending}
+                    onClick={() => executeSuspend(true)}
+                  >
+                    {t("sessions.activeConsultationConfirmButton")}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setActiveConsultationPrompt(null)}
+                  >
+                    {tCommon("common.cancel")}
+                  </Button>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
@@ -756,6 +861,7 @@ export function SessionsTab() {
               >
                 <option value="">{t("sessions.filterAllStatuses")}</option>
                 <option value="OPEN">{t("status.OPEN")}</option>
+                <option value="SUSPENDING">{t("status.SUSPENDING")}</option>
                 <option value="CLOSED_FOR_NEW">{t("status.CLOSED_FOR_NEW")}</option>
                 <option value="SUSPENDED">{t("status.SUSPENDED")}</option>
               </Select>
@@ -863,6 +969,7 @@ export function SessionsTab() {
                               onClick={() => {
                                 setSuspendingSession(item);
                                 setSuspendReason("");
+                                setActiveConsultationPrompt(null);
                                 setEditingSession(null);
                                 setSubstitutingSession(null);
                               }}

@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, time
 from uuid import UUID
 
@@ -9,7 +10,7 @@ from medhub_api.modules.schedule.models.clinic_session_model import ClinicSessio
 
 
 class ClinicSessionRepository:
-    """clinic_sessions 資料表純存取層（不自行 commit，對齊 02_02/D-02、D-05、D-07）。"""
+    """clinic_sessions 資料表純存取層（不自行 commit，對齊 02_02/D-02、D-05、D-07、02_03/D-03、D-07）。"""
 
     async def list_by_clinic_and_range(
         self,
@@ -41,6 +42,64 @@ class ClinicSessionRepository:
             ClinicSessionModel.start_time.asc(),
             ClinicSessionModel.room_name_snapshot.asc(),
             ClinicSessionModel.created_at.asc(),
+        )
+        result = await session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_ids_by_clinic_and_date_range(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        start_date: date | None,
+        end_date: date | None,
+    ) -> list[UUID]:
+        """依診所與選填起訖日期回傳診次 ID 清單（供掛號跨模組查詢過濾使用）。"""
+        stmt = select(ClinicSessionModel.id).where(ClinicSessionModel.clinic_id == clinic_id)
+        if start_date is not None:
+            stmt = stmt.where(ClinicSessionModel.session_date >= start_date)
+        if end_date is not None:
+            stmt = stmt.where(ClinicSessionModel.session_date <= end_date)
+        result = await session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_by_ids(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        session_ids: Sequence[UUID],
+    ) -> dict[UUID, ClinicSessionModel]:
+        """依多筆診次 ID 批次唯讀查詢診次快照（對齊 02_03/D-01）。"""
+        unique_ids = list(set(session_ids))
+        if not unique_ids:
+            return {}
+        stmt = select(ClinicSessionModel).where(
+            ClinicSessionModel.clinic_id == clinic_id,
+            ClinicSessionModel.id.in_(unique_ids),
+        )
+        rows = list((await session.execute(stmt)).scalars().all())
+        return {row.id: row for row in rows}
+
+    async def list_by_ids_for_update_ordered(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        session_ids: Sequence[UUID],
+    ) -> list[ClinicSessionModel]:
+        """依固定 UUID 升冪順序（ORDER BY id ASC FOR UPDATE）一次鎖定多筆診次防交叉改掛死鎖（對齊 02_03/D-07）。"""
+        ordered_unique_ids = sorted(set(session_ids))
+        if not ordered_unique_ids:
+            return []
+        stmt = (
+            select(ClinicSessionModel)
+            .where(
+                ClinicSessionModel.clinic_id == clinic_id,
+                ClinicSessionModel.id.in_(ordered_unique_ids),
+            )
+            .order_by(ClinicSessionModel.id.asc())
+            .with_for_update()
         )
         result = await session.execute(stmt)
         return list(result.scalars().all())
@@ -87,7 +146,7 @@ class ClinicSessionRepository:
         ends_at: datetime,
         exclude_session_id: UUID | None = None,
     ) -> list[ClinicSessionModel]:
-        """查詢同診間於半開區間 [starts_at, ends_at) 內重疊之非停診診次（應用層預檢，DB EXCLUDE 兜底）。"""
+        """查詢同診間於半開區間 [starts_at, ends_at) 內重疊之非停診診次（應用層預檢，DB EXCLUDE 兜底；含 SUSPENDING 防撞房）。"""
         stmt = select(ClinicSessionModel).where(
             ClinicSessionModel.clinic_id == clinic_id,
             ClinicSessionModel.room_id == room_id,
@@ -212,11 +271,39 @@ class ClinicSessionRepository:
         *,
         clinic_session: ClinicSessionModel,
         reason: str | None,
+        target_status: SessionStatus = SessionStatus.SUSPENDED,
     ) -> ClinicSessionModel:
         now = datetime.now(UTC)
-        clinic_session.status = SessionStatus.SUSPENDED.value
+        clinic_session.status = target_status.value
         clinic_session.suspended_at = now
         clinic_session.suspend_reason = reason
         clinic_session.updated_at = now
         await session.flush()
         return clinic_session
+
+    async def finalize_suspending(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_session: ClinicSessionModel,
+    ) -> ClinicSessionModel:
+        """將 SUSPENDING 診次正式推進為 SUSPENDED（釋放 PG16 Partial EXCLUDE 診間排他鎖，對齊 02_03/D-03）。"""
+        now = datetime.now(UTC)
+        clinic_session.status = SessionStatus.SUSPENDED.value
+        if clinic_session.suspended_at is None:
+            clinic_session.suspended_at = now
+        clinic_session.updated_at = now
+        await session.flush()
+        return clinic_session
+
+    async def increment_sequence_no(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_session: ClinicSessionModel,
+    ) -> int:
+        """於已持有行鎖之診次上單調遞增 next_sequence_no 並回傳新號序（永不回填，對齊 02_03/D-07）。"""
+        clinic_session.next_sequence_no += 1
+        clinic_session.updated_at = datetime.now(UTC)
+        await session.flush()
+        return clinic_session.next_sequence_no

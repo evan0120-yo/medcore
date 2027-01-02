@@ -12,9 +12,13 @@ from medhub_api.modules.clinic.use_cases.commands.lock_clinic_use_case import Lo
 from medhub_api.modules.schedule.dependencies import (
     get_clinic_room_repository,
     get_clinic_session_repository,
+    get_registration_lifecycle_port,
     get_schedule_query_service,
     get_shift_template_repository,
     get_weekly_schedule_template_repository,
+)
+from medhub_api.modules.schedule.ports.session_registration_lifecycle_port import (
+    SessionRegistrationLifecyclePort,
 )
 from medhub_api.modules.schedule.repositories.clinic_room_repository import ClinicRoomRepository
 from medhub_api.modules.schedule.repositories.clinic_session_repository import (
@@ -28,6 +32,9 @@ from medhub_api.modules.schedule.repositories.weekly_schedule_template_repositor
 )
 from medhub_api.modules.schedule.services.commands.schedule_command_service import (
     ScheduleCommandService,
+)
+from medhub_api.modules.schedule.services.policies.session_suspend_policy import (
+    GracefulDrainSuspendPolicy,
 )
 from medhub_api.modules.schedule.services.queries.schedule_query_service import (
     ScheduleQueryService,
@@ -345,11 +352,15 @@ def get_substitute_session_practitioner_use_case(
     write_audit_log_use_case: Annotated[
         WriteAuditLogUseCase, Depends(get_write_audit_log_use_case)
     ],
+    registration_lifecycle_port: Annotated[
+        SessionRegistrationLifecyclePort, Depends(get_registration_lifecycle_port)
+    ],
 ) -> SubstituteSessionPractitionerUseCase:
     return SubstituteSessionPractitionerUseCase(
         uow=uow,
         schedule_command_service=schedule_command_service,
         write_audit_log_use_case=write_audit_log_use_case,
+        registration_lifecycle_port=registration_lifecycle_port,
     )
 
 
@@ -361,9 +372,14 @@ def get_suspend_session_use_case(
     write_audit_log_use_case: Annotated[
         WriteAuditLogUseCase, Depends(get_write_audit_log_use_case)
     ],
+    registration_lifecycle_port: Annotated[
+        SessionRegistrationLifecyclePort, Depends(get_registration_lifecycle_port)
+    ],
 ) -> SuspendSessionUseCase:
     return SuspendSessionUseCase(
         uow=uow,
         schedule_command_service=schedule_command_service,
         write_audit_log_use_case=write_audit_log_use_case,
+        registration_lifecycle_port=registration_lifecycle_port,
+        session_suspend_policy=GracefulDrainSuspendPolicy(),
     )

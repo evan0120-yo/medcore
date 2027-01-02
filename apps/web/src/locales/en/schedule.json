@@ -20,6 +20,7 @@
   },
   "status": {
     "OPEN": "Open",
+    "SUSPENDING": "Suspending After Current",
     "CLOSED_FOR_NEW": "Closed for New",
     "SUSPENDED": "Suspended"
   },
@@ -136,7 +137,14 @@
     "createdNotice": "Session created.",
     "updatedNotice": "Session quota and notes updated.",
     "substitutedNotice": "Session practitioner substituted and audited.",
+    "substitutedLinkedNotice": "Session substituted ({{count}} unconsulted registration(s) updated dynamically; in-consultation and completed records remain locked to the original practitioner) and audited.",
     "suspendedNotice": "Session suspended (room slot released for re-scheduling) and audited.",
+    "suspendedWithAffectedNotice": "Session suspended ({{affected}} unconsulted registration(s) moved to the Pending Reschedule list; room slot released).",
+    "suspendingNotice": "Graceful suspension started ({{inConsultation}} patient(s) still in consultation; {{affected}} unconsulted registration(s) moved to Pending Reschedule. Session will auto-finalize once active consultations complete).",
+    "goToPendingReschedule": "Open Pending Reschedule List",
+    "activeConsultationConfirmTitle": "{{inConsultation}} patient(s) currently in consultation",
+    "activeConsultationConfirmBody": "Confirming will switch this session to 'Suspending After Current' while retaining the room lock. {{pending}} unconsulted registration(s) will move to Pending Reschedule immediately, and {{completed}} completed record(s) remain untouched. Once active consultations finish, the session will finalize to Suspended automatically.",
+    "activeConsultationConfirmButton": "Confirm Suspension (Drain Current)",
     "editQuotaAction": "Edit Quota",
     "substituteAction": "Substitute",
     "suspendAction": "Suspend",

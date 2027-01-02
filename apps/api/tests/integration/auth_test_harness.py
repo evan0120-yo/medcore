@@ -73,6 +73,34 @@ from medhub_api.modules.patient.repositories.patient_clinical_background_reposit
     PatientClinicalBackgroundRepository,
 )
 from medhub_api.modules.patient.repositories.patient_repository import PatientRepository
+from medhub_api.modules.registration.dependencies import (
+    get_registration_repository,
+    get_registration_reschedule_log_repository,
+)
+from medhub_api.modules.registration.enums.registration_enums import (
+    ACTIVE_REGISTRATION_STATUS_VALUES,
+    SUSPEND_ELIGIBLE_STATUS_VALUES,
+    UNCONSULTED_REGISTRATION_STATUS_VALUES,
+    CoverageType,
+    RegistrationStatus,
+)
+from medhub_api.modules.registration.models.registration_model import RegistrationModel
+from medhub_api.modules.registration.models.registration_reschedule_log_model import (
+    RegistrationRescheduleLogModel,
+)
+from medhub_api.modules.registration.ports.registration_session_lifecycle_adapter import (
+    create_registration_session_lifecycle_port,
+)
+from medhub_api.modules.registration.repositories.registration_repository import (
+    RegistrationRepository,
+    SessionRegistrationAggregate,
+)
+from medhub_api.modules.registration.repositories.registration_reschedule_log_repository import (
+    RegistrationRescheduleLogRepository,
+)
+from medhub_api.modules.registration.use_cases.commands.finalize_suspending_session_if_drained_use_case import (
+    FinalizeSuspendingSessionIfDrainedUseCase,
+)
 from medhub_api.modules.schedule.dependencies import (
     get_clinic_room_repository,
     get_clinic_session_repository,
@@ -98,6 +126,12 @@ from medhub_api.modules.schedule.repositories.shift_template_repository import (
 )
 from medhub_api.modules.schedule.repositories.weekly_schedule_template_repository import (
     WeeklyScheduleTemplateRepository,
+)
+from medhub_api.modules.schedule.services.commands.schedule_command_service import (
+    ScheduleCommandService,
+)
+from medhub_api.modules.schedule.use_cases.commands.finalize_suspending_session_use_case import (
+    FinalizeSuspendingSessionUseCase,
 )
 from medhub_api.modules.staff.dependencies import (
     get_user_credential_repository,
@@ -260,7 +294,12 @@ class InMemoryDbState:
         default_factory=list[WeeklyScheduleTemplateModel]
     )
     clinic_sessions: list[ClinicSessionModel] = field(default_factory=list[ClinicSessionModel])
+    registrations: list[RegistrationModel] = field(default_factory=list[RegistrationModel])
+    registration_reschedule_logs: list[RegistrationRescheduleLogModel] = field(
+        default_factory=list[RegistrationRescheduleLogModel]
+    )
     clinic_row_locks: dict[UUID, asyncio.Lock] = field(default_factory=dict[UUID, asyncio.Lock])
+    session_row_locks: dict[UUID, asyncio.Lock] = field(default_factory=dict[UUID, asyncio.Lock])
 
 
 class _DummySession:
@@ -290,6 +329,8 @@ def _snapshot_state(state: InMemoryDbState) -> tuple[object, ...]:
         copy.deepcopy(state.shift_templates),
         copy.deepcopy(state.weekly_schedule_templates),
         copy.deepcopy(state.clinic_sessions),
+        copy.deepcopy(state.registrations),
+        copy.deepcopy(state.registration_reschedule_logs),
     )
 
 
@@ -312,6 +353,8 @@ def _restore_state(state: InMemoryDbState, snapshot: tuple[object, ...]) -> None
         state.shift_templates,
         state.weekly_schedule_templates,
         state.clinic_sessions,
+        state.registrations,
+        state.registration_reschedule_logs,
     ) = cast(
         tuple[
             list[ClinicModel],
@@ -331,6 +374,8 @@ def _restore_state(state: InMemoryDbState, snapshot: tuple[object, ...]) -> None
             list[ShiftTemplateModel],
             list[WeeklyScheduleTemplateModel],
             list[ClinicSessionModel],
+            list[RegistrationModel],
+            list[RegistrationRescheduleLogModel],
         ],
         snapshot,
     )
@@ -1374,6 +1419,41 @@ class InMemoryPatientRepository(PatientRepository):
         patient.updated_at = now
         return patient
 
+    async def list_by_ids(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        patient_ids: Sequence[UUID],
+    ) -> dict[UUID, PatientModel]:
+        _ = session
+        id_set = set(patient_ids)
+        return {
+            p.id: p for p in self._state.patients if p.clinic_id == clinic_id and p.id in id_set
+        }
+
+    async def find_ids_matching_keyword(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        keyword: str,
+    ) -> list[UUID]:
+        _ = session
+        cleaned = keyword.strip().lower()
+        if not cleaned:
+            return []
+        return [
+            p.id
+            for p in self._state.patients
+            if p.clinic_id == clinic_id
+            and (
+                cleaned in p.name.lower()
+                or cleaned in p.chart_no.lower()
+                or (p.phone is not None and cleaned in p.phone.lower())
+            )
+        ]
+
 
 class InMemoryPatientClinicalBackgroundRepository(PatientClinicalBackgroundRepository):
     def __init__(self, state: InMemoryDbState) -> None:
@@ -2307,20 +2387,458 @@ class InMemoryClinicSessionRepository(ClinicSessionRepository):
         clinic_session.updated_at = datetime.now(UTC)
         return clinic_session
 
+    async def list_ids_by_clinic_and_date_range(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        start_date: date | None,
+        end_date: date | None,
+    ) -> list[UUID]:
+        _ = session
+        return [
+            cs.id
+            for cs in self._state.clinic_sessions
+            if cs.clinic_id == clinic_id
+            and (start_date is None or cs.session_date >= start_date)
+            and (end_date is None or cs.session_date <= end_date)
+        ]
+
+    async def list_by_ids(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        session_ids: Sequence[UUID],
+    ) -> dict[UUID, ClinicSessionModel]:
+        _ = session
+        id_set = set(session_ids)
+        return {
+            cs.id: cs
+            for cs in self._state.clinic_sessions
+            if cs.clinic_id == clinic_id and cs.id in id_set
+        }
+
+    async def list_by_ids_for_update_ordered(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        session_ids: Sequence[UUID],
+    ) -> list[ClinicSessionModel]:
+        ordered_unique_ids = sorted(set(session_ids))
+        dummy = cast(_DummySession, session)
+        for sid in ordered_unique_ids:
+            lock = self._state.session_row_locks.setdefault(sid, asyncio.Lock())
+            if lock not in dummy.held_locks:
+                await lock.acquire()
+                dummy.held_locks.append(lock)
+        by_id = {
+            cs.id: cs
+            for cs in self._state.clinic_sessions
+            if cs.clinic_id == clinic_id and cs.id in set(ordered_unique_ids)
+        }
+        return [by_id[sid] for sid in ordered_unique_ids if sid in by_id]
+
     async def suspend(
         self,
         session: AsyncSession,
         *,
         clinic_session: ClinicSessionModel,
         reason: str | None,
+        target_status: SessionStatus = SessionStatus.SUSPENDED,
     ) -> ClinicSessionModel:
         _ = session
         now = datetime.now(UTC)
-        clinic_session.status = SessionStatus.SUSPENDED.value
+        clinic_session.status = target_status.value
         clinic_session.suspended_at = now
         clinic_session.suspend_reason = reason
         clinic_session.updated_at = now
         return clinic_session
+
+    async def finalize_suspending(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_session: ClinicSessionModel,
+    ) -> ClinicSessionModel:
+        _ = session
+        now = datetime.now(UTC)
+        clinic_session.status = SessionStatus.SUSPENDED.value
+        if clinic_session.suspended_at is None:
+            clinic_session.suspended_at = now
+        clinic_session.updated_at = now
+        return clinic_session
+
+    async def increment_sequence_no(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_session: ClinicSessionModel,
+    ) -> int:
+        _ = session
+        clinic_session.next_sequence_no += 1
+        clinic_session.updated_at = datetime.now(UTC)
+        return clinic_session.next_sequence_no
+
+
+class InMemoryRegistrationRepository(RegistrationRepository):
+    def __init__(self, state: InMemoryDbState) -> None:
+        self._state = state
+
+    async def get_by_id(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        registration_id: UUID,
+    ) -> RegistrationModel | None:
+        _ = session
+        return next(
+            (
+                r
+                for r in self._state.registrations
+                if r.clinic_id == clinic_id and r.id == registration_id
+            ),
+            None,
+        )
+
+    async def get_by_id_for_update(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        registration_id: UUID,
+    ) -> RegistrationModel | None:
+        return await self.get_by_id(session, clinic_id=clinic_id, registration_id=registration_id)
+
+    async def find_active_by_session_and_patient(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        session_id: UUID,
+        patient_id: UUID,
+        exclude_registration_id: UUID | None = None,
+    ) -> RegistrationModel | None:
+        _ = session
+        active_set = set(ACTIVE_REGISTRATION_STATUS_VALUES)
+        return next(
+            (
+                r
+                for r in self._state.registrations
+                if r.clinic_id == clinic_id
+                and r.session_id == session_id
+                and r.patient_id == patient_id
+                and r.status in active_set
+                and (exclude_registration_id is None or r.id != exclude_registration_id)
+            ),
+            None,
+        )
+
+    async def count_active_by_session(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        session_id: UUID,
+    ) -> int:
+        _ = session
+        active_set = set(ACTIVE_REGISTRATION_STATUS_VALUES)
+        return sum(
+            1
+            for r in self._state.registrations
+            if r.clinic_id == clinic_id and r.session_id == session_id and r.status in active_set
+        )
+
+    async def aggregate_counts_by_session_ids(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        session_ids: Sequence[UUID],
+    ) -> dict[UUID, SessionRegistrationAggregate]:
+        _ = session
+        unique_ids = list(set(session_ids))
+        active_set = set(ACTIVE_REGISTRATION_STATUS_VALUES)
+        unconsulted_set = set(UNCONSULTED_REGISTRATION_STATUS_VALUES)
+        result: dict[UUID, SessionRegistrationAggregate] = {}
+        for sid in unique_ids:
+            regs = [
+                r
+                for r in self._state.registrations
+                if r.clinic_id == clinic_id and r.session_id == sid
+            ]
+            result[sid] = SessionRegistrationAggregate(
+                active_count=sum(1 for r in regs if r.status in active_set),
+                pending_reschedule_count=sum(
+                    1
+                    for r in regs
+                    if r.status == RegistrationStatus.SUSPENDED_PENDING_RESCHEDULE.value
+                ),
+                in_consultation_count=sum(
+                    1 for r in regs if r.status == RegistrationStatus.IN_CONSULTATION.value
+                ),
+                completed_count=sum(
+                    1 for r in regs if r.status == RegistrationStatus.COMPLETED.value
+                ),
+                pending_unconsulted_count=sum(1 for r in regs if r.status in unconsulted_set),
+            )
+        return result
+
+    async def list_by_filters(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        session_id: UUID | None = None,
+        session_ids: Sequence[UUID] | None = None,
+        patient_id: UUID | None = None,
+        patient_ids: Sequence[UUID] | None = None,
+        statuses: Sequence[RegistrationStatus] | None = None,
+    ) -> list[RegistrationModel]:
+        _ = session
+        if session_ids is not None and not session_ids:
+            return []
+        if patient_ids is not None and not patient_ids:
+            return []
+        session_id_set = set(session_ids) if session_ids is not None else None
+        patient_id_set = set(patient_ids) if patient_ids is not None else None
+        status_set = {st.value for st in statuses} if statuses else None
+        items = [
+            r
+            for r in self._state.registrations
+            if r.clinic_id == clinic_id
+            and (session_id is None or r.session_id == session_id)
+            and (session_id_set is None or r.session_id in session_id_set)
+            and (patient_id is None or r.patient_id == patient_id)
+            and (patient_id_set is None or r.patient_id in patient_id_set)
+            and (status_set is None or r.status in status_set)
+        ]
+        return sorted(items, key=lambda r: (r.queue_rank, r.sequence_no, r.created_at))
+
+    async def list_unconsulted_for_suspension(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        session_id: UUID,
+    ) -> list[RegistrationModel]:
+        _ = session
+        eligible = set(SUSPEND_ELIGIBLE_STATUS_VALUES)
+        return sorted(
+            [
+                r
+                for r in self._state.registrations
+                if r.clinic_id == clinic_id and r.session_id == session_id and r.status in eligible
+            ],
+            key=lambda r: r.id,
+        )
+
+    async def get_completed_patient_ids(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        patient_ids: Sequence[UUID],
+        exclude_registration_id: UUID | None = None,
+    ) -> set[UUID]:
+        _ = session
+        id_set = set(patient_ids)
+        return {
+            r.patient_id
+            for r in self._state.registrations
+            if r.clinic_id == clinic_id
+            and r.patient_id in id_set
+            and r.status == RegistrationStatus.COMPLETED.value
+            and (exclude_registration_id is None or r.id != exclude_registration_id)
+        }
+
+    async def create(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        session_id: UUID,
+        patient_id: UUID,
+        sequence_no: int,
+        queue_rank: int,
+        registration_type: str,
+        status: str,
+        appointment_time: time | None,
+        is_overbooked: bool,
+        notes: str | None,
+        created_by_user_id: UUID | None,
+        created_by_name_snapshot: str,
+        checked_in_at: datetime | None,
+        actual_practitioner_id: UUID | None = None,
+        actual_practitioner_name_snapshot: str | None = None,
+        actual_practitioner_role_snapshot: str | None = None,
+        visit_type_snapshot: str | None = None,
+        consultation_started_at: datetime | None = None,
+        completed_at: datetime | None = None,
+        coverage_type: str = CoverageType.SELF_PAY.value,
+    ) -> RegistrationModel:
+        _ = session
+        now = datetime.now(UTC)
+        model = RegistrationModel(
+            id=uuid4(),
+            clinic_id=clinic_id,
+            session_id=session_id,
+            patient_id=patient_id,
+            sequence_no=sequence_no,
+            queue_rank=queue_rank,
+            registration_type=registration_type,
+            status=status,
+            appointment_time=appointment_time,
+            is_overbooked=is_overbooked,
+            notes=notes,
+            actual_practitioner_id=actual_practitioner_id,
+            actual_practitioner_name_snapshot=actual_practitioner_name_snapshot,
+            actual_practitioner_role_snapshot=actual_practitioner_role_snapshot,
+            visit_type_snapshot=visit_type_snapshot,
+            coverage_type=coverage_type,
+            created_by_user_id=created_by_user_id,
+            created_by_name_snapshot=created_by_name_snapshot,
+            checked_in_at=checked_in_at,
+            consultation_started_at=consultation_started_at,
+            completed_at=completed_at,
+            suspended_at=None,
+            cancelled_at=None,
+            cancelled_by_user_id=None,
+            cancelled_by_name_snapshot=None,
+            cancel_reason=None,
+            no_show_at=None,
+            external_source_system=None,
+            external_source_id=None,
+            created_at=now,
+            updated_at=now,
+        )
+        self._state.registrations.append(model)
+        return model
+
+    async def save_reschedule(
+        self,
+        session: AsyncSession,
+        *,
+        registration: RegistrationModel,
+        target_session_id: UUID,
+        new_sequence_no: int,
+        new_queue_rank: int,
+        new_registration_type: str,
+        new_status: str,
+        new_appointment_time: time | None,
+        new_checked_in_at: datetime | None,
+        is_overbooked: bool,
+    ) -> RegistrationModel:
+        _ = session
+        registration.session_id = target_session_id
+        registration.sequence_no = new_sequence_no
+        registration.queue_rank = new_queue_rank
+        registration.registration_type = new_registration_type
+        registration.status = new_status
+        registration.appointment_time = new_appointment_time
+        registration.checked_in_at = new_checked_in_at
+        registration.is_overbooked = is_overbooked
+        registration.suspended_at = None
+        registration.updated_at = datetime.now(UTC)
+        return registration
+
+    async def mark_cancelled(
+        self,
+        session: AsyncSession,
+        *,
+        registration: RegistrationModel,
+        cancelled_by_user_id: UUID,
+        cancelled_by_name_snapshot: str,
+        cancel_reason: str | None,
+    ) -> RegistrationModel:
+        _ = session
+        now = datetime.now(UTC)
+        registration.status = RegistrationStatus.CANCELLED.value
+        registration.cancelled_at = now
+        registration.cancelled_by_user_id = cancelled_by_user_id
+        registration.cancelled_by_name_snapshot = cancelled_by_name_snapshot
+        registration.cancel_reason = cancel_reason
+        registration.updated_at = now
+        return registration
+
+    async def mark_suspended_pending_reschedule(
+        self,
+        session: AsyncSession,
+        *,
+        registrations: Sequence[RegistrationModel],
+    ) -> int:
+        _ = session
+        if not registrations:
+            return 0
+        now = datetime.now(UTC)
+        for reg in registrations:
+            reg.status = RegistrationStatus.SUSPENDED_PENDING_RESCHEDULE.value
+            reg.suspended_at = now
+            reg.updated_at = now
+        return len(registrations)
+
+
+class InMemoryRegistrationRescheduleLogRepository(RegistrationRescheduleLogRepository):
+    def __init__(self, state: InMemoryDbState) -> None:
+        self._state = state
+
+    async def create(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        registration_id: UUID,
+        from_session_id: UUID,
+        from_sequence_no: int,
+        from_status: str,
+        from_session_summary_snapshot: str,
+        to_session_id: UUID,
+        to_sequence_no: int,
+        to_status: str,
+        to_session_summary_snapshot: str,
+        is_overbooked: bool,
+        reason: str | None,
+        actor_user_id: UUID,
+        actor_name_snapshot: str,
+    ) -> RegistrationRescheduleLogModel:
+        _ = session
+        model = RegistrationRescheduleLogModel(
+            id=uuid4(),
+            clinic_id=clinic_id,
+            registration_id=registration_id,
+            from_session_id=from_session_id,
+            from_sequence_no=from_sequence_no,
+            from_status=from_status,
+            from_session_summary_snapshot=from_session_summary_snapshot,
+            to_session_id=to_session_id,
+            to_sequence_no=to_sequence_no,
+            to_status=to_status,
+            to_session_summary_snapshot=to_session_summary_snapshot,
+            is_overbooked=is_overbooked,
+            reason=reason,
+            actor_user_id=actor_user_id,
+            actor_name_snapshot=actor_name_snapshot,
+            created_at=datetime.now(UTC),
+        )
+        self._state.registration_reschedule_logs.append(model)
+        return model
+
+    async def list_by_registration_id(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        registration_id: UUID,
+    ) -> list[RegistrationRescheduleLogModel]:
+        _ = session
+        items = [
+            log
+            for log in self._state.registration_reschedule_logs
+            if log.clinic_id == clinic_id and log.registration_id == registration_id
+        ]
+        return sorted(items, key=lambda x: (x.created_at, x.id), reverse=True)
 
 
 class AuthIntegrationHarness:
@@ -2494,6 +3012,143 @@ class AuthIntegrationHarness:
                 )
             )
 
+    async def set_registration_status(
+        self,
+        registration_id: UUID,
+        status: RegistrationStatus,
+        *,
+        actual_practitioner_id: UUID | None = None,
+        actual_practitioner_name: str | None = None,
+        actual_practitioner_role: str | None = None,
+    ) -> None:
+        """供測試模擬 02_04 叫號進診間（IN_CONSULTATION）與完診（COMPLETED）狀態，驗證 TC-030/031/038 與收口。"""
+        now = datetime.now(UTC)
+        if not self.is_real_db and self._memory_state is not None:
+            for reg in self._memory_state.registrations:
+                if reg.id == registration_id:
+                    reg.status = status.value
+                    if actual_practitioner_id is not None:
+                        reg.actual_practitioner_id = actual_practitioner_id
+                    if actual_practitioner_name is not None:
+                        reg.actual_practitioner_name_snapshot = actual_practitioner_name
+                    if actual_practitioner_role is not None:
+                        reg.actual_practitioner_role_snapshot = actual_practitioner_role
+                    if status == RegistrationStatus.IN_CONSULTATION:
+                        reg.consultation_started_at = now
+                    elif status == RegistrationStatus.COMPLETED:
+                        reg.completed_at = now
+                    reg.updated_at = now
+            return
+
+        values: dict[str, object] = {"status": status.value, "updated_at": now}
+        if actual_practitioner_id is not None:
+            values["actual_practitioner_id"] = actual_practitioner_id
+        if actual_practitioner_name is not None:
+            values["actual_practitioner_name_snapshot"] = actual_practitioner_name
+        if actual_practitioner_role is not None:
+            values["actual_practitioner_role_snapshot"] = actual_practitioner_role
+        if status == RegistrationStatus.IN_CONSULTATION:
+            values["consultation_started_at"] = now
+        elif status == RegistrationStatus.COMPLETED:
+            values["completed_at"] = now
+        async with self._uow.transaction(clinic_id=self.clinic_id) as session:
+            await session.execute(
+                update(RegistrationModel)
+                .where(RegistrationModel.id == registration_id)
+                .values(**values)
+            )
+
+    async def trigger_finalize_suspending_if_drained(
+        self,
+        session_id: UUID,
+        *,
+        actor_user_id: UUID,
+        actor_name_snapshot: str,
+    ) -> bool:
+        """供測試驗證 SUSPENDING 診次最後一位看診中離診後自動收口轉 SUSPENDED 與釋放診間鎖（對齊 02_03/D-03）。"""
+        from medhub_api.modules.audit.services.commands.audit_command_service import (
+            AuditCommandService,
+        )
+        from medhub_api.modules.audit.use_cases.commands.write_audit_log_use_case import (
+            WriteAuditLogUseCase,
+        )
+        from medhub_api.modules.staff.services.queries.staff_query_service import StaffQueryService
+
+        if not self.is_real_db and self._memory_state is not None:
+            reg_repo: RegistrationRepository = InMemoryRegistrationRepository(self._memory_state)
+            log_repo: RegistrationRescheduleLogRepository = (
+                InMemoryRegistrationRescheduleLogRepository(self._memory_state)
+            )
+            room_repo: ClinicRoomRepository = InMemoryClinicRoomRepository(self._memory_state)
+            shift_repo: ShiftTemplateRepository = InMemoryShiftTemplateRepository(
+                self._memory_state
+            )
+            weekly_repo: WeeklyScheduleTemplateRepository = (
+                InMemoryWeeklyScheduleTemplateRepository(self._memory_state)
+            )
+            session_repo: ClinicSessionRepository = InMemoryClinicSessionRepository(
+                self._memory_state
+            )
+            audit_repo: AuditRepository = InMemoryAuditRepository(self._memory_state)
+            user_repo: UserRepository = InMemoryUserRepository(self._memory_state)
+            role_repo: UserRoleRepository = InMemoryUserRoleRepository(self._memory_state)
+            override_repo: UserPermissionOverrideRepository = (
+                InMemoryUserPermissionOverrideRepository(self._memory_state)
+            )
+            cred_repo: UserCredentialRepository = InMemoryUserCredentialRepository(
+                self._memory_state
+            )
+        else:
+            reg_repo = RegistrationRepository()
+            log_repo = RegistrationRescheduleLogRepository()
+            room_repo = ClinicRoomRepository()
+            shift_repo = ShiftTemplateRepository()
+            weekly_repo = WeeklyScheduleTemplateRepository()
+            session_repo = ClinicSessionRepository()
+            audit_repo = AuditRepository()
+            user_repo = UserRepository()
+            role_repo = UserRoleRepository()
+            override_repo = UserPermissionOverrideRepository()
+            cred_repo = UserCredentialRepository()
+
+        staff_query_service = StaffQueryService(
+            uow=self._uow,
+            user_repository=user_repo,
+            user_role_repository=role_repo,
+            user_permission_override_repository=override_repo,
+            user_credential_repository=cred_repo,
+        )
+        schedule_command_service = ScheduleCommandService(
+            room_repository=room_repo,
+            shift_template_repository=shift_repo,
+            weekly_template_repository=weekly_repo,
+            session_repository=session_repo,
+            staff_query_service=staff_query_service,
+        )
+        write_audit = WriteAuditLogUseCase(
+            uow=self._uow,
+            audit_command_service=AuditCommandService(audit_repository=audit_repo),
+        )
+        lifecycle_port = create_registration_session_lifecycle_port(
+            registration_repository=reg_repo,
+            reschedule_log_repository=log_repo,
+        )
+        finalize_session_uc = FinalizeSuspendingSessionUseCase(
+            uow=self._uow,
+            schedule_command_service=schedule_command_service,
+            write_audit_log_use_case=write_audit,
+            registration_lifecycle_port=lifecycle_port,
+        )
+        drain_uc = FinalizeSuspendingSessionIfDrainedUseCase(
+            finalize_suspending_session_use_case=finalize_session_uc,
+        )
+        return await drain_uc.execute(
+            clinic_id=self.clinic_id,
+            session_id=session_id,
+            actor_user_id=actor_user_id,
+            actor_name_snapshot=actor_name_snapshot,
+        )
+
     async def close(self) -> None:
         if self.is_real_db:
             await self._redis.aclose()
@@ -2534,7 +3189,8 @@ async def create_auth_integration_harness() -> AuthIntegrationHarness:
         async with engine.begin() as conn:
             await conn.execute(
                 text(
-                    "TRUNCATE TABLE clinic_sessions, weekly_schedule_templates, "
+                    "TRUNCATE TABLE registration_reschedule_logs, registrations, "
+                    "clinic_sessions, weekly_schedule_templates, "
                     "shift_templates, clinic_rooms, "
                     "patient_allergy_logs, patient_allergies, "
                     "patient_external_medications, patient_clinical_backgrounds, "
@@ -2599,6 +3255,8 @@ async def create_auth_integration_harness() -> AuthIntegrationHarness:
     shift_template_repo = InMemoryShiftTemplateRepository(state)
     weekly_template_repo = InMemoryWeeklyScheduleTemplateRepository(state)
     session_repo = InMemoryClinicSessionRepository(state)
+    registration_repo = InMemoryRegistrationRepository(state)
+    reschedule_log_repo = InMemoryRegistrationRescheduleLogRepository(state)
 
     password_hasher = PasswordHasher()
     async with uow.transaction() as session:
@@ -2627,6 +3285,10 @@ async def create_auth_integration_harness() -> AuthIntegrationHarness:
     app.state.settings = settings
     app.state.uow = uow
     app.state.redis = cast(Redis, redis_fake)
+    app.state.session_registration_lifecycle_port = create_registration_session_lifecycle_port(
+        registration_repository=registration_repo,
+        reschedule_log_repository=reschedule_log_repo,
+    )
 
     app.dependency_overrides[get_clinic_repository] = lambda: clinic_repo
     app.dependency_overrides[get_clinic_field_setting_repository] = lambda: field_setting_repo
@@ -2643,6 +3305,10 @@ async def create_auth_integration_harness() -> AuthIntegrationHarness:
     app.dependency_overrides[get_shift_template_repository] = lambda: shift_template_repo
     app.dependency_overrides[get_weekly_schedule_template_repository] = lambda: weekly_template_repo
     app.dependency_overrides[get_clinic_session_repository] = lambda: session_repo
+    app.dependency_overrides[get_registration_repository] = lambda: registration_repo
+    app.dependency_overrides[get_registration_reschedule_log_repository] = lambda: (
+        reschedule_log_repo
+    )
 
     return AuthIntegrationHarness(
         app=app,

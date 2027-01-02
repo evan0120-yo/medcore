@@ -288,10 +288,19 @@ class ClinicSessionListResponseDto(BaseDto):
 
 
 class ClinicSessionMutationResponseDto(BaseDto):
-    """開診／代診回應（含同主診跨診間軟提示）。"""
+    """開診／代診回應（含同主診跨診間軟提示與代診自然連動未看診掛號數，對齊 02_02/D-05、02_03/D-02）。"""
 
     item: ClinicSessionDto
     practitioner_overlap_warnings: list[PractitionerOverlapWarningDto]
+    linked_unconsulted_count: int = 0
+
+
+class SuspendSessionResponseDto(BaseDto):
+    """診次停診／優雅停診收尾回應（含受影響轉待改約筆數與看診中筆數，對齊 02_03/D-03、TC-031）。"""
+
+    item: ClinicSessionDto
+    affected_registration_count: int
+    in_consultation_count: int
 
 
 class SkippedWeeklyTemplateItemDto(BaseDto):
@@ -348,6 +357,7 @@ class SubstituteSessionPractitionerRequestDto(BaseDto):
 
 
 class SuspendSessionRequestDto(BaseDto):
-    """停診請求（轉 SUSPENDED 並釋放同診間排他鎖）。"""
+    """停診請求（有看診中病患時須帶 confirmWithActiveConsultation=true 轉 SUSPENDING 收尾，對齊 02_03/D-03）。"""
 
     reason: str | None = Field(default=None, max_length=200)
+    confirm_with_active_consultation: bool = False

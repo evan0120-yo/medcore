@@ -471,3 +471,43 @@ class ScheduleQueryService:
                 read_session, clinic_id=clinic_id, session_id=session_id
             )
             return to_clinic_session_dto(model) if model is not None else None
+
+    async def get_sessions_by_ids(
+        self,
+        *,
+        clinic_id: UUID,
+        session_ids: Sequence[UUID],
+        session: AsyncSession | None = None,
+    ) -> dict[UUID, ClinicSessionDto]:
+        """跨 Boundary 批次唯讀查詢多筆診次快照（對齊 02_03/D-01）。"""
+        unique_ids = list(set(session_ids))
+        if not unique_ids:
+            return {}
+        if session is not None:
+            models = await self._session_repository.list_by_ids(
+                session, clinic_id=clinic_id, session_ids=unique_ids
+            )
+            return {sid: to_clinic_session_dto(m) for sid, m in models.items()}
+        async with self._uow.read_session(clinic_id=clinic_id) as read_session:
+            models = await self._session_repository.list_by_ids(
+                read_session, clinic_id=clinic_id, session_ids=unique_ids
+            )
+            return {sid: to_clinic_session_dto(m) for sid, m in models.items()}
+
+    async def list_session_ids_by_date_range(
+        self,
+        *,
+        clinic_id: UUID,
+        start_date: date | None,
+        end_date: date | None,
+        session: AsyncSession | None = None,
+    ) -> list[UUID]:
+        """跨 Boundary 依日期區間查詢診次 ID 清單（供掛號清單 startDate/endDate 篩選）。"""
+        if session is not None:
+            return await self._session_repository.list_ids_by_clinic_and_date_range(
+                session, clinic_id=clinic_id, start_date=start_date, end_date=end_date
+            )
+        async with self._uow.read_session(clinic_id=clinic_id) as read_session:
+            return await self._session_repository.list_ids_by_clinic_and_date_range(
+                read_session, clinic_id=clinic_id, start_date=start_date, end_date=end_date
+            )

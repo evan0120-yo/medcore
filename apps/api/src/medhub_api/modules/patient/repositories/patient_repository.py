@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from uuid import UUID
 
@@ -27,6 +28,47 @@ class PatientRepository:
         )
         result = await session.execute(stmt)
         return result.scalar_one_or_none()
+
+    async def list_by_ids(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        patient_ids: Sequence[UUID],
+    ) -> dict[UUID, PatientModel]:
+        """依多筆病人 ID 批次查詢本診所病人（供掛號／候診模組防窺組裝使用）。"""
+        unique_ids = list(set(patient_ids))
+        if not unique_ids:
+            return {}
+        stmt = select(PatientModel).where(
+            PatientModel.clinic_id == clinic_id,
+            PatientModel.id.in_(unique_ids),
+        )
+        rows = list((await session.execute(stmt)).scalars().all())
+        return {row.id: row for row in rows}
+
+    async def find_ids_matching_keyword(
+        self,
+        session: AsyncSession,
+        *,
+        clinic_id: UUID,
+        keyword: str,
+    ) -> list[UUID]:
+        """依姓名、病歷號或聯絡電話模糊搜尋符合病人 ID 清單（供掛號清單 keyword 篩選跨 Boundary 呼叫）。"""
+        cleaned = keyword.strip()
+        if not cleaned:
+            return []
+        escaped = _escape_like(cleaned)
+        pattern = f"%{escaped}%"
+        stmt = select(PatientModel.id).where(
+            PatientModel.clinic_id == clinic_id,
+            or_(
+                PatientModel.name.ilike(pattern, escape="\\"),
+                PatientModel.chart_no.ilike(pattern, escape="\\"),
+                PatientModel.phone.ilike(pattern, escape="\\"),
+            ),
+        )
+        return list((await session.execute(stmt)).scalars().all())
 
     async def find_by_document(
         self,

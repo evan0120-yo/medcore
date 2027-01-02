@@ -330,6 +330,45 @@ class PatientQueryService:
             )
         return to_patient_summary_dto(patient)
 
+    async def list_patient_summaries_by_ids(
+        self,
+        *,
+        clinic_id: UUID,
+        patient_ids: Iterable[UUID],
+        session: AsyncSession | None = None,
+    ) -> dict[UUID, PatientSummaryDto]:
+        """批次查詢本診所多筆病人防窺行政摘要（嚴禁回傳任何過敏原或重大註記明文，對齊 02_03/D-10）。"""
+        id_list = list(set(patient_ids))
+        if not id_list:
+            return {}
+        if session is not None:
+            models = await self._patient_repository.list_by_ids(
+                session, clinic_id=clinic_id, patient_ids=id_list
+            )
+            return {pid: to_patient_summary_dto(model) for pid, model in models.items()}
+        async with self._uow.read_session(clinic_id=clinic_id) as read_session:
+            models = await self._patient_repository.list_by_ids(
+                read_session, clinic_id=clinic_id, patient_ids=id_list
+            )
+            return {pid: to_patient_summary_dto(model) for pid, model in models.items()}
+
+    async def search_patient_ids_by_keyword(
+        self,
+        *,
+        clinic_id: UUID,
+        keyword: str,
+        session: AsyncSession | None = None,
+    ) -> list[UUID]:
+        """跨 Boundary 依姓名／病歷號／電話模糊搜尋病人 ID 清單（供 02_03 掛號清單篩選）。"""
+        if session is not None:
+            return await self._patient_repository.find_ids_matching_keyword(
+                session, clinic_id=clinic_id, keyword=keyword
+            )
+        async with self._uow.read_session(clinic_id=clinic_id) as read_session:
+            return await self._patient_repository.find_ids_matching_keyword(
+                read_session, clinic_id=clinic_id, keyword=keyword
+            )
+
     async def get_clinical_background(
         self,
         *,

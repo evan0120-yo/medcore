@@ -40,7 +40,7 @@ class ClinicSessionModel(Base):
         CheckConstraint("max_quota IS NULL OR max_quota >= 1", name="max_quota_positive"),
         CheckConstraint("next_sequence_no >= 0", name="next_seq_nonneg"),
         CheckConstraint(
-            "status IN ('OPEN', 'CLOSED_FOR_NEW', 'SUSPENDED')",
+            "status IN ('OPEN', 'SUSPENDING', 'CLOSED_FOR_NEW', 'SUSPENDED')",
             name="status_valid",
         ),
         Index(
